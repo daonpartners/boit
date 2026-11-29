@@ -1,54 +1,54 @@
 {
-  "date": "2026-11-29",
-  "dateLabel": "2026.11.29(일)",
+  "date": "2026-11-30",
+  "dateLabel": "2026.11.30(월)",
   "weather": [
     {
       "city": "서울",
-      "min": -2,
-      "max": 6,
-      "code": 1
+      "min": 3,
+      "max": 14,
+      "code": 2
     },
     {
       "city": "부산",
-      "min": 2,
-      "max": 9,
-      "code": 0
+      "min": 4,
+      "max": 17,
+      "code": 1
     },
     {
       "city": "대구",
       "min": 0,
-      "max": 7,
-      "code": 1
+      "max": 17,
+      "code": 0
     },
     {
       "city": "인천",
-      "min": -1,
-      "max": 6,
+      "min": 4,
+      "max": 14,
       "code": 2
     },
     {
       "city": "광주",
       "min": 3,
-      "max": 9,
-      "code": 2
+      "max": 18,
+      "code": 1
     },
     {
       "city": "대전",
-      "min": -1,
-      "max": 7,
-      "code": 2
+      "min": 0,
+      "max": 16,
+      "code": 1
     },
     {
       "city": "강릉",
-      "min": 0,
-      "max": 9,
-      "code": 2
+      "min": 4,
+      "max": 16,
+      "code": 0
     },
     {
       "city": "제주",
-      "min": 7,
-      "max": 10,
-      "code": 2
+      "min": 8,
+      "max": 19,
+      "code": 0
     }
   ],
   "market": [
@@ -66,8 +66,8 @@
     },
     {
       "label": "환율(USD)",
-      "value": "1,333.90",
-      "diff": "-9.63",
+      "value": "1,332.98",
+      "diff": "-10.55",
       "dir": "down"
     },
     {
@@ -78,8 +78,8 @@
     },
     {
       "label": "금(돈)",
-      "value": "589,976",
-      "diff": "+17,236",
+      "value": "589,569",
+      "diff": "+16,829",
       "dir": "up"
     }
   ],
@@ -87,79 +87,79 @@
   "news": [
     {
       "cat": "보험",
-      "title": "일본 P&I클럽, 2027년 보험료 4.5% 인상…연안선·FD&D는 8% 올린다",
+      "title": "보험시장 외형은 큰데… 수익성은 여전히 과제",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5qeTJnX19EUWt3ZXVidWtmTkw5U01MbTl1UWZzdmFEeDV4ejlyTU9mV1VqZ0swZ0pWbDQ3Y0NpLWRTWVo1VE9JM3NvczVmWnFzU2dFZzBtWkktX3gybzZNZ3BNOGJVMEx1amtj?oc=5",
-      "host": "해사신문"
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFA4WTk2ZXhhdUctSnRIRjdvRzUxVHY2TzlQb2JzaDNla3AxYVJseVlBM2NNMXVlWU4ySmR2UlFncTVlblZ1Q2pCWkNBX0xid1pveVhrNDJsMmp6ZTVWMG51V203NmtLY2xzZGp30gFvQVVfeXFMT1VWck02ZV9hZWU4SnBNR2Z3dS1UMVloclYxNmx5SXkyRW1mdDNDYzJDTUJCSGFMLUZuMENaNXYyaUoyWHZFblRCLTZjSzBzUmZkb0dWTG50Qmdkd0dfMkVwdmpMRV9VYXlUbnBucFJZ?oc=5",
+      "host": "한국보험신문"
     },
     {
       "cat": "보험",
-      "title": "고용보험 가입자 26만명 늘었지만…청년·제조업은 여전히 ‘한겨울’",
+      "title": "AI 서비스 제공자 책임보험 의무화 새 배책보험시장 형성되나",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1qY3plNGFwV25aSC14ZnRpbHI0allTZzhNSkFFLUFQMzBBUG1NSUZkMW95aDhkOUNQeVNlUzlRWFVaWExOaHBSUW1faElueXBSR2NLNw?oc=5",
-      "host": ":: 위즈경제 ::"
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBVVmM5cWJYQmlWNWtKSGc0cVZHZ29wZ2xvUGRHdzlzX0dzOHlwYTMteElTR0oxY0VJZzVkOTdWQ1gwM3M1U3JqSVR5WDY5UC13N2RsNl9FZnNmVWlJUEpvU212dUFFT1ZwSFFz?oc=5",
+      "host": "보험신보"
     },
     {
       "cat": "보험",
-      "title": "[이달의 신상품] DB생명, ‘더블업 암보험’ 출시…10년 후 2배",
+      "title": "보험판매전문회사 도입 놓고 당국·GA 견해차… 책임 강화 해법은",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1YOVhNaW5NU2hfV2VEZWdoZDdZYlNUQWRhMUhLenA3RTduaGJXaVNNa0U1WndLZG9BQTVyY3lZS1lqczFYR01zM05sN05LOWR1SjU0d2lFeFZaV3Zib3RGaXJjY1IteDh6?oc=5",
-      "host": "FETV"
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBldjd2S0lLa2kxQ3Q0VUVMcXoyNlpPSy1aZ1VzaERtcnNwSVVCaFlvMlpILTU1ajMwaDE2d0lySk1ibEI3Mkpjb3R6RHBjMGxYT2xaOFVtMjl3eHVFT0FDdnQwR0RHNDl4OUpj0gFvQVVfeXFMTm5JcGtZU0J1VHI3dlpKRGdaU0o5QW43ZFRHRlJuSTZrMExlWVJST3RvT3ZHWXJaX1VFb1BmUGN0dzRQUzM3YXZqX3pHOWVGQUFaal9NdkNPNlJwaEpkdjN5Y1lfR2hzRnl6WDl3RXVF?oc=5",
+      "host": "한국보험신문"
     },
     {
       "cat": "보험",
-      "title": "美 7.8조원 규모 지역은행 파산…예금보험기금 2.4조원 손실 전망",
+      "title": "보험연구원, ‘실손의료보험 30년, 우리 사회에 미친 영향과 발전 과제’ 세미나",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9WQmNFRlp3WFlCVVVrTEVtRmNLbFE5cnNiMlc3bU5Gb2EzY3dhTHU2azRRcGVmQVB1alNwUmQ0X3EwczVYcFN5OVFiMHJHcGN4LV9VamRMdWJHVHUxVjZF?oc=5",
-      "host": "조세일보"
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBTUkFDNmJjV1hsdWprUl8xckoxdXkzMmRWNThpSlRkRnZLd21hSmRsbnlFUnBVYjlWRjN5OVZQeEQzeDgxcFdzaEU0VFIxU2FaZHhnY3NLRnhqMFZtQXlvbng1X2NuT0VXLUxV?oc=5",
+      "host": "보험신보"
     },
     {
       "cat": "보험",
-      "title": "13조 원 자사주 쏟은 버크셔…보험 이익은 43% 급감",
+      "title": "[메타리치 MRC의 보험 라운지] 보험설계사 좋은 시절 다 갔다",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiSkFVX3lxTE04YXhkU1FzNTRpejdPWnBHUUJPOHMydGI5aWlvbHdEY1d1aVFTdGoxZ2QzN0dVbVpjZU0xbmF3YWU1QTVMMjdacTd3?oc=5",
-      "host": "코인리더스"
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9nZ1VWY3AzMk1CN1lYQ2VGdC1kTTRjYlg1dGFPdE5tZl9BalZuYWxRQTNseDFMbUMxTVFDbmFYckFLZ2FJT0wzNHZNZUN5REdleXB6S1U0WmVTNS1TREI0TmZwNHBrelRmTEEw0gFvQVVfeXFMTnVETWx6cWhCZy1Ockx6SGFlZ2FyZXhHRUJKUXhEUXpDenMtejc1YXF1OVZLTmxQRlJvY0F0Y3Nmb3Mxb2dLTzZKdFJickNOcnJtZGl1SWlnaEJTb1JNR1UyeEl0VUtBY3RTN2s3VzlV?oc=5",
+      "host": "한국보험신문"
     },
     {
       "cat": "경제",
-      "title": "월급은 짧고 밤은 길다… 졸린 눈 부릅뜨는 ‘야간 경제’",
+      "title": "■11월 30일 (월) 경제 캘린더",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxQNHhXNVlQSEszMGl6Mm1hN2ZsYkhici1WV0FBdzNWV21abzBDWDU1aXJFUnFqZ2xMVVF4b2J2NG0yaHo4RTJNMkxxUzJCMXU1NFNNQ1Z4OGY5aUdWNktqbGZrU3pTa0QzMWZKQ1Q4ZXlmcldUbGxjZERfeGZ5ZnVDOHF3c1M?oc=5",
-      "host": "조선일보"
+      "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFBZNG1Ya2tCOWhycGRmQUI5SXV3Z2h4ejk0Nk9FcWtydHdHVXVhNTlTUGgtQTF5UjJXb3VMQlFMY3NlQU05czB5MUpObGh4cldQRzBJNnhhZmI3bHRIUlE?oc=5",
+      "host": "YTN"
     },
     {
       "cat": "경제",
-      "title": "도시재생의 새로운 과제",
+      "title": "[국제 경제 흐름 읽기] 사우디, '비용 불문' 접고 '수익 우선'으로⋯비전 2030 재편",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNT3JJdXBkaG9zSGFCQWpjNHItVTBSZ1Q0eUZkcTlZeDhLTjBORnpEVVVvbVJTMzh4b05hWnJ2YXIyc0paZlhVbkNMeGRpbjRaUndDWU50SkJueFRPakxLWFl6QURQajV2dDNBaTZQdTJwUkJWZk1sN004OVFWNlNvazN3ZmFFRmFKVU85ZVZIaUFsVHFjQ1dV?oc=5",
-      "host": "KDI 경제교육정보센터"
+      "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBhdG1MZ3VkRzc4cF9mdV9QZmpiS2xQVVlQeVNOai1TLUIyXzZnX3daUU9Kdlo0cUhPcDFWMW5yX19YZ2Zld0dFMUJxcG9XUVI5SmZ4WExHcV9lQUFKemk0?oc=5",
+      "host": "포커스온경제"
     },
     {
       "cat": "경제",
-      "title": "머스크 \"스페이스X 기업가치 장기적으로 세계 경제 규모 100만배 가능\"…스피어·에이치브이엠 수혜 기대 - 와우넷 오늘장전략",
+      "title": "[1회] 특파원 보고 경제는 지금",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5lVE9PNnpGbGRUT2FVNHlPQnFkUlQ1bkpySlRhTGxMVHd2eVpGM3hrMnJOVllUU1NnTERRelNqN2htZHpmbE9JUUNNQ25OeUFwT0JVLURhc0dFYXpyWXpoMElNLUFUdWNBUnZRNXZ4cFJZNmJUZWhJ?oc=5",
-      "host": "한국경제TV"
+      "url": "https://news.google.com/rss/articles/CBMirgJBVV95cUxPUnRjU2hPc0ptSFNqeWVOOFljVGFkZG5zVHpmVVVsQkVBNFJJWjIxc1UzMmswcGdxeFRoSlJkeDhUdThxbmJwTDZOQ1p6LVlrM3dCeS13ZS1oenAwbi1BRHp3cV9mTTltNjN6aWpjSFlVekF2bFA0enB5bDNBbGVoYjc5QW5hSVUtQzk0NDdjS05QZUFQbUM0VzREYUljRmVPV3BBUEZ6WUpOTnVfQkRXaXpjWlBHUjQwMUVjUi14ZF9qZkJvVHZTSDNTelBGZ3dNcmJQX2p6cDcxU21aaVI5MEdkTWVYenFMejQyM1c3Mlk0bC1SN1E3NU96eWU3OUozN2drOTFxS0s1cjBNSS1nR01XQl9XUWllbTNxMHFXZ1NzX2VTbG1QdFgzMGplZw?oc=5",
+      "host": "대한민국 대표 공영미디어 KBS"
     },
     {
       "cat": "경제",
-      "title": "\"AI가 AI와 거래하는 시대\"…막 오른 AI 에이전트 경제",
+      "title": "전남광주, 경제자유구역 함평·장성 확대 추진",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9WaUVibEVDRDFPcHBSUmh0cVFXTE5VZ0VDSEtMVGJQZHNjZlZlaVVXc3dmcHlGT1pQUjFPTmhkamt2LW9ydEhVeHB2QS1kQ2lOOGdtQVBQb3NiQmxU?oc=5",
-      "host": "뉴스핌"
+      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9SZGVzWXJ2eUNoZlNFRmw4d2k2YV9INDk1VEc4YV9BMi1VVVBTOWU5RXlZcXRrejNOeWtla2JBUEtRS05maTNNU05EcG9NM0Y0QXdxTFhJOUdMTzhrS3lZMVBZV0dSZWM?oc=5",
+      "host": "KBC광주방송"
     },
     {
       "cat": "경제",
-      "title": "관악구상공회, 지역경제 활성화·상공인 미래성장 전략 모색",
+      "title": "[김근동 박사의 경제칼럼] 자원 개발 수익 폭증에 따른 노르웨이 국부 펀드와 네덜란드 병은 AI 시대의 우리에게 무엇을 시사할까?",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5QV0FVME9RRjRJb2hRTk1vQUlBVE4yY3VHRE9seGctTHVta3pzdTdQM1A2ZE1icklra3dkTUV5Q1BOWGxBWGk2RTQ5aFdUYlZLQ00zUWh5eENQcWZyQTdjeE82QWdpWElnWTlF?oc=5",
-      "host": "시정일보"
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTFBtT01FSnN6bV9GZEJ3VGc1LXM3NmRXbnRqV25YRFFJUU9wc3ZHSklycWJrb2VWOXB3QkFIS1hzcGVHdjFZTmpSSnNwUG9TUUVzZU5wbXYyNGpkVG1xQnFmNk5jUUNxUzlVS0ljaUthMENHUQ?oc=5",
+      "host": "아웃소싱타임스"
     }
   ],
   "quote": {
-    "text": "오늘 할 수 있는 일을 내일로 미루지 마라",
-    "author": "벤저민 프랭클린"
+    "text": "하루라도 책을 읽지 않으면 입안에 가시가 돋는다",
+    "author": "안중근"
   },
   "source": "auto",
-  "updatedAt": "2026-11-28T21:20:06.639Z"
+  "updatedAt": "2026-11-29T21:20:06.566Z"
 }
