@@ -20,21 +20,24 @@ function hello(){ $("#bt-body").innerHTML=`<div class="bt-hi"><b>안녕하세요
 function open(){ $("#bt-box").hidden=false; left(); $("#bt-fab").classList.add("on"); if(!$("#bt-body").children.length) hello(); setTimeout(()=>{ const i=$("#bt-in"); if(i) i.focus(); },30); }
 function close(){ $("#bt-box").hidden=true; $("#bt-fab").classList.remove("on"); }
 /* 하루 3회 (2026-11-25 대표 지시) — 이 기기·계정 기준, 자정에 초기화 */
+/* 2026-12-01 대표 결정: 결제 전 무료회원은 월 3회 (이번 달 기준) */
 const DAY_MAX=3;
-const dkey=()=>"boit_bot_"+((typeof ME!=="undefined"&&ME&&(ME.id||ME.uid||ME.phone))||"me")+"_"+new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const isFree=()=>window.BOIT_LOCKED===true&&!(typeof ME!=="undefined"&&ME.demo);
+const dkey=()=>"boit_bot_"+((typeof ME!=="undefined"&&ME&&(ME.id||ME.uid||ME.phone))||"me")+"_"+new Date(Date.now()+9*3600e3).toISOString().slice(0,isFree()?7:10);
 const usedToday=()=>{ try{ return +localStorage.getItem(dkey())||0; }catch(e){ return 0; } };
 const useOne=()=>{ try{ localStorage.setItem(dkey(),usedToday()+1); }catch(e){} };
 /* 관리자(boit_admin)는 횟수 제한 없음 (2026-11-26 대표 지시) */
 const isAdm=()=>!!(window.BOIT_ACCESS&&window.BOIT_ACCESS.admin);
 function left(){ const el=document.getElementById("bt-left"); if(isAdm()){ if(el) el.textContent="관리자 · 제한 없음"; return Infinity; }
-  const n=Math.max(0,DAY_MAX-usedToday()); if(el) el.textContent="오늘 "+n+"/"+DAY_MAX+"회 남음"; return n; }
+  const n=Math.max(0,DAY_MAX-usedToday()); if(el) el.textContent=(isFree()?"무료회원 이번 달 ":"오늘 ")+n+"/"+DAY_MAX+"회 남음"; return n; }
 async function ask(q0){ if(busy) return; const q=mask(q0).trim().slice(0,500); if(!q) return;
-  if(left()<=0){ add("b","오늘 질문 "+DAY_MAX+"회를 모두 쓰셨습니다. 내일 다시 물어봐 주세요."); return; }
+  if(left()<=0){ add("b",isFree()?"무료회원 이번 달 질문 "+DAY_MAX+"회를 모두 쓰셨습니다. 이용권을 결제하면 하루 3회씩 쓸 수 있습니다.":"오늘 질문 "+DAY_MAX+"회를 모두 쓰셨습니다. 내일 다시 물어봐 주세요."); return; }
+  if(typeof ME!=="undefined"&&ME.demo){ add("b","둘러보기에서는 질문할 수 없습니다. 회원가입하면 7일 동안 무료로 쓸 수 있습니다."); return; }
   const hi=$("#bt-body .bt-hi"); if(hi) hi.remove();
   add("u",esc(q)); busy=true; $("#bt-in").disabled=true; $("#bt-send").disabled=true;
   const L=add("b wait","보잇이 약관·자료를 찾는 중… 0초"), t0=Date.now(), tk=setInterval(()=>{ L.textContent="보잇이 약관·자료를 찾는 중… "+Math.round((Date.now()-t0)/1000)+"초"; },1000);
   try{ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,history:H.slice(-2),app:"boit"})}); const d=await r.json().catch(()=>({}));
-    L.remove(); if(d.success&&d.answer){ if(!isAdm()) useOne(); left(); H.push({q,a:String(d.answer).slice(0,1500)}); if(H.length>4) H.shift(); add("b",fmt(d.answer)+(TTS?`<div class="bt-say"><button type="button" class="bt-tts" data-bttts>🔊 읽어주기</button></div>`:"")); }
+    L.remove(); if(d.success&&d.answer){ if(!isAdm()) useOne(); left(); H.push({q,a:String(d.answer).slice(0,1500)}); if(H.length>4) H.shift(); add("b",fmt(d.answer)+'<div class="bt-ai">AI가 만든 답변입니다 · 약관 원문으로 확인하세요</div>'+(TTS?`<div class="bt-say"><button type="button" class="bt-tts" data-bttts>🔊 읽어주기</button></div>`:"")); }
     else add("b",esc(d.answer||d.error||"답을 가져오지 못했습니다. 잠시 후 다시 물어봐 주세요.")); }
   catch(e){ L.remove(); add("b","인터넷 연결 문제로 답을 가져오지 못했습니다."); }
   finally{ clearInterval(tk); busy=false; $("#bt-in").disabled=false; $("#bt-send").disabled=false; $("#bt-in").focus(); } }
@@ -81,6 +84,7 @@ const st=document.createElement("style"); st.textContent=`
 #bt-box header button{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:inherit;font-size:12.5px;cursor:pointer}
 #bt-body{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#F5F8F7}
 .bt-m{max-width:92%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}.bt-m.u{align-self:flex-end;background:#0E7A5F;color:#fff;border-bottom-right-radius:4px}
+.bt-ai{margin-top:6px;font-size:11px;color:#7A8682;border-top:1px dashed #E1E8E5;padding-top:4px}
 .bt-m.b{align-self:flex-start;background:#fff;border:1px solid #E1E8E5;border-bottom-left-radius:4px;color:#18221F}.bt-m.wait{color:#6B7773}.bt-m mark{background:#FFF176;padding:0 2px;border-radius:2px}
 .bt-hi{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid #E1E8E5;border-radius:12px;padding:12px;font-size:13.5px}.bt-hi small{color:#6B7773;font-size:11.5px;line-height:1.5}
 .bt-ex{display:flex;flex-direction:column;gap:5px;margin:4px 0}.bt-ex button{text-align:left;border:1.5px solid #B7E1CF;background:#F0F8F5;color:#0B5C47;border-radius:8px;padding:6px 9px;font:inherit;font-size:12.5px;cursor:pointer}.bt-ex button:hover{background:#E2F1EB}

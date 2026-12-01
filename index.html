@@ -4908,7 +4908,7 @@ function hlUseShow(){ document.querySelectorAll("[data-hl-left]").forEach(e=>e.t
 function lockBar(){ let b=document.getElementById("lock-bar"); const on=!ME.demo&&window.BOIT_LOCKED===true;
   if(!on){ if(b) b.remove(); return; }
   if(!b){ b=document.createElement("div"); b.id="lock-bar"; b.setAttribute("data-demo-ok",""); b.style.cssText="position:sticky;top:0;z-index:50;background:#FFF3D1;border:1px solid #E09A12;border-radius:12px;padding:10px 14px;margin:0 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px";
-    b.innerHTML='<b>결제 전 무료 회원</b><span>메뉴 열람만 가능합니다. 입력·저장·다운로드·발송은 이용권 결제 후 사용할 수 있습니다.</span><button class="btn primary sm" type="button" data-go="mypage" style="margin-left:auto">이용권 결제</button>';
+    b.innerHTML='<b>무료회원</b><span>쓸 수 있는 것: 보험사 전산·연락처 · 의료기관 · 월간 판매전략 · 안부·상식 글 복사 · AI 비서 월 3회 · 개인페이지 1개. 나머지는 이용권 결제 후 사용합니다.</span><button class="btn primary sm" type="button" data-go="mypage" style="margin-left:auto">이용권 결제</button>';
     const m=document.querySelector("main")||document.body; m.insertBefore(b,m.firstChild); } }
 /* 이용권 없는 회원은 남은 일수 0으로 표시 */
 async function cloudLogin(user){ CLOUD.user=user; ME.demo=false; ME.email=user.email; (function(){ const a=document.getElementById("adm-link"), k="boit_adm_"+user.id; try{ if(a) a.hidden=localStorage.getItem(k)!=="1"; }catch(e){}
@@ -4916,7 +4916,9 @@ async function cloudLogin(user){ CLOUD.user=user; ME.demo=false; ME.email=user.e
     window.BOIT_LOCKED=true; window.BOIT_ACCESS=null;
     Promise.all([CLOUD.sb.from("boit_plan").select("plan,yearly,expires").eq("user_id",user.id).maybeSingle(),CLOUD.sb.from("boit_admin").select("user_id").eq("user_id",user.id).maybeSingle(),CLOUD.sb.from("boit_tester").select("code").eq("user_id",user.id).maybeSingle()]).then(([pl,ad,ts])=>{
       const p=pl&&pl.data||null; window.SRV_PLAN=p; applySrvPlan(); const td=today(); const paid=!!(p&&p.plan&&p.plan!=="none"&&(!p.expires||p.expires>=td));
-      window.BOIT_ACCESS={paid,admin:!!(ad&&ad.data),tester:!!(ts&&ts.data)}; window.BOIT_LOCKED=!(paid||window.BOIT_ACCESS.admin||window.BOIT_ACCESS.tester);
+      /* 2026-12-01 대표 결정: 회원가입 후 7일은 무료 체험(모든 기능, 팩스는 서버 이용권 기준) */
+      const trial=!p&&user.created_at&&(Date.now()-new Date(user.created_at).getTime())<7*864e5; window.BOIT_TRIAL_END=trial?new Date(new Date(user.created_at).getTime()+7*864e5):null;
+      window.BOIT_ACCESS={paid,trial:!!trial,admin:!!(ad&&ad.data),tester:!!(ts&&ts.data)}; window.BOIT_LOCKED=!(paid||trial||window.BOIT_ACCESS.admin||window.BOIT_ACCESS.tester);
       try{ renderMe(); }catch(e){} try{ lockBar(); }catch(e){} loadHlUse(); }).catch(()=>{ try{ lockBar(); }catch(e){} });
     loadSrvCash().catch(()=>{});
     Promise.resolve(CLOUD.sb.from("boit_admin").select("user_id").eq("user_id",user.id).maybeSingle()).then(({data})=>{ const on=!!data; if(a) a.hidden=!on; try{ on?localStorage.setItem(k,"1"):localStorage.removeItem(k); }catch(e){} }).catch(()=>{}); })(); setTimeout(()=>{ try{ faxPoll(); }catch(e){} },3000);
@@ -6165,7 +6167,7 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 <script src="carcomp.js?v=6"></script>
 <script src="autocalc.js?v=2"></script>
 <script src="gl.js?v=3"></script>
-<script src="bizcards.js?v=1"></script><script src="gi.js?v=9"></script><script src="jh.js?v=7"></script><script src="pro.js?v=1"></script><script src="insdesk.js?v=5"></script><script src="contacts.js?v=4"></script><script src="bot.js?v=4"></script>
+<script src="bizcards.js?v=1"></script><script src="gi.js?v=9"></script><script src="jh.js?v=7"></script><script src="pro.js?v=1"></script><script src="insdesk.js?v=5"></script><script src="contacts.js?v=4"></script><script src="bot.js?v=5"></script>
 <script src="silson.js?v=9"></script>
 <script src="remodel.js?v=30"></script>
 <script src="aidoc.js?v=16"></script>
@@ -6177,8 +6179,8 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 <script src="online.js?v=35"></script>
 <!-- 가설계 화면 삭제 (2026-11-25 대표 지시) -->
 <script src="autosend.js?v=3"></script>
-<script src="cardsend.js?v=34"></script><script src="msgplus.js?v=2"></script>
-<script src="notify.js?v=6"></script><script src="lp-motion.js?v=1" defer></script><script src="app-motion.js?v=1" defer></script><script src="demo-guard.js?v=2" defer></script><script src="legal-inline.js?v=1" defer></script><script src="ai-consent.js?v=5"></script><script src="doc-vault.js?v=1" defer></script>
+<script src="cardsend.js?v=34"></script><script src="msgplus.js?v=3"></script><script src="strategy.js?v=1"></script><script src="designreq.js?v=1"></script>
+<script src="notify.js?v=6"></script><script src="lp-motion.js?v=1" defer></script><script src="app-motion.js?v=1" defer></script><script src="demo-guard.js?v=3" defer></script><script src="legal-inline.js?v=1" defer></script><script src="ai-consent.js?v=5"></script><script src="doc-vault.js?v=1" defer></script>
 <script>
 /* 앱 설치 (바탕화면·홈 화면 아이콘) */
 (function(){

@@ -112,7 +112,7 @@ function libDraw(){ const w=$("#cs-pop .cp-box"); if(!w) return; let b=w.querySe
   const C=LIB.find(x=>x.k===MP.cat)||LIB[0];
   b.innerHTML=`<div class="mp-cats">${LIB.map(x=>`<button type="button" data-mpcat="${x.k}" class="${x.k===C.k?"on":""}" style="--c:${x.c}">${x.t} <small>${x.m.length}</small></button>`).join("")}</div>
    <p class="note" style="margin:4px 0 6px">누르면 문자 칸에 들어갑니다 · #{이름}·#{설계사}는 보낼 때 자동으로 바뀝니다 · 상품 권유가 없는 안부·정보 글입니다</p>
-   <div class="mp-list">${C.m.map((t,i)=>`<button type="button" data-mppick="${C.k}:${i}">${esc(t)}</button>`).join("")}</div>`; }
+   <div class="mp-list">${C.m.map((t,i)=>`<div class="mp-it"><button type="button" data-mppick="${C.k}:${i}">${esc(t)}</button><button type="button" class="mp-cp" data-mpcopy="${C.k}:${i}" title="글 복사">복사</button></div>`).join("")}</div>`; }
 function putText(t){ const ta=$("#mk-txt"); if(!ta) return; ta.value=t; ta.dispatchEvent(new Event("input",{bubbles:true})); }
 
 /* ---------- ② 광고 문자 ---------- */
@@ -187,6 +187,9 @@ document.addEventListener("change",e=>{ const t=e.target; if(!t.dataset) return;
 document.addEventListener("click",e=>{ const t=e.target; if(!t.closest) return;
   if(t.closest("[data-mplibopen]")){ libOpen(); return; }
   const c=t.closest("[data-mpcat]"); if(c){ MP.cat=c.dataset.mpcat; libDraw(); return; }
+  const cp=t.closest("[data-mpcopy]"); if(cp){ const [k,i]=cp.dataset.mpcopy.split(":"), C=LIB.find(x=>x.k===k); const nm=(typeof ME!=="undefined"&&ME.name)||"담당 설계사";
+    const txt=C.m[+i].replace(/#\{이름\}님, /g,"").replace(/#\{설계사\}/g,nm);
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{ cp.textContent="복사됨 ✓"; setTimeout(()=>{ cp.textContent="복사"; },1200); }).catch(()=>{}); return; }
   const pk=t.closest("[data-mppick]"); if(pk){ const [k,i]=pk.dataset.mppick.split(":"), C=LIB.find(x=>x.k===k); putText(C.m[+i]); pop({kind:"ok",title:"문자 칸에 넣었습니다",sub:"받는 고객을 고르고 [문자 보내기]를 누르세요. 글은 고쳐 써도 됩니다.",btns:[{t:"확인",primary:true}]}); return; }
   if(t.closest("[data-mpsave]")){ const ta=$("#mk-txt"), txt=ta?ta.value.trim():""; const p=adProblems();
     if(!txt){ pop({kind:"warn",title:"문자 칸에 심의 받은 문구를 먼저 넣으세요",btns:[{t:"확인",primary:true}]}); return; }
@@ -229,7 +232,8 @@ const css=document.createElement("style"); css.textContent=`
 .mp-7{border:1.5px solid #B7E1CF;border-radius:12px;padding:6px 10px;background:#F7FCFA}.mp-7 summary{cursor:pointer;font-weight:800;color:#0E5A46}.mp-7 ol{margin:6px 0 2px;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:5px}
 .mp-7 li{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;background:#fff;border-radius:8px;padding:6px 8px}.mp-7 li .note{grid-column:1;font-size:12px;margin:0}.mp-7 li .btn{grid-row:1/3;grid-column:2}.mp-7 li.done{opacity:.55}.mp-7 li.done label{text-decoration:line-through}
 #cs-pop .cp-box.mp-wide{max-width:760px;width:96vw;text-align:left}.mp-cats{display:flex;gap:6px;flex-wrap:wrap}.mp-cats button{border:1.5px solid var(--c);color:var(--c);background:#fff;border-radius:99px;padding:5px 12px;font:inherit;font-weight:800;cursor:pointer}.mp-cats button.on{background:var(--c);color:#fff}.mp-cats small{font-weight:500;opacity:.8}
-.mp-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:52vh;overflow:auto;padding:2px}.mp-list>button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 10px;font:inherit;font-size:13.5px;line-height:1.55;cursor:pointer}.mp-list>button:hover{border-color:#0E7A5F;background:#F0FAF5}
+.mp-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:52vh;overflow:auto;padding:2px}.mp-it{display:flex;gap:4px}.mp-it>button:first-child{flex:1}.mp-cp{border:1px solid #9FD5BF;background:#F0FAF5;color:#0E7A5F;border-radius:8px;padding:0 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.mp-it>button:first-child,.mp-list>button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 10px;font:inherit;font-size:13.5px;line-height:1.55;cursor:pointer}.mp-list>button:hover{border-color:#0E7A5F;background:#F0FAF5}
 .mp-adi{display:flex;gap:6px;grid-column:1/-1}.mp-adi>button:first-child{flex:1;display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font:inherit;cursor:pointer}.mp-adi span{font-size:12px;color:var(--muted)}.mp-adi em{font-style:normal;font-size:13px}.mp-adi.exp{opacity:.55}.mp-del{border:1px solid #FFC9C9;background:#fff;color:#C92A2A;border-radius:8px;padding:0 10px;font:inherit;cursor:pointer}
 @media(max-width:760px){.mp-g2,.mp-list{grid-template-columns:1fr}}`; document.head.appendChild(css);
 })();
