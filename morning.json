@@ -1,85 +1,85 @@
 {
-  "date": "2026-12-01",
-  "dateLabel": "2026.12.01(화)",
+  "date": "2026-12-02",
+  "dateLabel": "2026.12.02(수)",
   "weather": [
     {
       "city": "서울",
-      "min": 3,
-      "max": 12,
-      "code": 1
+      "min": 2,
+      "max": 10,
+      "code": 3
     },
     {
       "city": "부산",
-      "min": 10,
+      "min": 9,
       "max": 18,
-      "code": 0
+      "code": 51
     },
     {
       "city": "대구",
-      "min": 7,
-      "max": 15,
+      "min": 6,
+      "max": 17,
       "code": 1
     },
     {
       "city": "인천",
-      "min": 2,
-      "max": 12,
-      "code": 2
+      "min": 1,
+      "max": 11,
+      "code": 3
     },
     {
       "city": "광주",
-      "min": 7,
-      "max": 16,
-      "code": 3
+      "min": 6,
+      "max": 18,
+      "code": 2
     },
     {
       "city": "대전",
-      "min": 2,
-      "max": 13,
-      "code": 3
+      "min": 1,
+      "max": 17,
+      "code": 2
     },
     {
       "city": "강릉",
-      "min": 6,
-      "max": 14,
+      "min": 5,
+      "max": 12,
       "code": 1
     },
     {
       "city": "제주",
-      "min": 13,
-      "max": 17,
-      "code": 1
+      "min": 11,
+      "max": 19,
+      "code": 2
     }
   ],
   "market": [
     {
       "label": "코스피",
-      "value": "5,221.17",
-      "diff": "+509.96",
+      "value": "5,284.58",
+      "diff": "+368.90",
       "dir": "up"
     },
     {
       "label": "코스닥",
-      "value": "736.55",
-      "diff": "+80.84",
+      "value": "731.72",
+      "diff": "+22.73",
       "dir": "up"
     },
     {
       "label": "환율(USD)",
-      "value": "1,325.44",
-      "diff": "-18.09",
+      "value": "1,326.80",
+      "diff": "-4.67",
       "dir": "down"
     },
     {
       "label": "국제유가($/배럴)",
-      "value": "82.7",
-      "diff": "-0.4",
-      "dir": "down"
+      "value": "86.2",
+      "diff": "+3.8",
+      "dir": "up"
     },
     {
       "label": "금(돈)",
-      "value": "583,805",
-      "diff": "-5,749",
+      "value": "581,109",
+      "diff": "-7,358",
       "dir": "down"
     }
   ],
@@ -87,79 +87,79 @@
   "news": [
     {
       "cat": "보험",
-      "title": "[머니 컨설팅]종신보험, 위험관리에서 재테크 수단으로",
+      "title": "삼성생명, 글로벌사업본부 신설…해외 보험·자산운용 확대",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE91OG8yblVvdmNfYVIzN3h2eWc4WWxzZjZjY1o3bWlwY2FzcTEyWWlNaEdVVjhVZ2JkMk1NSVRoeFNmSXVnSkhueGVhSHI1TERnUU02M0RjZGc1QlQzMzRvTmZEbFoxMkI0UFppeG1KbC1zSWpSaFHSAWZBVV95cUxQQ0M2VHotMU44b1RJSkdRUzVqYmhTOEhaUllhN3RtUXVQa1JPZ0VWMGR1NHp3dU1oTjVTTWpnMldDZkxpN3lJdGNoZnRIUXp5UFFhQ3gwemJQQjdsN05PYlphbDA2cnc?oc=5",
-      "host": "동아일보"
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9XRE1TcjhvaktBd3lIdVVvaGVFMU45WEhMcnJiUEhqYVVHYzc1aUhmSWY1WlE2TFNNbWs4N1VJYVNKSWZ6ZERveEZfZ0tsbUl5YWs3TVh0MXk1bmV4NE9xSFdWQzBlX2RzTHREcw?oc=5",
+      "host": "재외동포신문"
     },
     {
       "cat": "보험",
-      "title": "농업수입안정보험과 농작물재해보험의 차이점은?",
+      "title": "[K금융 리더] 메리츠화재 김중현號 보험 본업 1조 수익, 장기보험·AI 혁신 더한다",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE12NWw0WFJMdktGbGhBLVdLWlY1SDMtMjZ5bVpDNXZmckFPSEhjY3ppaXBxSVNfLXZNbG4xTFdxTzVnVVlhZHBqa2VCR3M1eDdxdjlKV19yY0JsYnZTRTF3cmxzV3k2dk9RbEsyNWQ3Z1RVa1dwVGM2NFQ2YTQ?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOLTFPYnZxTHowWlI0LVF5VjUxTjdhR2lMRVBUc2JlMzJSZmhvSW1SSHJmVkZxUVpvcGVSSlh0aXNmcHNmY05aekZJMjNxa3hpbXdmX0g4REpDeHNUYjhnWnBleHQ3bmJDWDk1cjRTcnk0bGlCVkV4OGdkSG5MRnhWLVhORjQ?oc=5",
+      "host": "글로벌이코노믹"
+    },
+    {
+      "cat": "보험",
+      "title": "레켐비 “알츠하이머 치료의 시작”…일상위해 보험급여 필요",
+      "summary": "",
+      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE11Wko1R1FCdDh4dEE1aXhyaWxqZVZvRTRDcko0cjAtT3FFOXEzWG5WYWU5ckJ6Q1J4d2w2Rzlycy1ndUlJYW9pVWl0N1lFa1dtNS1xcXYxekJIVGJndjBoSE1XT2tiWGdEZUE?oc=5",
+      "host": "의학신문"
+    },
+    {
+      "cat": "보험",
+      "title": "[빅데이터로본다] 변액보험 2026년 12월 브랜드평판... 1위 미래에셋생명 변액보험, 2위 삼성생명 변액보험, 3위 교보생명 변액보험",
+      "summary": "",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9fM3M4ejNETE4xaEdsLXdvM1dKdFA5LWR4T204eVNJeHhENElrS1I4VTk1bW81NkszbGdmMjBXczRBNTFJVXM5SWw1SEw3NWlnQjE0ai1GR3kxX2pwX3hLLXlhQnNIVS1WRkMw?oc=5",
+      "host": "일간투데이"
+    },
+    {
+      "cat": "보험",
+      "title": "한화생명 개인정보 288명 유출... 고객·보험설계사 정보 빠져나가",
+      "summary": "",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE0welY3VEdxMTA4R1JwM09GQWNUNEpwQ1gzdUtPRlEyenRxb1M5bWtOVTNIX2REVlFRQ000WnBpZWlUa2c5Vk5Md1JQR2pra2FCdW1xRDNEUVRqS3pXYi1aMTFMdEt4aXBQOGFR?oc=5",
+      "host": "보안뉴스"
+    },
+    {
+      "cat": "경제",
+      "title": "한국-인도네시아, 경제협력 2.0 체제 가동!",
+      "summary": "",
+      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE5KMVZsUnd4ZWVjN3FfdDZ1Uk5meTFqQnZ3WU9jTzdXZ1lvWEdLaGYxSm5LeWVpTzN5YjA5NkpoZlkwa2JHakVPbHltNERBd0VyZVJQQTBTRnRZUjRrOE4tZ0hHSG81THhV?oc=5",
       "host": "대한민국 정책브리핑"
     },
     {
-      "cat": "보험",
-      "title": "전세계약 조기 종료하면 보증보험료 돌려받는다…금감원, 미환급 보험료 찾아주기 나서",
+      "cat": "경제",
+      "title": "호르무즈는 안보가 아닌 경제문제",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5BOGt4MFF1SU5USzQ3ZkY2VjRFczUzdmtlRDZ6MDZCTG9TWDJYUDRqWXRveVFXSnItb0VmZ1ZlZlUxZExuTFdET1hTa3pIbFVVRFljeUdFTnA1enRjci1CcXN2T2owcEZzcWp3NEE3SW0?oc=5",
-      "host": "https://www.thedailyeconomy.kr/"
-    },
-    {
-      "cat": "보험",
-      "title": "김학서·곽효정 세종시의원 “안전예산,보험 통합 재정 효율 높여야”",
-      "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1HbWFsX2hzMEhod0RCTDVzdTJVVHNRekI1WXhoQTVNa2lPNS1JV2RFUjlYZUlwSlFrclYzdEtCUk51d28zYUdYbVRCcVhzVF9mTy0wYWg5RDU0a00xMXljR2tuVGtSRmlwU3UzVw?oc=5",
-      "host": "충청뉴스"
-    },
-    {
-      "cat": "보험",
-      "title": "“책임부터” vs “역할부터”…보험판매전문회사 도입 순서 놓고 충돌",
-      "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE05alBTcDlySXo0empteTcyTVA2Y1p4emYxeXR2UzUwVXkyZ1NlSExNY0dRaHZSYl9lS1Z6U2l6QWFOdklFNk4yOWtGdHJLZXpqcHE1NXlLZ0oxOTZwbFg5Sm5jRQ?oc=5",
-      "host": "쿠키뉴스"
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBYa1JwWV9VeHBnb0NWOExiazNEWWxPNV9WOURqbENQdEVnSl9SWHUwWTlfNXZKaHFhN0l6WW91eFNsc28tZGJsa0Y4ZENTYzNkc2t5ZmdUMWtpMzFKT0R4UVRsdTBJSkhEWXYw?oc=5",
+      "host": "주간조선"
     },
     {
       "cat": "경제",
-      "title": "[보도설명자료][11.30.월. 서울경제] 불법 운행 잡는다더니... 멀쩡한 구급차도 단속 위기 관련",
+      "title": "■ 12월 2일 (수) 경제 캘린더",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE1UYXBldFR3cWpGeHFFdEY2bUNvbFhVQVp2MHpQRHYyY1NNaWlZaFdKMHJjbDlRSEZKV0tCLS1mTFhGU1VSeUQ0UlplZzAxOUFtczM4a0lsODVfMEtyUm5NMldPaDNDVER4U2ZqQmotcw?oc=5",
-      "host": "대한민국 정책브리핑"
-    },
-    {
-      "cat": "경제",
-      "title": "경제심리, 미국 관세충격 이후 최저…\"주가 하락·금리 인상 영향\"",
-      "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE13Sl84ZHBEUDlNV21lV0ozUlFoQ3ZZRTBiR2NJS0I4WVdFUFF4ZnUyejB3enp0bWJsQzdWNXJtZE00WEp5T2RvS0hPUlAxcnk2TUE?oc=5",
-      "host": "매일경제 마켓"
-    },
-    {
-      "cat": "경제",
-      "title": "김정은 방중 \"대미협상 조율...경제 협력 확대\"",
-      "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE5ZN3E5dF84c2tNRUJsa0ZsUklab2JaMkhMTTF0Z1RBMEVBUFUzT09saGFUV1dEeDZtWDF2aTdXSDZjTVVRcUlSdEthOFk1VXVjRE9HTi1rbk5QakptMGc?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFAwRnpvNlhBLVpLQTdjendzV01hMUFnRVBZMWlrcnE4RWYzbk1XX1dQQW1MX0hLVzQ0T3Q4aVdneF9IdXVMYWhXOHBLNVQ4S18yT3pPcWx4WDBIbDk4WXc?oc=5",
       "host": "YTN"
     },
     {
       "cat": "경제",
-      "title": "전국에서 찾은 ‘제8회 대한민국 사회연대경제박람회’ 폐막 지역상생·가치소비·도민 참여 넓혀",
+      "title": "시진핑 “국경 연결 인프라 건설” 김정은 “경제교류 진전 뚜렷”",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNV05ZYlNINWU2NEQtRHdSUkZsZ0Q4TGFvWEdFZFY2M0xFVUUxZzNiMDd1ZFowT3hoUV9mZm1obmFBQks4bmkyWm5OZ2hOU2tYbURaLXk0RlVwMC1GUmI2MGFMZWRCUENERFY2Q2lXQ0NMdU94ZFkxZkl5aVY4dzJDaHRqeW4?oc=5",
-      "host": "경기도뉴스포털"
+      "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE1DVGpHTG95dEhwbkVBa3FDa2EtcmRGWlNhYVJHM3dNYTRZdm9jalI2RUJ3ZFp4RXhuQTZuWWRtdWpIN2t4MG9QMExlRzRDWTVObkJuVC16dkNUOUMyYnNLTUJlbEtzMVgycTBycG5tekRwUlVL?oc=5",
+      "host": "한겨레"
     },
     {
       "cat": "경제",
-      "title": "세종시의회 경제문화위, 민생·안전 ‘투트랙’ 행보",
+      "title": "[국제경제 흐름 읽기] 미국 추수감사절 연휴, 소비지출과 쇼핑객 모두 사상 최대",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5PLTRLa2s0NzNTRU1oRzU1X3ZyWjViMm9iNXQ5bGtlY19STDNSMU9BaFIxRXJXU1U3NFZyY0Z5VVg4b1BXOEhuOXd1MVdoOExTeHhHd3JnTTNlc1JHYzkwc1BKZlNCaWN3Y2FJ?oc=5",
-      "host": "충청뉴스"
+      "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE83SHQ4azlqbVVkUVRyOGJ2Vy1XVURJdHFhOW5JQmNNSzEwSE5hT3JnUTRESTdDN1hkNWtyRFA0eWc3ZmM5WUZDOUZJSF95MWtoUXpOVkRpTXpDV3lrUkU0?oc=5",
+      "host": "포커스온경제"
     }
   ],
   "quote": {
-    "text": "먼저 자신을 다스린 뒤에 남을 다스린다",
-    "author": "대학"
+    "text": "백 번 듣는 것이 한 번 보는 것만 못하다",
+    "author": "한서"
   },
   "source": "auto",
-  "updatedAt": "2026-11-30T21:20:06.685Z"
+  "updatedAt": "2026-12-01T21:20:06.574Z"
 }
