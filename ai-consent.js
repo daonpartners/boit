@@ -1,4 +1,6 @@
-// AI 기능 국외이전 동의 (2026-11-23 대표 지시로 방식 변경)
+// AI 기능 국외이전 (2026-12-01 변경: 개인정보 보호법 제28조의8 제1항 제3호 가목 — 계약 이행에 필요한 처리위탁, 처리방침 공개)
+// - 가입 때 [필수] 개인정보 동의에 함께 안내, 별도 동의 창 없음 (아래 ask()는 쓰지 않음)
+// (이전: 2026-11-23 별도 선택 동의 방식)
 // - 회원가입 화면 '[선택] 개인정보 국외 이전 동의 (AI 기능)'로 받음 (가입 정보 ai_ok에 시각 기록 → 계정 ME.aiOk)
 // - 가입 때 동의하지 않은 회원(이미 가입한 회원 포함): AI 기능을 누를 때 짧은 동의 창을 띄워 체크 후 진행 (대표 지시 11-23)
 // - 철회: 개인정보 보호책임자에게 요청 (처리방침 7항)
@@ -8,7 +10,7 @@
   var HOST = 'daonpartners.app.n8n.cloud/webhook/';
   function me(){ try { return typeof ME !== 'undefined' ? ME : null; } catch (e) { return null; } }
   function cloud(){ try { return typeof CLOUD !== 'undefined' && CLOUD.user ? CLOUD : null; } catch (e) { return null; } }
-  function ok(){ var m = me(); return !!(m && m.aiOk && !m.aiOk.off); }
+  function ok(){ return true; }
   function setOk(on){
     var m = me(); if (!m) return; var at = new Date().toISOString();
     m.aiOk = on ? { v: AI_V, at: at } : { v: AI_V, at: at, off: true };
