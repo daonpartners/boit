@@ -65,6 +65,7 @@ body{font-family:var(--f-ui)}
 <body>
 <div id="app"><p class="msg">불러오는 중…</p></div>
 <script src="supabase.js"></script>
+<script src="landing-render.js?v=1"></script>
 <script>
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const BOIT_CLOUD={url:"https://lobdowpxujgiadrtxklb.supabase.co",key:"sb_publishable_3mJ3y2GqpQWMIzwgzV7yVg_M_HCdTzW"};
@@ -115,12 +116,13 @@ function vcard(d){ const tel=String(d.phone||"").replace(/[^\d+]/g,"");
   const evOne=ev&&(d.events||[]).some(x=>x.id===ev);
   if(evOne){ /* 이벤트 링크·QR: 개인페이지 없이 그 이벤트만 (2026-11-24 대표 지시) */
     const x=(d.events||[]).find(v=>v.id===ev); document.title=x.title||document.title;
-    app.innerHTML=`<div class="hpv evonly" style="--hpc:${/^#[0-9a-f]{6}$/i.test(d.color||"")?d.color:"#0E7A5F"}"><div class="evo-top"><span class="av">${d.photo&&/^(data:image\/|https:)/.test(d.photo)?`<img src="${esc(d.photo)}" alt="">`:esc((d.name||"?").slice(0,1))}</span><span><b>${esc(d.name||"")} 설계사</b><small>${esc([d.company,d.branch].filter(Boolean).join(" "))}</small></span></div>${evHTML(d,ev,ref)}</div>`; }
+    if(x.kind==="lp"&&window.BOIT_LP){ /* 홍보 랜딩페이지 (2026-12-01) */ const st=document.createElement("style"); st.textContent=BOIT_LP.CSS+"body{background:#F5F7F6}#app{max-width:560px;margin:0 auto}"; document.head.appendChild(st); app.innerHTML=BOIT_LP.html(d,x); }
+    else app.innerHTML=`<div class="hpv evonly" style="--hpc:${/^#[0-9a-f]{6}$/i.test(d.color||"")?d.color:"#0E7A5F"}"><div class="evo-top"><span class="av">${d.photo&&/^(data:image\/|https:)/.test(d.photo)?`<img src="${esc(d.photo)}" alt="">`:esc((d.name||"?").slice(0,1))}</span><span><b>${esc(d.name||"")} 설계사</b><small>${esc([d.company,d.branch].filter(Boolean).join(" "))}</small></span></div>${evHTML(d,ev,ref)}</div>`; }
   else{
   app.innerHTML=card+hpHTML(d,news);
   /* 개인페이지에는 이벤트를 한 줄 띠로만 → 누르면 이벤트 신청 페이지 (2026-11-25 대표 지시) */
   const now=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
-  const evs=(d.events||[]).filter(e=>!(e.start&&now<e.start)&&!(e.end&&now>e.end));
+  const evs=(d.events||[]).filter(e=>e.kind!=="lp"&&!(e.start&&now<e.start)&&!(e.end&&now>e.end));
   if(evs.length){ const pf=app.querySelector(".hpv .acts"); if(pf) pf.insertAdjacentHTML("afterend",evs.map(e=>`<a class="evbar" style="--evc:${EVC(d.color,e.color)}" href="?u=${encodeURIComponent(u)}&ev=${encodeURIComponent(e.id)}${ref?"&r="+ref:""}"><span class="t">🎉 이벤트 진행 중</span><span class="n"><b>${esc(e.title)}</b>${e.sub?`<small>${esc(e.sub)}</small>`:""}</span><span class="go">›</span></a>`).join("")); }
   }
   app.addEventListener("click",async e=>{ const a=e.target.closest("[data-evshare]"); if(!a) return; e.preventDefault();

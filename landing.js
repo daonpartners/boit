@@ -1,0 +1,94 @@
+/* 보잇 · 홍보 랜딩 만들기 (2026-12-01 대표 지시: 랜딩페이지를 더 전문적·상세하게)
+   랜딩페이지 › [홍보 랜딩] 탭. 왼쪽 ①카테고리 ②템플릿 ③이미지 ④문구 ⑤심의필 / 오른쪽 휴대폰 미리보기
+   - 저장: ME.lands  · 공개: 개인페이지 데이터(boit_pages.data.events)에 kind:"lp"로 실어 p.html?u=주소&ev=ID 로 열림
+   - 신청은 이벤트와 같은 길(서버 apply act:event) → 랜딩페이지 › 신청 DB
+   - 본인 소개를 뺀 모든 카테고리는 광고 심의필 문구를 넣어야 공개됨 */
+(function(){
+"use strict";
+if(typeof ME==="undefined"||!window.BOIT_LP) return;
+const $=s=>document.querySelector(s), esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const LP=window.BOIT_LP;
+const pop=o=>(window.csPop?window.csPop(o):(o&&alert(o.title+(o.sub?"\n"+o.sub:""))));
+const okPop=(t,s)=>pop({kind:"ok",title:t,sub:s||"",btns:[{t:"확인",primary:true}]});
+const save=()=>{ try{ if(typeof cloudSave==="function") cloudSave(true); }catch(_){} };
+if(typeof cloudSnap==="function"){ const orig=cloudSnap; window.cloudSnap=cloudSnap=function(){ const s=orig.apply(this,arguments); if(s&&s.me) s.me.lands=ME.lands||[]; return s; }; }
+const lands=()=>(ME.lands=ME.lands||[]);
+const needSim=e=>e.cat!=="me";
+const ready=e=>!needSim(e)||/심의필|준법감시|협회/.test(e.sim||"");
+/* 공개 데이터에 랜딩을 함께 실음 */
+if(typeof pgData==="function"){ const o=pgData; window.pgData=pgData=function(){ const d=o.apply(this,arguments);
+  const L=lands().filter(e=>e.on&&ready(e)).map(e=>({id:e.id,kind:"lp",title:e.title||(LP.CATS[e.cat]||{}).title||"",sub:e.sub,cat:e.cat,tpl:e.tpl,img:e.img,pts:e.pts,faq:e.faq,form:e.form,btn:e.btn,sim:e.sim,color:e.color}));
+  d.events=(d.events||[]).concat(L); return d; }; }
+let CUR=null, SHOW="list";
+function blank(){ return {id:"lp"+Date.now().toString(36),cat:"hidden",tpl:"basic",img:"icon",title:"",sub:"",pts:["","",""],faq:[],form:"1:1 상담 신청",btn:"무료 상담 신청하기",sim:"",color:"",on:false,at:new Date().toISOString().slice(0,10)}; }
+function host(){ const h=$("#leads-host"); if(!h) return null; let b=$("#lpb"); if(!b){ b=document.createElement("div"); b.id="lpb"; b.hidden=true; h.appendChild(b); } return b; }
+function sync(){ const b=host(); if(!b) return; const sec=$('section[data-view="leads"]'), on=window.LPTAB==="lp"&&!!sec&&!sec.hidden; if(b.hidden!==!on) b.hidden=!on; if(on&&!b.dataset.r){ b.dataset.r="1"; render(); } if(!on) b.dataset.r=""; }
+function link(e){ const p=ME.page; return p&&p.slug&&p.published?`${location.origin}${location.pathname.replace(/[^/]*$/,"")}p.html?u=${encodeURIComponent(p.slug)}&ev=${encodeURIComponent(e.id)}`:""; }
+function d(){ try{ return pgData(); }catch(e){ return {name:ME.name,company:ME.company,branch:ME.branch,photo:ME.photo}; } }
+function render(){ const b=host(); if(!b) return; if(!$("#lp-css")){ const s=document.createElement("style"); s.id="lp-css"; s.textContent=LP.CSS+CSS; document.head.appendChild(s); }
+  if(SHOW==="list"||!CUR){ const L=lands();
+    b.innerHTML=`<div class="lpb-top"><div><h2 style="margin:0">홍보 랜딩</h2><p class="note" style="margin:2px 0 0">상품·주제별 신청 페이지를 만들어 광고·블로그·문자에 링크로 붙입니다. 신청은 [신청 DB]로 들어옵니다.</p></div><button type="button" class="btn primary" data-lpnew>+ 새 랜딩 만들기</button></div>
+    <div class="lpb-list">${L.map((e,i)=>{ const C=LP.CATS[e.cat]||{}, u=link(e); return `<div class="lpb-it" style="--lpc:${esc(e.color||C.c)}"><span class="lpb-ic">${C.ic||"📄"}</span><div class="lpb-tx"><b>${esc(e.title||C.title)}</b><small>${esc(C.n||"")} · ${esc((LP.TPLS[e.tpl]||[])[0]||"")} · ${e.on&&ready(e)?'<span class="lpb-on">공개 중</span>':'<span class="lpb-off">비공개</span>'}</small></div>
+      <div class="lpb-ac"><button type="button" class="btn sm" data-lped="${i}">수정</button>${u&&e.on?`<button type="button" class="btn sm" data-lpcp="${i}">링크 복사</button>`:""}<button type="button" class="lnk" data-lpdel="${i}">삭제</button></div></div>`; }).join("")||'<div class="lpb-empty"><b>아직 만든 랜딩이 없습니다</b><span>숨은보험금·보장분석·실손 점검·운전자·간병 등 13가지 주제와 5가지 템플릿으로 1분 만에 만듭니다.</span><button type="button" class="btn primary" data-lpnew>첫 랜딩 만들기</button></div>'}</div>`; return; }
+  const e=CUR, C=LP.CATS[e.cat];
+  b.innerHTML=`<div class="lpb-top"><button type="button" class="btn sm" data-lpback>← 목록</button><b style="flex:1">${esc(e.title||C.title)}</b><button type="button" class="btn" data-lpsave>저장</button><button type="button" class="btn primary" data-lppub>${e.on?"수정 내용 공개":"저장하고 공개"}</button></div>
+  <div class="lpb-ed"><div class="lpb-l">
+   <div class="panel"><h3><i>1</i>카테고리</h3><div class="lpb-cats">${Object.entries(LP.CATS).map(([k,c])=>`<button type="button" data-lpcat="${k}" class="${e.cat===k?"on":""}" style="--lpc:${c.c}"><span>${c.ic}</span>${esc(c.n)}</button>`).join("")}</div></div>
+   <div class="panel"><h3><i>2</i>템플릿</h3><div class="lpb-tpls">${Object.entries(LP.TPLS).map(([k,t])=>`<button type="button" data-lptpl="${k}" class="${e.tpl===k?"on":""}"><b>${esc(t[0])}</b><small>${esc(t[1])}</small></button>`).join("")}</div></div>
+   <div class="panel"><h3><i>3</i>대표 이미지</h3><div class="lpb-imgs">${[["icon",`${C.ic} 주제 아이콘`],["photo","🙂 내 프로필 사진"],["plain","글자만"]].map(([k,t])=>`<button type="button" data-lpimg="${k}" class="${e.img===k?"on":""}">${t}</button>`).join("")}<label class="lpb-col">색 <input type="color" data-lpf="color" value="${esc(e.color||C.c)}"></label></div>${e.img==="photo"&&!ME.photo?'<p class="note lpb-warn">프로필 사진이 없습니다. 개인페이지에서 사진을 올리세요.</p>':""}</div>
+   <div class="panel"><h3><i>4</i>문구 <small class="note">비워 두면 기본 문구가 들어갑니다</small></h3>
+    <div class="field"><label>대표 제목</label><input data-lpf="title" value="${esc(e.title)}" placeholder="${esc(C.title)}"></div>
+    <div class="field"><label>대표 설명</label><textarea data-lpf="sub" rows="2" placeholder="${esc(C.sub)}">${esc(e.sub)}</textarea></div>
+    <div class="field"><label>확인해 드리는 것 3가지</label>${[0,1,2].map(i=>`<input data-lppt="${i}" value="${esc((e.pts||[])[i]||"")}" placeholder="${esc(C.pts[i]||"")}" style="margin-top:4px">`).join("")}</div>
+    <div class="lpb-g2"><div class="field"><label>신청 칸 제목</label><input data-lpf="form" value="${esc(e.form)}"></div><div class="field"><label>버튼 글자</label><input data-lpf="btn" value="${esc(e.btn)}"></div></div>
+    <div class="field"><label>자주 묻는 질문 <small class="note">${(e.faq||[]).length?"직접 입력":"기본 질문 "+C.faq.length+"개 사용 중"}</small></label>${(e.faq||[]).map((f,i)=>`<div class="lpb-faq"><input data-lpfq="${i}:0" value="${esc(f[0])}" placeholder="질문"><textarea data-lpfq="${i}:1" rows="2" placeholder="답변">${esc(f[1])}</textarea><button type="button" class="lnk" data-lpfqdel="${i}">빼기</button></div>`).join("")}<button type="button" class="btn sm" data-lpfqadd style="margin-top:6px">+ 질문 추가</button></div></div>
+   <div class="panel ${needSim(e)&&!ready(e)?"lpb-need":""}"><h3><i>5</i>광고 심의필 ${needSim(e)?'<span class="lpb-req">공개하려면 꼭 필요</span>':'<small class="note">본인 소개는 선택</small>'}</h3>
+    <input data-lpf="sim" value="${esc(e.sim)}" placeholder="예: 손해보험협회 심의필 제2026-1234호(2026.12.01~2027.11.30)" style="width:100%;box-sizing:border-box">
+    <p class="note" style="margin:6px 0 0">보험 상품·상담을 알리는 페이지는 광고입니다. 소속 GA·보험회사 또는 협회 심의를 받은 문구와 심의필 번호를 넣으세요. 심의 받은 뒤 문구를 고치면 다시 심의 대상입니다.</p></div>
+  </div><div class="lpb-r"><div class="lpb-phone"><div class="lpb-scr" id="lpb-pv"></div></div><p class="note" style="text-align:center;margin:6px 0 0">고객이 보는 화면 · 신청 칸은 미리보기에서 보내지지 않습니다</p></div></div>`;
+  pv(); }
+function pv(){ const el=$("#lpb-pv"); if(el&&CUR) el.innerHTML=LP.html(d(),CUR); }
+async function publish(){ const e=CUR; if(!e) return;
+  if(needSim(e)&&!ready(e)){ pop({kind:"warn",title:"광고 심의필 문구를 넣어 주세요",sub:"심의필 번호(예: ○○협회 심의필 제0000호)가 있어야 공개할 수 있습니다.\n저장은 됩니다.",btns:[{t:"확인",primary:true}]}); return; }
+  const p=ME.page; if(!p||!p.slug||!p.published){ pop({kind:"warn",title:"개인페이지를 먼저 공개해 주세요",sub:"랜딩 주소는 개인페이지 주소 뒤에 붙습니다.",btns:[{t:"닫기"},{t:"개인페이지로",primary:true,act:()=>{ window.LPTAB="hp"; go("homepage"); }}]}); return; }
+  e.on=true; keep(); pop({kind:"wait",title:"공개하는 중…"});
+  let error=null; try{ ({error}=await CLOUD.sb.from("boit_pages").upsert({slug:p.slug,user_id:CLOUD.user.id,data:pgData(),updated_at:new Date().toISOString()},{onConflict:"user_id"})); }catch(err){ error=err||{message:"연결 오류"}; }
+  if(error){ e.on=false; keep(); pop({kind:"warn",title:"공개하지 못했습니다",sub:String(error.message||""),btns:[{t:"확인",primary:true}]}); return; }
+  const u=link(e); try{ await navigator.clipboard.writeText(u); }catch(_){}
+  render(); okPop("공개했습니다 · 링크를 복사했습니다",u); }
+function keep(){ const L=lands(), i=L.findIndex(x=>x.id===CUR.id); if(i<0) L.unshift(CUR); else L[i]=CUR; save(); }
+document.addEventListener("click",async ev=>{ const t=ev.target; if(!t.closest) return;
+  if(t.closest("[data-lptab]")) setTimeout(sync,30);
+  if(!t.closest("#lpb")) return;
+  if(t.closest("[data-lpnew]")){ CUR=blank(); SHOW="ed"; render(); return; }
+  if(t.closest("[data-lpback]")){ SHOW="list"; render(); return; }
+  const ed=t.closest("[data-lped]"); if(ed){ CUR=JSON.parse(JSON.stringify(lands()[+ed.dataset.lped])); SHOW="ed"; render(); return; }
+  const cp=t.closest("[data-lpcp]"); if(cp){ const u=link(lands()[+cp.dataset.lpcp]); try{ await navigator.clipboard.writeText(u); okPop("링크를 복사했습니다",u); }catch(_){ prompt("링크",u); } return; }
+  const dl=t.closest("[data-lpdel]"); if(dl){ const e=lands()[+dl.dataset.lpdel]; if(!confirm(`'${e.title||LP.CATS[e.cat].title}' 랜딩을 삭제할까요?${e.on?"\n공개 중인 링크도 다음 공개 때 사라집니다.":""}`)) return; lands().splice(+dl.dataset.lpdel,1); save(); render(); okPop("삭제했습니다"); return; }
+  const c=t.closest("[data-lpcat]"); if(c){ CUR.cat=c.dataset.lpcat; CUR.title=""; CUR.sub=""; CUR.pts=["","",""]; CUR.faq=[]; CUR.color=""; render(); return; }
+  const tp=t.closest("[data-lptpl]"); if(tp){ CUR.tpl=tp.dataset.lptpl; render(); return; }
+  const im=t.closest("[data-lpimg]"); if(im){ CUR.img=im.dataset.lpimg; render(); return; }
+  if(t.closest("[data-lpfqadd]")){ (CUR.faq=CUR.faq||[]).push(["",""]); render(); return; }
+  const fd=t.closest("[data-lpfqdel]"); if(fd){ CUR.faq.splice(+fd.dataset.lpfqdel,1); render(); return; }
+  if(t.closest("[data-lpsave]")){ keep(); okPop("저장했습니다",CUR.on?"공개 중인 페이지에 반영하려면 [수정 내용 공개]를 누르세요.":"아직 공개 전입니다."); return; }
+  if(t.closest("[data-lppub]")){ publish(); return; } });
+document.addEventListener("input",ev=>{ const t=ev.target; if(!t.closest||!t.closest("#lpb")||!CUR) return;
+  if(t.dataset.lpf){ CUR[t.dataset.lpf]=t.value; if(t.dataset.lpf==="sim"){ const pn=t.closest(".panel"); if(pn) pn.classList.toggle("lpb-need",needSim(CUR)&&!ready(CUR)); } }
+  if(t.dataset.lppt){ CUR.pts=CUR.pts||["","",""]; CUR.pts[+t.dataset.lppt]=t.value; }
+  if(t.dataset.lpfq){ const [i,j]=t.dataset.lpfq.split(":"); CUR.faq[+i][+j]=t.value; }
+  pv(); });
+document.addEventListener("submit",ev=>{ if(ev.target.closest&&ev.target.closest("#lpb")){ ev.preventDefault(); okPop("미리보기입니다","실제 신청은 공개된 링크에서 받습니다."); } },true);
+new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden","aria-selected"]});
+const CSS=`#lpb{margin-top:12px}.lpb-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.lpb-list{display:flex;flex-direction:column;gap:8px}.lpb-it{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-left:5px solid var(--lpc);border-radius:14px;padding:12px 14px}.lpb-ic{font-size:28px}.lpb-tx{flex:1;min-width:0;display:flex;flex-direction:column}.lpb-tx small{color:var(--muted)}.lpb-on{color:#0E7A5F;font-weight:800}.lpb-off{color:#9AA4A0}.lpb-ac{display:flex;gap:6px;align-items:center}
+.lpb-empty{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;background:#fff;border:2px dashed #B7E1CF;border-radius:16px;padding:30px}
+.lpb-ed{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:14px;align-items:start}.lpb-l{display:flex;flex-direction:column;gap:10px}.lpb-l h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px}.lpb-l h3 i{font-style:normal;width:24px;height:24px;border-radius:50%;background:#0E7A5F;color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.lpb-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.lpb-cats button{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 10px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;text-align:left}.lpb-cats button.on{border-color:var(--lpc);background:color-mix(in srgb,var(--lpc) 10%,#fff);color:var(--lpc)}
+.lpb-tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.lpb-tpls button{display:flex;flex-direction:column;gap:2px;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px;font:inherit;cursor:pointer;text-align:left}.lpb-tpls small{color:var(--muted);font-size:12px}.lpb-tpls button.on{border-color:#0E7A5F;background:#F0FAF5}
+.lpb-imgs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lpb-imgs button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}.lpb-imgs button.on{border-color:#0E7A5F;background:#0E7A5F;color:#fff}.lpb-col{display:flex;gap:6px;align-items:center;margin-left:auto;font-weight:700}.lpb-col input{width:44px;height:32px;padding:0;border:0}
+.lpb-l input,.lpb-l textarea{width:100%;box-sizing:border-box;font:inherit}.lpb-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lpb-faq{display:flex;flex-direction:column;gap:4px;border:1px solid #EEF1EF;border-radius:10px;padding:8px;margin-top:6px}
+.lpb-need{border:2px solid #E8590C!important;background:#FFF6EF!important}.lpb-req{font-size:12px;background:#E8590C;color:#fff;border-radius:6px;padding:2px 8px}.lpb-warn{background:#FFF3BF;border-radius:8px;padding:6px 8px}
+.lpb-r{position:sticky;top:12px}.lpb-phone{border:10px solid #18221F;border-radius:34px;overflow:hidden;background:#fff;box-shadow:0 20px 40px rgba(0,0,0,.15)}.lpb-scr{height:720px;overflow:auto}
+@media(max-width:1000px){.lpb-ed{grid-template-columns:1fr}.lpb-r{position:static}}`;
+setTimeout(sync,500);
+})();
