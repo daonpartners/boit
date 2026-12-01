@@ -72,7 +72,7 @@ td select,td input{font:inherit;font-size:12.5px;padding:5px 6px;border:1px soli
 <script src="supabase.js"></script>
 <script>
 const CLOUD={url:"https://lobdowpxujgiadrtxklb.supabase.co",key:"sb_publishable_3mJ3y2GqpQWMIzwgzV7yVg_M_HCdTzW"};
-const sb=window.supabase.createClient(CLOUD.url,CLOUD.key,{auth:{persistSession:true,autoRefreshToken:true}});
+const sb=window.supabase.createClient(CLOUD.url,CLOUD.key,{auth:{persistSession:true,storage:window.sessionStorage,autoRefreshToken:true}});
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const num=n=>n==null?"–":Number(n).toLocaleString("ko-KR");
 const dt=s=>{ if(!s) return "–"; const d=new Date(s); return d.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}); };

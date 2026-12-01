@@ -26,7 +26,7 @@ pre{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:10px;font-size:12
 <script src="supabase.js"></script>
 <script>
 const CLOUD={url:"https://lobdowpxujgiadrtxklb.supabase.co",key:"sb_publishable_3mJ3y2GqpQWMIzwgzV7yVg_M_HCdTzW"};
-const sb=window.supabase.createClient(CLOUD.url,CLOUD.key,{auth:{persistSession:true,autoRefreshToken:true}});
+const sb=window.supabase.createClient(CLOUD.url,CLOUD.key,{auth:{persistSession:true,storage:window.sessionStorage,autoRefreshToken:true}});
 const out=document.getElementById("out"), show=o=>{ out.textContent=typeof o==="string"?o:JSON.stringify(o,null,2); };
 async function call(body){
   const { data:{ session } } = await sb.auth.getSession();
