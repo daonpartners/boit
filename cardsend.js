@@ -131,6 +131,7 @@ function pop(o){ let w=$("#cs-pop"); if(!w){ w=document.createElement("div"); w.
     ${o.pct!=null?`<div class="cp-bar"><i style="width:${Math.max(3,Math.min(100,o.pct))}%"></i></div>`:""}
     ${(o.btns||[]).length?`<div class="cp-btns">${o.btns.map((b,k)=>b.href?`<a class="btn ${b.primary?"primary":""}" href="${b.href}" target="_blank" rel="noopener" data-cpk="${k}">${esc(b.t)}</a>`:`<button class="btn ${b.primary?"primary":""}" type="button" data-cpk="${k}">${esc(b.t)}</button>`).join("")}</div>`:""}</div>`;
   w.querySelectorAll("[data-cpk]").forEach(el=>el.onclick=()=>{ const b=o.btns[+el.dataset.cpk]; if(b.act) b.act(); if(!b.keep) pop(null); }); }
+window.csPop=pop;
 const ask=(title,sub,yes)=>new Promise(r=>pop({kind:"ask",title,sub,btns:[{t:"취소",act:()=>r(false)},{t:yes||"보내기",primary:true,act:()=>r(true)}]}));
 const openSet=()=>{ if(typeof setSV==="function") setSV("biz"); if(typeof go==="function") go("sms"); if(typeof renderSmsView==="function") renderSmsView(); renderFlow(); window.scrollTo(0,0); };
 const needCharge=(sub)=>pop({kind:"warn",title:"솔라피 충전이 필요합니다",sub:sub+"\n\n최소 1만 원부터 충전됩니다 (금액 칸에 10000 입력).\n1만 원이면 단문 약 500건 · 장문 약 200건 · 카드·뉴스 이미지 문자 약 80건\n충전한 뒤 다시 [문자 보내기]를 누르세요.",btns:[{t:"닫기"},{t:"솔라피 충전하러 가기",primary:true,href:CHARGE}]});
