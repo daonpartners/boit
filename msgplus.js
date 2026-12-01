@@ -117,11 +117,12 @@ function putText(t){ const ta=$("#mk-txt"); if(!ta) return; ta.value=t; ta.dispa
 
 /* ---------- ② 광고 문자 ---------- */
 const AD={on:false};
+const SOL080="080-500-4233"; /* 솔라피 공용 무료 수신거부 번호 — 거부 시 최근 14일 안에 그 고객에게 쓴 발신번호가 자동 차단 (solapi.com/guides/sms-ad-guide) */
 const kst=()=>new Date(Date.now()+9*3600e3); // 한국 시각
 const today=()=>kst().toISOString().slice(0,10);
 const d8=v=>{ const s=dg(v); return s.length===8?`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6)}`:String(v||""); };
 function set(){ if(!ME.adSet) ME.adSet={org:"",no:"",from:"",to:"",who:"",tel:"",rej:"",ok:false}; const s=ME.adSet;
-  if(!s.who) s.who=[ME.company,ME.branch,ME.name].filter(Boolean).join(" "); if(!s.tel) s.tel=ME.phone||""; return s; }
+  if(!s.who) s.who=[ME.company,ME.branch,ME.name].filter(Boolean).join(" "); if(!s.tel) s.tel=ME.phone||""; if(!s.rej) s.rej=SOL080; return s; }
 function adLine(s){ return `${s.org?s.org+" ":""}심의필 제${s.no}호(${s.from.replace(/-/g,".")}~${s.to.replace(/-/g,".")})`; }
 function wrap(t){ const s=set(); if(!AD.on||!t) return t; t=String(t).replace(/^\(광고\)\s*/,"");
   return `(광고)${t}\n\n${adLine(s)}\n보내는 사람: ${s.who}${s.tel?" "+s.tel:""}\n무료 수신거부: ${s.rej}`; }
@@ -131,7 +132,7 @@ function adProblems(){ const s=set(), p=[];
   else if(s.to<today()) p.push(`심의 유효기간이 ${s.to}에 끝났습니다. 새로 심의 받은 문구로 보내세요.`);
   else if(s.from>today()) p.push(`심의 유효기간이 ${s.from}부터입니다.`);
   if(!s.who.trim()) p.push("보내는 사람(소속·이름)을 넣으세요.");
-  if(!s.rej.trim()) p.push("무료 수신거부 방법을 넣으세요. 예: 080 무료거부 번호, 또는 '이 번호로 거부 회신 시 무료 처리'");
+  if(!s.rej.trim()) p.push("무료 수신거부 번호를 넣으세요.");
   if(!s.ok) p.push("'심의 받은 문구 그대로입니다'에 체크하세요.");
   return p; }
 function nightAt(dt){ const h=new Date(+dt+9*3600e3).getUTCHours(); return h>=21||h<8; }
@@ -147,7 +148,7 @@ function adPanel(){ const s=set(), p=AD.on?adProblems():[];
        <div class="field"><label class="mp-req">유효기간 끝</label><input data-mps="to" value="${esc(s.to)}" placeholder="20271130" inputmode="numeric" maxlength="10" autocomplete="off"></div></div>
      <div class="mp-g2"><div class="field"><label class="mp-req">보내는 사람 (소속·이름)</label><input data-mps="who" value="${esc(s.who)}" autocomplete="off"></div>
        <div class="field"><label>연락처</label><input data-mps="tel" value="${esc(s.tel)}" autocomplete="off"></div></div>
-     <div class="field"><label class="mp-req">무료 수신거부 방법</label><input data-mps="rej" value="${esc(s.rej)}" placeholder="예: 080-000-0000" autocomplete="off"></div>
+     <div class="field"><label class="mp-req">무료 수신거부 번호 <small class="note">기본: 솔라피 무료 080 (고객이 걸면 내 발신번호가 자동 차단)</small></label><div class="row" style="gap:6px"><input data-mps="rej" value="${esc(s.rej)}" placeholder="${SOL080}" autocomplete="off" style="flex:1">${s.rej!==SOL080?`<button type="button" class="btn sm" data-mp080="1">솔라피 080 쓰기</button>`:""}</div></div>
      <label class="mp-chk"><input type="checkbox" data-mpok="1" ${s.ok?"checked":""}> 문자 칸의 글은 <b>심의 받은 문구 그대로</b>입니다 (고치면 다시 심의 대상)</label>
      <div class="mp-ab"><button type="button" class="btn sm" data-mpsave="1">💾 이 광고 보관함에 저장</button>${(ME.adLib||[]).length?`<button type="button" class="btn sm" data-mplib="1">📂 내 광고 보관함 (${ME.adLib.length})</button>`:""}</div>
      <p class="note" style="margin:0">보낼 때 자동으로: 맨 앞 <b>(광고)</b> · 끝에 심의필 · 보내는 사람 · 무료 수신거부 · <b>광고 수신 동의 고객만</b> · 밤 9시~아침 8시 발송 불가</p>
@@ -200,7 +201,12 @@ document.addEventListener("click",e=>{ const t=e.target; if(!t.closest) return;
   const g7=t.closest("[data-mp7go]"); if(g7){ const d=D7[+g7.dataset.mp7go], C=LIB.find(x=>x.k===d.cat); putText(C.m[d.i]); if(AD.on){ AD.on=false; redraw(); }
     pop({kind:"ok",title:`${+g7.dataset.mp7go+1}일째 글을 넣었습니다`,sub:`받는 고객: ${d.who==="관리"?"보유고객":d.who==="가망"?"가망고객":"전체"} 버튼으로 고르세요.\n보낸 뒤 체크해 두면 다음 날 할 일을 알 수 있습니다.`,btns:[{t:"확인",primary:true}]}); return; }
   if(t.closest("[data-mp7ad]")){ AD.on=true; redraw(); return; }
+  if(t.closest("[data-mp080]")){ set().rej=SOL080; save(); redraw(); const ta=$("#mk-txt"); if(ta) ta.dispatchEvent(new Event("input",{bubbles:true})); return; }
 }, false);
+
+/* 광고 문자는 보잇(솔라피)으로만 — 카톡·복사로 내 휴대폰에서 보내면 080 거부가 적용되지 않음 */
+document.addEventListener("click",e=>{ if(!AD.on) return; const f=e.target.closest&&e.target.closest(".mk-free button,.mk-free a"); if(!f) return;
+  e.stopImmediatePropagation(); e.preventDefault(); pop({kind:"warn",title:"광고 문자는 [문자 보내기]로만 보낼 수 있습니다",sub:"카톡·복사로 내 휴대폰에서 보내면 080 수신거부가 적용되지 않습니다.\n안부 글로 보내려면 [광고 문자로 보내기] 체크를 끄세요.",btns:[{t:"확인",primary:true}]}); },true);
 
 /* 보내기 버튼 앞에서 광고 조건 점검 (capture: cardsend 발송보다 먼저) */
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest('[data-cssend="sms"]'); if(!b||!AD.on) return;
