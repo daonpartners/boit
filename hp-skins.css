@@ -1,0 +1,72 @@
+/* 보잇 개인페이지 디자인 (2026-12-01 대표 지시: 디자인 여러 종) — index.html 미리보기와 p.html 공용
+   .hpv.sk-기호 로 바꿈. 대표 색(--hpc)은 모든 디자인에 그대로 적용 */
+
+/* 2. 사진 크게 */
+.hpv.sk-photo .ban{display:none}
+.hpv.sk-photo .pf{margin-top:0;padding:0 0 14px;gap:8px}
+.hpv.sk-photo .ph{width:100%;height:340px;border-radius:0;border:0;object-fit:cover;object-position:center 25%}
+.hpv.sk-photo div.ph{height:220px;background:linear-gradient(135deg,var(--hpc,#0E7A5F),#0B4F40)}
+.hpv.sk-photo .pf>*:not(.ph){margin-left:16px!important;margin-right:16px!important}
+.hpv.sk-photo .pf h3{margin-top:-58px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-radius:14px;padding:12px 14px;font-size:19px;box-shadow:0 6px 18px rgba(0,0,0,.12);position:relative}
+.hpv.sk-photo .org{order:3}
+
+/* 3. 가운데 · 진한 배경 */
+.hpv.sk-center{background:color-mix(in srgb,var(--hpc,#0E7A5F) 82%,#000);color:#fff}
+.hpv.sk-center .ban{height:40px;background:transparent}
+.hpv.sk-center .pf{align-items:center;text-align:center;margin-top:0}
+.hpv.sk-center .ph{width:110px;height:110px;border-color:rgba(255,255,255,.35)}
+.hpv.sk-center .org{align-self:center;background:rgba(255,255,255,.15);color:#fff}
+.hpv.sk-center h3 em{color:#fff}.hpv.sk-center .pf p{color:rgba(255,255,255,.82)!important}
+.hpv.sk-center .acts a{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:#fff}
+.hpv.sk-center .blk{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#fff}
+.hpv.sk-center .blk p,.hpv.sk-center .blk .nw a{color:rgba(255,255,255,.85)}
+.hpv.sk-center .tags span{background:rgba(255,255,255,.15)}
+.hpv.sk-center .cta{background:#fff;color:var(--hpc,#0E7A5F)}
+.hpv.sk-center .ft{color:rgba(255,255,255,.6)}
+
+/* 4. 깔끔한 흰색 */
+.hpv.sk-clean{background:#fff}
+.hpv.sk-clean .ban{height:6px;background:var(--hpc,#0E7A5F)}
+.hpv.sk-clean .pf{margin-top:18px;flex-direction:column}
+.hpv.sk-clean .ph{width:72px;height:72px;border:0;border-radius:18px}
+.hpv.sk-clean h3{font-size:22px;font-weight:700;letter-spacing:-.3px}
+.hpv.sk-clean .acts{grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid #EEF1EF;border-bottom:1px solid #EEF1EF;padding:0}
+.hpv.sk-clean .acts a{border:0;border-radius:0;background:#fff;border-right:1px solid #EEF1EF}
+.hpv.sk-clean .blk{border:0;border-bottom:1px solid #EEF1EF;border-radius:0;margin:0;padding:16px}
+.hpv.sk-clean .blk h4{font-size:12px;letter-spacing:.08em;color:var(--hpc,#0E7A5F)}
+
+/* 5. 명함 카드 */
+.hpv.sk-card{background:linear-gradient(160deg,color-mix(in srgb,var(--hpc,#0E7A5F) 14%,#fff),#F6F7F6 55%)}
+.hpv.sk-card .ban{display:none}
+.hpv.sk-card .pf{margin:16px 12px 10px;padding:18px;background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.08);display:grid;grid-template-columns:76px 1fr;column-gap:14px;align-items:center}
+.hpv.sk-card .ph{width:76px;height:76px;border:0;grid-row:1/4}
+.hpv.sk-card .org{grid-column:2}.hpv.sk-card .pf h3{grid-column:2;font-size:18px}.hpv.sk-card .pf p{grid-column:1/-1;margin-top:8px!important}
+.hpv.sk-card .blk{border:0;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+
+/* 6. 타임라인 (경력 강조) */
+.hpv.sk-time .ban{height:90px;background:var(--hpc,#0E7A5F)}
+.hpv.sk-time .blk{position:relative;border:0;border-left:3px solid var(--hpc,#0E7A5F);border-radius:0 12px 12px 0;margin-left:22px}
+.hpv.sk-time .blk::before{content:"";position:absolute;left:-9px;top:14px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--hpc,#0E7A5F)}
+.hpv.sk-time .blk h4{color:var(--hpc,#0E7A5F)}
+
+/* 7. 따뜻한 베이지 */
+.hpv.sk-warm{background:#FBF6EE;font-family:"Nanum Myeongjo","Noto Serif KR",serif}
+.hpv.sk-warm .ban{background:linear-gradient(135deg,#E9D8BF,color-mix(in srgb,var(--hpc,#0E7A5F) 40%,#E9D8BF))}
+.hpv.sk-warm h3{font-size:21px}.hpv.sk-warm .blk{background:#fff;border-color:#EADFCF}
+.hpv.sk-warm .acts a{background:#fff;border-color:#EADFCF}.hpv.sk-warm .org{background:#F1E6D6;color:#7A5A2E}
+
+/* 8. 블랙 프리미엄 */
+.hpv.sk-noir{background:#111;color:#EDEDED}
+.hpv.sk-noir .ban{height:130px;background:linear-gradient(135deg,#2A2A2A,#000)}
+.hpv.sk-noir .ph{border-color:#C9A961}
+.hpv.sk-noir .org{background:transparent;border:1px solid #C9A961;color:#C9A961}
+.hpv.sk-noir h3 em{color:#C9A961}.hpv.sk-noir .pf p{color:#BDBDBD!important}
+.hpv.sk-noir .acts a{background:#1B1B1B;border-color:#2C2C2C;color:#EDEDED}
+.hpv.sk-noir .blk{background:#1B1B1B;border-color:#2C2C2C}.hpv.sk-noir .blk h4{color:#C9A961}.hpv.sk-noir .blk p,.hpv.sk-noir .nw a{color:#C8C8C8}
+.hpv.sk-noir .tags span{background:#2A2A2A}.hpv.sk-noir .cta{background:#C9A961;color:#111}.hpv.sk-noir .ft{color:#7D7D7D}
+
+/* 9. 상담 신청 강조 */
+.hpv.sk-cta .ban{height:150px;background:linear-gradient(135deg,var(--hpc,#0E7A5F),color-mix(in srgb,var(--hpc,#0E7A5F) 50%,#F59F00))}
+.hpv.sk-cta .acts a:first-child{background:var(--hpc,#0E7A5F);color:#fff;border-color:transparent}
+.hpv.sk-cta .cta{padding:14px;font-size:15px;border-radius:12px;box-shadow:0 6px 14px color-mix(in srgb,var(--hpc,#0E7A5F) 35%,transparent)}
+.hpv.sk-cta .blk h4::before{content:"✔ ";color:var(--hpc,#0E7A5F)}
