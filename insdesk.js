@@ -15,147 +15,29 @@ function tile(t,v,main){ if(!v) return `<div class="dk-t off"><span>${t}</span><
   const d=String(v).replace(/[^\d]/g,""), num=/^\d{8,12}$/.test(d);
   return `<button type="button" class="dk-t${main?" main":""}" data-dkcp="${esc(v)}" title="눌러서 복사"><span>${t}</span><b>${esc(v)}</b><i>복사</i></button>`; }
 
-/* ===== 내 전산 계정 (2026-12-01 대표 지시) =====
-   설계사마다 보험사 전산 코드·아이디·비밀번호가 다름 → 카드에 저장해 두고 [전산 ↗] 누를 때 바로 복사.
-   보안: 설계사가 정한 '계정 잠금 비밀번호'(8자 이상 영문+숫자)로 브라우저에서 암호화(PBKDF2 310,000회 → AES-GCM 256).
-   서버(app_state)에는 암호문만 저장 → 다온파트너스·관리자도 볼 수 없음. 잠금 해제는 10분 유지 후 자동 잠김, 새로고침·로그아웃 시 잠김.
-   잠금 비밀번호를 잊으면 복구 불가(재설정 시 저장된 계정 모두 삭제).
-   저장 위치: ME.insAcct={v,salt,chk:{enc,iv},box:{enc,iv},names:[보험사명…]}  (names는 '저장됨' 표시용, 아이디·비번 없음) */
-const V=(function(){
-  const te=new TextEncoder(), td=new TextDecoder();
-  const b64e=a=>btoa(String.fromCharCode(...new Uint8Array(a))), b64d=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
-  const ITER=310000, CHK="boit-acct-ok", UNLOCK_MS=10*60e3, PW_SHOW=20e3, CLIP_CLEAR=30e3;
-  let KEY=null, KEY_AT=0, BOX=null, timer=null;
-  const uid=()=>(typeof CLOUD!=="undefined"&&CLOUD.user&&CLOUD.user.id)||"demo";
-  const me=()=>(typeof ME!=="undefined"?ME:{});
-  if(typeof cloudSnap==="function"){ const orig=cloudSnap; window.cloudSnap=cloudSnap=function(){ const s=orig.apply(this,arguments); if(s&&s.me) s.me.insAcct=me().insAcct||null; return s; }; }
-  const save=()=>{ if(typeof cloudSave==="function") try{ cloudSave(true); }catch(_){} };
-  async function derive(pin,salt){ const base=await crypto.subtle.importKey("raw",te.encode(pin),"PBKDF2",false,["deriveKey"]);
-    return crypto.subtle.deriveKey({name:"PBKDF2",salt:te.encode(uid()+":acct:"+salt),iterations:ITER,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]); }
-  async function enc(k,t){ const iv=crypto.getRandomValues(new Uint8Array(12)); return {enc:b64e(await crypto.subtle.encrypt({name:"AES-GCM",iv},k,te.encode(t))),iv:b64e(iv)}; }
-  async function dec(k,o){ return td.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(o.iv)},k,b64d(o.enc))); }
-  const open=()=>KEY&&Date.now()-KEY_AT<UNLOCK_MS;
-  function lock(){ KEY=null; BOX=null; clearTimeout(timer); }
-  function touch(){ KEY_AT=Date.now(); clearTimeout(timer); timer=setTimeout(()=>{ lock(); toast("🔒 10분이 지나 내 전산 계정을 잠갔습니다"); rr(); },UNLOCK_MS); }
-  const rr=()=>{ try{ render(); }catch(_){} };
-  function has(n){ const A=me().insAcct; return !!(A&&Array.isArray(A.names)&&A.names.includes(n)); }
-
-  /* --- 화면 조각 --- */
-  function toast(t,bad){ let b=document.getElementById("dk-toast"); if(!b){ b=document.createElement("div"); b.id="dk-toast"; document.body.appendChild(b); }
-    b.textContent=t; b.className=bad?"bad":""; b.hidden=false; clearTimeout(b._t); b._t=setTimeout(()=>{ b.hidden=true; },2200); }
-  function modal(html){ let m=document.getElementById("dk-modal"); if(!m){ m=document.createElement("div"); m.id="dk-modal"; document.body.appendChild(m); }
-    m.innerHTML=`<div class="panel dk-mb" role="dialog" aria-modal="true">${html}</div>`; m.hidden=false; m.onclick=e=>{ if(e.target===m) close(); }; return m; }
-  function close(){ const m=document.getElementById("dk-modal"); if(m){ m.hidden=true; m.innerHTML=""; } }
-  function bar(){ const A=me().insAcct, n=A&&A.names?A.names.length:0;
-    if(!A) return `<button type="button" class="dk-vb" data-dkv="setup">🔑 내 전산 아이디·비번 저장하기</button>`;
-    return open()?`<span class="dk-vb on">🔓 내 계정 열림 <small>(${n}곳 · 10분 뒤 자동 잠김)</small><button type="button" data-dkv="lock">지금 잠그기</button></span>`
-                 :`<button type="button" class="dk-vb" data-dkv="unlock">🔒 내 계정 ${n}곳 저장됨 · 열기</button>`; }
-  function row(x){ const A=me().insAcct;
-    if(!has(x.n)) return `<button type="button" class="dk-add" data-dkadd="${esc(x.n)}">+ 내 아이디·비번 저장</button>`;
-    if(!open()) return `<button type="button" class="dk-acc lk" data-dkv="unlock"><span>내 계정</span><b>🔒 저장됨 · 눌러서 열기</b></button>`;
-    const a=(BOX&&BOX[x.n])||{};
-    return `<div class="dk-acc"><span>내 계정</span><div class="dk-ab">${a.code?`<button type="button" data-dkcpv="code" data-n="${esc(x.n)}">코드 <b>${esc(a.code)}</b></button>`:""}${a.id?`<button type="button" data-dkcpv="id" data-n="${esc(x.n)}">아이디 <b>${esc(a.id)}</b></button>`:""}${a.pw?`<button type="button" data-dkcpv="pw" data-n="${esc(x.n)}">비밀번호 <b>••••••</b></button>`:""}</div><button type="button" class="dk-ed" data-dkadd="${esc(x.n)}" title="수정">수정</button></div>`; }
-
-  /* --- 잠금 해제 / 처음 설정 --- */
-  function unlock(){ return new Promise(res=>{
-    if(open()){ touch(); return res(true); }
-    if(me().demo){ toast("체험 모드에서는 계정을 저장할 수 없습니다",true); return res(false); }
-    const A=me().insAcct;
-    if(!A){
-      modal(`<h2>내 전산 아이디·비번 저장 켜기</h2>
-        <div class="dk-rule"><b>이렇게 보관됩니다</b><br>
-        · 지금 정하는 <b>잠금 비밀번호</b>로 이 기기에서 암호화한 뒤 저장합니다. 보잇·다온파트너스 관리자도 내용을 볼 수 없습니다.<br>
-        · 열면 10분 동안만 보이고 자동으로 잠깁니다.<br>
-        · <b>잠금 비밀번호를 잊으면 저장한 계정을 되살릴 수 없습니다</b> (다시 정하면 모두 지워짐).<br>
-        · 보험사 전산 계정은 본인만 쓰는 것입니다. 다른 사람과 같이 쓰는 PC에서는 다 쓰고 [지금 잠그기]를 누르세요.</div>
-        <div class="field"><label for="dkv-p1">잠금 비밀번호 (8자 이상, 영문+숫자)</label><input id="dkv-p1" type="password" autocomplete="new-password" maxlength="40"></div>
-        <div class="field"><label for="dkv-p2">잠금 비밀번호 확인</label><input id="dkv-p2" type="password" autocomplete="new-password" maxlength="40"></div>
-        <p class="note" style="margin:0">보잇 로그인 비밀번호·보험사 전산 비밀번호와 다른 것으로 정하세요.</p>
-        <p class="note err" id="dkv-msg"></p>
-        <div class="dk-btns"><button class="btn primary" type="button" id="dkv-ok">켜기</button><button class="btn" type="button" id="dkv-x">취소</button></div>`);
-      document.getElementById("dkv-p1").focus();
-      document.getElementById("dkv-x").onclick=()=>{ close(); res(false); };
-      document.getElementById("dkv-ok").onclick=async()=>{ const p1=document.getElementById("dkv-p1").value, p2=document.getElementById("dkv-p2").value, m=document.getElementById("dkv-msg");
-        if(p1.length<8||!/[A-Za-z]/.test(p1)||!/\d/.test(p1)){ m.textContent="8자 이상, 영문과 숫자를 섞어 주세요."; return; }
-        if(p1!==p2){ m.textContent="두 번 입력한 비밀번호가 다릅니다."; return; }
-        m.textContent="설정 중…"; const salt=b64e(crypto.getRandomValues(new Uint8Array(16))), k=await derive(p1,salt);
-        BOX={}; me().insAcct={v:1,salt,chk:await enc(k,CHK),box:await enc(k,"{}"),names:[],at:new Date().toISOString()}; save();
-        KEY=k; touch(); close(); toast("✅ 내 계정 저장을 켰습니다"); res(true); };
-      return;
-    }
-    modal(`<h2>내 전산 계정 열기</h2>
-      <div class="field"><label for="dkv-p">잠금 비밀번호</label><input id="dkv-p" type="password" autocomplete="current-password" maxlength="40"></div>
-      <p class="note err" id="dkv-msg"></p>
-      <div class="dk-btns"><button class="btn primary" type="button" id="dkv-ok">열기</button><button class="btn" type="button" id="dkv-x">취소</button><button class="lnk" type="button" id="dkv-reset" style="margin-left:auto">잠금 비밀번호를 잊었어요</button></div>`);
-    const inp=document.getElementById("dkv-p"); inp.focus();
-    const go=async()=>{ const m=document.getElementById("dkv-msg"); m.textContent="확인 중…";
-      try{ const k=await derive(inp.value,A.salt); if(await dec(k,A.chk)!==CHK) throw 0; BOX=JSON.parse(await dec(k,A.box)||"{}"); KEY=k; touch(); close(); toast("🔓 내 계정을 열었습니다 (10분)"); res(true); }
-      catch(e){ m.textContent="잠금 비밀번호가 맞지 않습니다."; } };
-    document.getElementById("dkv-ok").onclick=go; inp.onkeydown=e=>{ if(e.key==="Enter") go(); };
-    document.getElementById("dkv-x").onclick=()=>{ close(); res(false); };
-    document.getElementById("dkv-reset").onclick=()=>{ const n=(A.names||[]).length;
-      if(!confirm(`잠금 비밀번호를 새로 정하면 저장한 보험사 계정 ${n}곳이 모두 지워집니다 (다시 열 방법이 없기 때문). 계속할까요?`)) return;
-      me().insAcct=null; lock(); save(); close(); toast(`🗑 저장한 계정 ${n}곳을 지웠습니다`); unlock().then(res); };
-  }); }
-  async function persist(){ const A=me().insAcct; A.box=await enc(KEY,JSON.stringify(BOX)); A.names=Object.keys(BOX); A.at=new Date().toISOString(); save(); }
-
-  /* --- 보험사 계정 입력·수정 --- */
-  async function edit(n){ if(!(await unlock())) return; const a=BOX[n]||{};
-    modal(`<h2>${esc(n)} · 내 전산 계정</h2>
-      <div class="field"><label for="dka-code">설계사 코드·사번 <small class="note">(있으면)</small></label><input id="dka-code" value="${esc(a.code||"")}" autocomplete="off" maxlength="40"></div>
-      <div class="field"><label for="dka-id">아이디</label><input id="dka-id" value="${esc(a.id||"")}" autocomplete="off" maxlength="60"></div>
-      <div class="field"><label for="dka-pw">비밀번호</label><div class="dk-pwr"><input id="dka-pw" type="password" value="${esc(a.pw||"")}" autocomplete="new-password" maxlength="80"><button type="button" class="btn sm" id="dka-eye">보기</button></div></div>
-      <div class="field"><label for="dka-memo">메모 <small class="note">(예: 2차 비번 힌트, 인증서 위치 — 비밀번호 자체는 적지 마세요)</small></label><input id="dka-memo" value="${esc(a.memo||"")}" autocomplete="off" maxlength="100"></div>
-      <p class="note err" id="dka-msg"></p>
-      <div class="dk-btns"><button class="btn primary" type="button" id="dka-ok">암호화해서 저장</button><button class="btn" type="button" id="dka-x">취소</button>${BOX[n]?`<button class="lnk" type="button" id="dka-del" style="margin-left:auto;color:var(--bad,#C92A2A)">이 계정 삭제</button>`:""}</div>`);
-    const g=id=>document.getElementById(id);
-    g("dka-code").focus();
-    g("dka-eye").onclick=()=>{ const p=g("dka-pw"); p.type=p.type==="password"?"text":"password"; g("dka-eye").textContent=p.type==="password"?"보기":"가리기"; };
-    g("dka-x").onclick=close;
-    if(g("dka-del")) g("dka-del").onclick=async()=>{ if(!confirm(`${n} 계정을 삭제할까요?`)) return; delete BOX[n]; await persist(); close(); toast(`🗑 ${n} 계정을 삭제했습니다`); rr(); };
-    g("dka-ok").onclick=async()=>{ const v={code:g("dka-code").value.trim(),id:g("dka-id").value.trim(),pw:g("dka-pw").value,memo:g("dka-memo").value.trim()};
-      if(!v.code&&!v.id&&!v.pw){ g("dka-msg").textContent="코드·아이디·비밀번호 중 하나는 넣어 주세요."; return; }
-      if(!open()){ g("dka-msg").textContent="10분이 지나 잠겼습니다. 다시 열어 주세요."; return; }
-      g("dka-msg").textContent="저장 중…"; BOX[n]=v; touch(); await persist(); close(); toast(`✅ ${n} 계정을 저장했습니다`); rr(); };
-  }
-
-  /* --- [전산 ↗]: 내 계정 창 + 전산 열기 --- */
-  async function go(x){ if(!(await unlock())){ return; } const a=BOX[x.n]||{};
-    modal(`<h2>${esc(x.n)} 전산 로그인</h2>
-      <p class="note" style="margin:0">① 복사 → ② [전산 열기] → ③ 로그인 칸에 붙여넣기(Ctrl+V)</p>
-      <div class="dk-lg2">${a.code?`<div class="dk-li"><span>코드·사번</span><b>${esc(a.code)}</b><button class="btn sm" type="button" data-dkcpv="code" data-n="${esc(x.n)}">복사</button></div>`:""}
-      ${a.id?`<div class="dk-li"><span>아이디</span><b>${esc(a.id)}</b><button class="btn sm" type="button" data-dkcpv="id" data-n="${esc(x.n)}">복사</button></div>`:""}
-      ${a.pw?`<div class="dk-li"><span>비밀번호</span><b id="dkg-pw">••••••••</b><button class="btn sm" type="button" data-dkcpv="pw" data-n="${esc(x.n)}">복사</button><button class="lnk" type="button" id="dkg-eye">보기</button></div>`:""}
-      ${a.memo?`<div class="dk-li"><span>메모</span><b class="m">${esc(a.memo)}</b><span></span></div>`:""}</div>
-      <div class="dk-btns"><a class="btn primary" href="${esc(x.sys)}" target="_blank" rel="noopener" id="dkg-open">전산 열기 ↗</a><button class="btn" type="button" data-dkadd="${esc(x.n)}">수정</button><button class="btn" type="button" id="dkg-x" style="margin-left:auto">닫기</button></div>`);
-    document.getElementById("dkg-x").onclick=close;
-    const eye=document.getElementById("dkg-eye"); if(eye) eye.onclick=()=>{ const b=document.getElementById("dkg-pw"); b.textContent=a.pw; b.classList.add("show"); eye.hidden=true; touch();
-      setTimeout(()=>{ if(document.getElementById("dkg-pw")===b){ b.textContent="••••••••"; b.classList.remove("show"); eye.hidden=false; } },PW_SHOW); };
-  }
-  function copy(n,k,btn){ if(!open()){ unlock().then(ok=>{ if(ok) rr(); }); return; } const v=(BOX[n]||{})[k]; if(!v) return; touch();
-    (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>{
-      toast(k==="pw"?"🔑 비밀번호를 복사했습니다 (30초 뒤 지움)":k==="id"?"아이디를 복사했습니다":"코드를 복사했습니다");
-      if(btn){ btn.classList.add("ok"); setTimeout(()=>btn.classList.remove("ok"),1200); }
-      if(k==="pw") setTimeout(()=>{ try{ if(document.hasFocus()) navigator.clipboard.writeText("").catch(()=>{}); }catch(_){} },CLIP_CLEAR);
-    }).catch(()=>toast("복사하지 못했습니다",true)); }
-  document.addEventListener("click",async e=>{ const t=e.target; if(!t.closest) return;
-    const v=t.closest("[data-dkv]"); if(v){ const a=v.dataset.dkv; if(a==="lock"){ lock(); toast("🔒 내 계정을 잠갔습니다"); rr(); } else if(await unlock()) rr(); return; }
-    const ad=t.closest("[data-dkadd]"); if(ad){ edit(ad.dataset.dkadd); return; }
-    const g=t.closest("[data-dkgo]"); if(g){ const x=DESK.find(d=>d.n===g.dataset.dkgo); if(x) go(x); return; }
-    const c=t.closest("[data-dkcpv]"); if(c){ copy(c.dataset.n,c.dataset.dkcpv,c); return; } });
-  window.addEventListener("pagehide",lock);
-  return {has,bar,row,lock};
-})();
-const acctRow=x=>V.row(x);
+/* ===== 내 전산 메모장 (2026-12-01 대표 지시: 잠금 없이 단순하게) =====
+   보험사별 코드·아이디·비번을 메모장 한 칸에 적어 두고 필요할 때 펼쳐 봄. 입력하면 자동 저장(본인 계정에만 저장, 로그인해야 보임).
+   저장 위치: ME.insMemo (문자열) */
+const M={open:false,t:null};
+if(typeof cloudSnap==="function"){ const orig=cloudSnap; window.cloudSnap=cloudSnap=function(){ const s=orig.apply(this,arguments); if(s&&s.me) s.me.insMemo=(typeof ME!=="undefined"&&ME.insMemo)||""; return s; }; }
+const memoTxt=()=>(typeof ME!=="undefined"&&ME.insMemo)||"";
+function memoBox(){ if(!M.open) return "";
+  return `<div class="panel dk-memo"><div class="dk-mh"><b>📝 내 전산 메모장</b><span class="note" id="dk-mst">입력하면 자동 저장됩니다 · 내 계정에서만 보입니다</span><button type="button" class="btn sm" data-dkm="close">닫기</button></div>
+  <textarea id="dk-memo" spellcheck="false" placeholder="예)&#10;KB손해보험  코드 123456 / 아이디 kim01 / 비번 ****&#10;삼성화재    아이디 kim02 / 비번 ****&#10;DB손해보험  코드 7890 / 비번 ****">${esc(memoTxt())}</textarea></div>`; }
+function memoToast(t){ let b=document.getElementById("dk-toast"); if(!b){ b=document.createElement("div"); b.id="dk-toast"; document.body.appendChild(b); } b.textContent=t; b.hidden=false; clearTimeout(b._t); b._t=setTimeout(()=>{ b.hidden=true; },1800); }
+document.addEventListener("input",e=>{ if(e.target.id!=="dk-memo") return; if(typeof ME==="undefined") return;
+  if(ME.demo){ const st=document.getElementById("dk-mst"); if(st) st.textContent="체험 모드에서는 저장되지 않습니다"; return; }
+  ME.insMemo=e.target.value; const st=document.getElementById("dk-mst"); if(st) st.textContent="저장 중…";
+  clearTimeout(M.t); M.t=setTimeout(()=>{ try{ if(typeof cloudSave==="function") cloudSave(true); }catch(_){} if(st) st.textContent="✅ 저장됨"; memoToast("✅ 메모를 저장했습니다"); },1200); });
+document.addEventListener("click",e=>{ const m=e.target.closest&&e.target.closest("[data-dkm]"); if(!m) return; M.open=m.dataset.dkm==="open"?!M.open:false; render(); if(M.open){ const t=document.getElementById("dk-memo"); if(t) t.focus(); } });
 function render(){ const root=$("#dk-root"); if(!root) return;
   if(!$("#dk-css")){ const s=document.createElement("style"); s.id="dk-css"; s.textContent=CSS; document.head.appendChild(s); }
   const q=D.q.replace(/\s+/g,"").toLowerCase();
   const L=DESK.filter(x=>(D.cat==="전체"||x.c===D.cat)&&(!q||(x.n+x.cs+x.fax+x.hd).replace(/\s+/g,"").toLowerCase().includes(q)));
-  root.innerHTML=`<div class="dk-top panel"><input id="dk-q" value="${esc(D.q)}" placeholder="보험사 이름·번호 검색" autocomplete="off"><div class="dk-cats">${["전체","손해보험","생명보험","공제"].map(c=>`<button type="button" data-dkc="${c}" aria-pressed="${D.cat===c}">${c}</button>`).join("")}</div><span class="note">${L.length}곳 · 번호를 누르면 복사</span>${V.bar()}</div>
+  root.innerHTML=`<div class="dk-top panel"><input id="dk-q" value="${esc(D.q)}" placeholder="보험사 이름·번호 검색" autocomplete="off"><div class="dk-cats">${["전체","손해보험","생명보험","공제"].map(c=>`<button type="button" data-dkc="${c}" aria-pressed="${D.cat===c}">${c}</button>`).join("")}</div><span class="note">${L.length}곳 · 번호를 누르면 복사</span><button type="button" class="dk-vb" data-dkm="open" aria-pressed="${M.open}">📝 내 전산 메모장</button></div>${memoBox()}
   <div class="dk-grid">${L.map(x=>{ const op=!!D.open[x.n], more=x.im||x.addr||x.card||x.dfax||x.form||x.terms;
-    return `<div class="dk-c" style="--k:${esc(x.col||"#0E7A5F")}"><div class="dk-h"><div class="dk-lg">${logo(x)}</div>${x.sys?(V.has(x.n)?`<button type="button" class="dk-sys" data-dkgo="${esc(x.n)}">전산 ↗</button>`:`<a class="dk-sys" href="${esc(x.sys)}" target="_blank" rel="noopener">전산 ↗</a>`):""}</div>
+    return `<div class="dk-c" style="--k:${esc(x.col||"#0E7A5F")}"><div class="dk-h"><div class="dk-lg">${logo(x)}</div>${x.sys?`<a class="dk-sys" href="${esc(x.sys)}" target="_blank" rel="noopener">전산 ↗</a>`:""}</div>
     <div class="dk-ts">${tile("청구 팩스",x.fax,1)}${tile("고객센터",x.cs)}${tile("헬프데스크",x.hd)}</div>
-    ${x.sys?acctRow(x):""}
     ${more?`<button type="button" class="dk-more" data-dko="${esc(x.n)}" aria-expanded="${op}">${op?"접기":"주소·모니터링·서류 안내"}</button>`:""}
     ${op?`<div class="dk-x">${x.im?`<div class="dk-r"><span>완전판매 모니터링</span><b>${esc(x.im)}</b><button type="button" class="dk-cp" data-dkcp="${esc(x.im)}">복사</button></div>`:""}${x.dfax?`<div class="dk-r"><span>치과 청구 팩스</span><b>${esc(x.dfax)}</b><button type="button" class="dk-cp" data-dkcp="${esc(x.dfax)}">복사</button></div>`:""}${x.addr?`<div class="dk-r"><span>우편 청구</span><b class="a">${esc(x.addr)}</b><button type="button" class="dk-cp" data-dkcp="${esc(x.addr)}">복사</button></div>`:""}${x.card?`<div class="dk-r"><span>카드 수납</span><b class="a">${esc(x.card)}</b><span></span></div>`:""}<div class="dk-ls">${lk(x.form,"청구 서류 안내")}${lk(x.terms,"상품 약관 공시")}</div></div>`:""}</div>`; }).join("")||'<p class="note">찾는 보험사가 없습니다.</p>'}</div>
   <p class="note" style="margin:8px 2px">번호·주소는 보험사 사정으로 바뀔 수 있습니다.</p>`; }
@@ -184,19 +66,9 @@ const CSS=`#dk-root{display:flex;flex-direction:column;gap:14px}.dk-top{display:
 .dk-x{display:flex;flex-direction:column;gap:2px;border-top:1px dashed var(--line);padding-top:6px}
 .dk-r{display:grid;grid-template-columns:100px 1fr auto;gap:6px;align-items:center;font-size:12.5px;padding:3px 0}.dk-r span{color:var(--muted);font-size:12px}.dk-r b.a{font-weight:500;line-height:1.45}
 .dk-cp{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 7px;font:inherit;font-size:11px;cursor:pointer}.dk-ls{display:flex;gap:12px;margin-top:4px}.dk-l{font-size:12px;color:var(--accent,#0E7A5F)}
-.dk-vb{border:1.5px solid #E8B931;background:#FFF8E1;color:#5C4500;border-radius:99px;padding:6px 14px;font:inherit;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
-.dk-vb.on{background:#E7F6EF;border-color:#0E7A5F;color:#0E5A46;cursor:default}.dk-vb small{font-weight:500;color:var(--muted)}.dk-vb.on button{border:1px solid #0E7A5F;background:#fff;color:#0E7A5F;border-radius:99px;padding:2px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-button.dk-sys{background:#fff;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
-.dk-add{all:unset;cursor:pointer;font-size:12.5px;font-weight:700;color:#0E7A5F;border:1.5px dashed #9FD5BF;border-radius:10px;padding:7px 10px;text-align:center}.dk-add:hover{background:#F0FAF5}
-.dk-acc{display:flex;align-items:center;gap:8px;border:1.5px solid #E8B931;background:#FFFBEA;border-radius:10px;padding:6px 8px;min-width:0}.dk-acc>span{font-size:11px;font-weight:800;color:#8A6A00;flex:none}
-button.dk-acc.lk{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;border:1.5px solid #E8B931;background:#FFFBEA;border-radius:10px;padding:8px 10px}button.dk-acc.lk span{font-size:11px;font-weight:800;color:#8A6A00}button.dk-acc.lk b{font-size:12.5px;color:#5C4500}
-.dk-ab{display:flex;gap:5px;flex:1;min-width:0;flex-wrap:wrap}.dk-ab button{border:1px solid #E6D28A;background:#fff;border-radius:8px;padding:3px 8px;font:inherit;font-size:11.5px;color:var(--muted);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dk-ab button b{color:#14201C;font-size:12.5px}.dk-ab button:hover,.dk-ab button.ok{background:#0E7A5F;color:#fff;border-color:#0E7A5F}.dk-ab button:hover b,.dk-ab button.ok b{color:#fff}
-.dk-ed{border:0;background:none;font:inherit;font-size:11.5px;color:var(--muted);cursor:pointer;text-decoration:underline;flex:none}
-#dk-modal{position:fixed;inset:0;background:rgba(10,20,16,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}#dk-modal[hidden]{display:none}
-.dk-mb{max-width:460px;width:100%;max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.dk-mb h2{margin:0}
-.dk-rule{background:#FFF8E1;border:1px solid #F0D98A;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.65}
-.dk-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.dk-pwr{display:flex;gap:6px}.dk-pwr input{flex:1}
-.dk-lg2{display:flex;flex-direction:column;gap:6px}.dk-li{display:grid;grid-template-columns:80px 1fr auto auto;gap:8px;align-items:center;background:#F4F7F6;border-radius:10px;padding:9px 10px}.dk-li span{font-size:12px;color:var(--muted)}.dk-li b{font-size:16px;letter-spacing:.3px;word-break:break-all}.dk-li b.m{font-size:13px;font-weight:500}.dk-li b.show{color:#C92A2A}.dk-li .btn.ok{background:#0E7A5F;color:#fff}
+.dk-vb{border:1.5px solid #E8B931;background:#FFF8E1;color:#5C4500;border-radius:99px;padding:6px 14px;font:inherit;font-weight:800;cursor:pointer}.dk-vb[aria-pressed="true"]{background:#E8B931;color:#3A2B00}
+.dk-memo{display:flex;flex-direction:column;gap:8px;border:2px solid #E8B931!important;background:#FFFCEF!important}.dk-mh{display:flex;align-items:center;gap:10px}.dk-mh b{font-size:16px}.dk-mh .note{flex:1;margin:0}
+#dk-memo{width:100%;box-sizing:border-box;min-height:260px;resize:vertical;padding:12px 14px;border:1.5px solid #E6D28A;border-radius:10px;font:15px/1.7 ui-monospace,Consolas,"Malgun Gothic",monospace;background:#fff}
 #dk-toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#14201C;color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;font-size:15px;z-index:10000;box-shadow:0 6px 20px rgba(0,0,0,.25)}#dk-toast.bad{background:#C92A2A}#dk-toast[hidden]{display:none}
 `;
 window.DESK={render};
