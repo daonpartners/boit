@@ -4973,6 +4973,8 @@ document.addEventListener("submit",async e=>{ if(!CLOUD.on||!CLOUD.sb) return; c
     if(!/^\S+@\S+\.\S+$/.test(em)) return m.textContent="이메일 형식을 확인하세요."; if(!name) return m.textContent="이름을 입력하세요.";
     if(!phoneOk(ph)) return m.textContent="휴대폰번호 형식을 확인하세요."; if(pw.length<8) return m.textContent="비밀번호는 8자 이상입니다.";
     if(!$("#su-a1").checked||!$("#su-a2").checked) return m.textContent="필수 동의 2개를 체크해 주세요.";
+    m.textContent="확인 중…";
+    try{ const {data:tk}=await CLOUD.sb.rpc("boit_phone_taken",{p:ph}); if(tk===true){ m.textContent="이미 가입된 휴대폰번호입니다. 그 번호로 가입한 계정으로 로그인하거나, 비밀번호 찾기를 이용하세요."; return; } }catch(_){}
     m.textContent="가입 중…";
     const {data,error}=await CLOUD.sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname,data:{name,phone:fmtPhone(ph),company:$("#su-company").value.trim(),branch:$("#su-branch").value.trim(),marketing:$("#su-a3").checked,ai_ok:new Date().toISOString()}}});
     if(error){ m.textContent=/registered|exists/i.test(error.message)?"이미 가입된 이메일입니다. 로그인하세요.":"가입하지 못했습니다: "+error.message; return; }
