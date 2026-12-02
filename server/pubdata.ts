@@ -1,7 +1,7 @@
 // 보잇 · 공공데이터 조회 서버 기능 (Supabase Edge Function 'pubdata') — 2026-11-25
 // 지금 기능: 재난배상책임보험 대상 사업장 (행정안전부_재난배상책임보험 사업장 정보, 공공데이터포털 15125655, Base URL apis.data.go.kr/1741000/ndms)
 //   mode "expire" = /insrInfo        가입시설물보험정보에서 만기(insrnc_end_ymd)가 오늘~N일 안인 곳
-//   mode "lapse"  = /closeBizStatus  미가입 시설물 중 계속사업자(biz_stts_cd=01)만
+//   mode "lapse"  = /closeBizStatus  미가입 시설물 중 폐업·휴업자 뺀 곳 (음식점·숙박은 영업상태 빈칸이 대부분)
 // 비밀값: DATA_GO_KR_KEY (공공데이터포털 일반 인증키 Decoding, 대표가 대시보드에서 직접 입력)
 // 배포: supabase functions deploy pubdata --no-verify-jwt (로그인 확인은 함수 안에서 직접: 보잇 로그인 또는 다온지사 접속코드)
 // 원칙: 인증키는 응답·로그에 남기지 않음. 조회 결과는 공공데이터(상호·주소·사업자번호·보험기간)만, 서버에 저장하지 않음.
@@ -10,7 +10,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const env = (k: string) => Deno.env.get(k) || "";
 const KEY = env("DATA_GO_KR_KEY");
 const KAKAO = env("KAKAO_REST_KEY"); // 2026-12-02 전화번호 붙이기: 카카오 로컬 키워드 검색 (developers.kakao.com REST API 키, 대표가 대시보드에서 입력)
-const SORT_MAX = 1000; // 만기 임박: 이 수까지 한 번에 받아 만기일 가까운 순으로 정렬
+const SORT_MAX = 1000; // 한 번에 받는 수. 최대 5묶음(5,000곳)까지 받아 정렬
 const DAY_LIMIT = 100; // 회원 1명 하루 조회 횟수 (개발계정 전체 한도 하루 10,000건)
 const PER = 30;
 const BASE = "https://apis.data.go.kr/1741000/ndms";
@@ -94,12 +94,12 @@ Deno.serve(async (req) => {
   if (!sido) return json({ error: "need_sido", message: "시·도를 고르세요." }, 400);
   const mode = b.mode === "lapse" ? "lapse" : "expire";
   const page = Math.min(Math.max(parseInt(b.page) || 1, 1), 500);
-  const days = [30, 60, 90].includes(Number(b.days)) ? Number(b.days) : 60;
+  const days = [30, 60, 90, 180, 365].includes(Number(b.days)) ? Number(b.days) : 60;
 
   const left = await useOne(user.id);
   if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
 
-  const sortAll = mode === "expire"; // 만기일 가까운 순 정렬 (2026-12-02 대표 지시)
+  const sortAll = true; // 2026-12-02: 만기 임박 = 만기일 가까운 순, 미가입 = 음식점·숙박 먼저 (원본은 시설번호순이라 주유소가 앞에 몰림)
   const q = new URLSearchParams({ page: sortAll ? "1" : String(page), perPage: String(sortAll ? SORT_MAX : PER), type: "json" });
   q.set("cond[bplc_addr::LIKE]", [sido, gu, road].filter(Boolean).join(" ")); // 주소 앞부분 일치 (예: 대전광역시 유성구 한밭대로)
   if (TPBIZ.has(b.tpbiz)) q.set("cond[tpbiz_se_cd::EQ]", b.tpbiz);
@@ -109,8 +109,7 @@ Deno.serve(async (req) => {
     q.set("cond[insrnc_end_ymd::GTE]", ymd(now));
     q.set("cond[insrnc_end_ymd::LTE]", ymd(new Date(now.getTime() + days * 86400e3)));
   } else {
-    path = "/closeBizStatus";
-    q.set("cond[biz_stts_cd::EQ]", "01");
+    path = "/closeBizStatus"; // 2026-12-02 확인: 음식점·숙박은 사업자번호가 없어 영업상태가 비어 있음 → 상태로 거르지 않고 폐업·휴업만 뺌
   }
   q.set("serviceKey", KEY);
   try {
@@ -121,13 +120,23 @@ Deno.serve(async (req) => {
       q.set("page", String(page)); q.set("perPage", String(PER)); sorted = false; ({ r, j } = await get());
     }
     if (!r.ok || !j || !Array.isArray(j.data)) return json({ error: "upstream", message: "공공데이터포털 응답이 올바르지 않습니다. 잠시 후 다시 조회하세요.", status: r.status });
+    if (sorted) { // 1,000곳이 넘으면 다음 묶음도 받아 함께 정렬 (최대 5,000곳)
+      for (let pg = 2; pg <= 5 && j.data.length < (j.matchCount ?? 0); pg++) {
+        q.set("page", String(pg)); const n = await get();
+        if (!n.r.ok || !n.j || !Array.isArray(n.j.data) || !n.j.data.length) break;
+        j.data = j.data.concat(n.j.data);
+      }
+    }
     let rows = j.data.map((x: any) => ({
       name: String(x.bldg_nm || "").trim(), addr: String(x.bplc_addr || "").trim(), brno: String(x.brno || "").replace(/\D/g, ""),
-      biz: String(x.tpbiz_se_nm || "").trim(), start: String(x.insrnc_bgng_ymd || "").trim(), end: String(x.insrnc_end_ymd || "").trim(),
+      biz: String(x.tpbiz_se_nm || "").trim(), st: String(x.biz_stts || ""), tp: String(x.tpbiz_se_cd || ""), start: String(x.insrnc_bgng_ymd || "").trim(), end: String(x.insrnc_end_ymd || "").trim(),
     }));
     let total = j.matchCount ?? 0, capped = false;
+    if (mode === "lapse") { const n0 = rows.length; rows = rows.filter((x: any) => !/폐업|휴업/.test(x.st)); total -= n0 - rows.length; }
     if (sorted) {
-      rows.sort((a: any, b: any) => (a.end || "99999999").localeCompare(b.end || "99999999") || a.name.localeCompare(b.name, "ko"));
+      const pri = (c: string) => ({ "05": 0, "06": 1, "14": 1, "21": 1 } as Record<string, number>)[c] ?? 5;
+      if (mode === "expire") rows.sort((a: any, b: any) => (a.end || "99999999").localeCompare(b.end || "99999999") || a.name.localeCompare(b.name, "ko"));
+      else rows.sort((a: any, b: any) => pri(a.tp) - pri(b.tp) || a.biz.localeCompare(b.biz, "ko") || a.name.localeCompare(b.name, "ko"));
       capped = total > rows.length; total = rows.length;
       rows = rows.slice((page - 1) * PER, page * PER);
     }
