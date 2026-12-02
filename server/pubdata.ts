@@ -183,23 +183,46 @@ async function elvGet(path: string, params: Record<string, string>) {
   }
   return { status: r.status, items, total, err };
 }
+// 2026-12-03: 시·도/시·군·구/읍면동 + 승강기 종류 + 건물 유형(건물명 글자 기준)으로 조회. 공단 API 조건은 주소(포함 검색)뿐이라 종류·유형은 받아 온 뒤 거름
+const BTYPE: Record<string, RegExp> = { apt: /아파트|apt|주공|빌리지/i, offi: /오피스텔/, hosp: /병원|의원|메디|클리닉|요양/, hotel: /호텔|모텔|리조트|콘도|펜션/, school: /학교|대학|학원|유치원|어린이집/, rel: /교회|성당|사찰|절$|선원/, mall: /상가|빌딩|타워|프라자|플라자|센터|스퀘어|몰|마트/, fac: /공장|창고|물류|산업|테크노|지식산업/, park: /주차/, pub: /청사|행정복지|주민센터|도서관|체육관|복지관|경로당/ };
 async function elev(b: Record<string, any>, uid: string) {
-  const addr = clean(b.addr, 40), bld = clean(b.bld, 30);
-  if (addr.length < 2) return json({ error: "need_addr", message: "건물 주소를 넣으세요. 예) 아산시 배방읍" }, 400);
+  const sido = SIDO.includes(b.sido) ? b.sido : "";
+  const addr = [sido, clean(b.gu, 20), clean(b.dong, 30) || clean(b.addr, 40)].filter(Boolean).join(" ").trim(), bld = clean(b.bld, 30);
+  if (addr.length < 2) return json({ error: "need_addr", message: "시·도를 고르거나 주소를 넣으세요. 예) 충청남도 + 아산시 + 배방읍" }, 400);
+  const kind = clean(b.kind, 10), btype = BTYPE[b.btype] ? b.btype : "";
   const page = Math.min(Math.max(parseInt(b.page) || 1, 1), 500);
   const PER = PER_OK.includes(Number(b.per)) ? Number(b.per) : 30;
   const left = await useOne(uid);
   if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
   try {
-    const L = await elvGet("/ElevatorOperationService/getOperationInfoListV1", { pageNo: String(page), numOfRows: String(PER), buld_address: addr, elevator_no: "" });
-    if (L.err || L.status >= 400) {
+    const mapRow = (x: any) => ({ no: String(x.elevatorNo || ""), bld: String(x.buldNm || "").trim(), addr: String(x.address1 || "").trim(), addr2: String(x.address2 || "").trim(),
+      hogi: String(x.elvtrAsignNo || ""), kind: String(x.elvtrKindNm || x.elvtrDiv || ""), div: String(x.elvtrDiv || ""), form: String(x.elvtrForm || ""), place: String(x.installationPlace || ""), floors: String(x.shuttleFloorCnt || ""),
+      stts: String(x.elvtrSttsNm || ""), inspEnd: String(x.applcEnDt || "").replace(/\D/g, ""), maint: String(x.companyNm || ""), inst: String(x.installationDe || "").replace(/\D/g, "") });
+    const keep = (x: any) => (!bld || x.bld.includes(bld)) && (!kind || (x.kind + " " + x.div).includes(kind)) && (!btype || BTYPE[btype].test(x.bld)) && !/폐지|철거/.test(x.stts);
+    const filtering = !!(bld || kind || btype);
+    let rows: any[] = [], total = 0, hasMore = false, scanned = 0;
+    const fail = (L: any) => {
       const notReg = /NOT_REGISTERED|ACCESS_DENIED|등록되지/.test(L.err) || L.status === 401 || L.status === 403;
-      return json({ error: "upstream", message: notReg ? "승강기 공공데이터 사용 신청이 아직 승인되지 않았습니다. 공공데이터포털에서 '한국승강기안전공단_건물별승강기운행정보'와 '승강기보험가입신고정보'를 활용신청해 주세요." : "승강기 정보를 받지 못했습니다: " + (L.err || L.status), status: L.status });
+      return json({ error: "upstream", message: notReg ? "승강기 공공데이터 사용 신청이 아직 승인되지 않았습니다." : "승강기 정보를 받지 못했습니다: " + (L.err || L.status), status: L.status });
+    };
+    if (!filtering) {
+      const L = await elvGet("/ElevatorOperationService/getOperationInfoListV1", { pageNo: String(page), numOfRows: String(PER), buld_address: addr, elevator_no: "" });
+      if (L.err || L.status >= 400) return fail(L);
+      rows = L.items.map(mapRow); total = L.total; hasMore = page * PER < total;
+    } else { // 조건이 있으면 앞에서부터 100대씩 최대 1,000대를 훑어 맞는 것만 모음
+      const got: any[] = []; let pg = 1, end = false;
+      while (got.length < page * PER + 1 && pg <= 10) {
+        const L = await elvGet("/ElevatorOperationService/getOperationInfoListV1", { pageNo: String(pg), numOfRows: "100", buld_address: addr, elevator_no: "" });
+        if (L.err || L.status >= 400) return fail(L);
+        total = L.total; scanned += L.items.length;
+        got.push(...L.items.map(mapRow).filter(keep));
+        if (L.items.length < 100 || scanned >= total) { end = true; break; }
+        pg++;
+      }
+      rows = got.slice((page - 1) * PER, page * PER); hasMore = got.length > page * PER;
+      total = got.length; // 다 훑지 못했으면 화면에 '이상'으로 표시 (scanned 음수)
+      if (!end) scanned = -scanned;
     }
-    let rows = L.items.map((x: any) => ({ no: String(x.elevatorNo || ""), bld: String(x.buldNm || "").trim(), addr: String(x.address1 || "").trim(), addr2: String(x.address2 || "").trim(),
-      hogi: String(x.elvtrAsignNo || ""), kind: String(x.elvtrKindNm || x.elvtrDiv || ""), form: String(x.elvtrForm || ""), place: String(x.installationPlace || ""), floors: String(x.shuttleFloorCnt || ""),
-      stts: String(x.elvtrSttsNm || ""), inspEnd: String(x.applcEnDt || "").replace(/\D/g, ""), maint: String(x.companyNm || ""), inst: String(x.installationDe || "").replace(/\D/g, "") }));
-    if (bld) rows = rows.filter((x: any) => x.bld.includes(bld));
     // 2026-12-03 확인: cont_ymd(보장기준일자)는 그 날짜에 유효한 보험만 돌려줌(YYYYMMDD 가능). 오늘 기준으로 없으면 1년 전 기준으로 한 번 더 → 끝난 보험(미갱신) 표시
     const today = ymd(new Date()), yearAgo = ymd(new Date(Date.now() - 330 * 86400e3));
     let insOk: boolean | null = null;
@@ -228,7 +251,7 @@ async function elev(b: Record<string, any>, uid: string) {
       rows = rows.map((x: any) => ({ ...x, tel: tel[x.bld + "|" + x.addr] || "" }));
     }
     rows.sort((a: any, b: any) => (a.insEn || "99999999").localeCompare(b.insEn || "99999999") || a.bld.localeCompare(b.bld, "ko") || a.hogi.localeCompare(b.hogi, "ko", { numeric: true }));
-    return json({ ok: true, mode: "elev", rows, total: L.total, page, per: PER, left, tel: !!KAKAO, insOk });
+    return json({ ok: true, mode: "elev", rows, total, page, per: PER, left, tel: !!KAKAO, insOk, hasMore, filtered: filtering, scanned, addr });
   } catch (_) {
     return json({ error: "upstream", message: "승강기 공공데이터에 연결하지 못했습니다. 잠시 후 다시 조회하세요." });
   }
