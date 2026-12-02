@@ -3,7 +3,7 @@
 //   mode "expire" = /insrInfo        가입시설물보험정보에서 만기(insrnc_end_ymd)가 오늘~N일 안인 곳
 //   mode "lapse"  = /closeBizStatus  미가입 시설물 중 계속사업자(biz_stts_cd=01)만
 // 비밀값: DATA_GO_KR_KEY (공공데이터포털 일반 인증키 Decoding, 대표가 대시보드에서 직접 입력)
-// 배포: supabase functions deploy pubdata --no-verify-jwt (로그인 확인은 함수 안에서 직접)
+// 배포: supabase functions deploy pubdata --no-verify-jwt (로그인 확인은 함수 안에서 직접: 보잇 로그인 또는 다온지사 접속코드)
 // 원칙: 인증키는 응답·로그에 남기지 않음. 조회 결과는 공공데이터(상호·주소·사업자번호·보험기간)만, 서버에 저장하지 않음.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -17,7 +17,7 @@ const TPBIZ = new Set(["01","02","03","04","05","06","07","08","09","10","11","1
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-daon-code",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
@@ -34,12 +34,35 @@ async function useOne(uid: string) {
   return DAY_LIMIT - n;
 }
 
+// 다온지사 접속코드 확인: 지사페이지 로그인과 같은 n8n(grow-crm-v2 action auth)에 물어보고 10분 기억
+const DAON_API = "https://daonpartners.app.n8n.cloud/webhook/grow-crm-v2";
+const daonSeen = new Map<string, { id: string; at: number }>();
+async function daonUser(code: string) {
+  code = code.slice(0, 64);
+  const hit = daonSeen.get(code);
+  if (hit && Date.now() - hit.at < 600e3) return { id: hit.id };
+  try {
+    const r = await fetch(DAON_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ action: "auth", code }) });
+    const j: any = await r.json().catch(() => null);
+    if (!j || !j.ok || !j.name) return null;
+    // 하루 조회 횟수 기록용 고정 ID (접속코드에서 만든 값, 접속코드 자체는 저장 안 함)
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("daon-branch:" + code)));
+    const x = [...h.slice(0, 16)].map((v) => v.toString(16).padStart(2, "0")).join("");
+    const id = `${x.slice(0, 8)}-${x.slice(8, 12)}-5${x.slice(13, 16)}-a${x.slice(17, 20)}-${x.slice(20, 32)}`;
+    daonSeen.set(code, { id, at: Date.now() });
+    return { id };
+  } catch (_) { return null; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return json({ ok: true });
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  const { data: u } = await db.auth.getUser(jwt);
-  const user = u?.user;
-  if (!user) return json({ error: "login_required", message: "보잇에 다시 로그인하세요." }, 401);
+  // 2026-12-02: 다온지사 지사페이지(grow.ai.kr/daon/branch) 사업자개척에서도 조회 — 헤더 x-daon-code(접속코드)
+  const daonCode = (req.headers.get("x-daon-code") || "").trim();
+  let user: { id: string } | null = null;
+  if (daonCode) user = await daonUser(daonCode);
+  else { const { data: u } = await db.auth.getUser(jwt); user = u?.user || null; }
+  if (!user) return json({ error: "login_required", message: daonCode ? "지사페이지에 다시 로그인하세요." : "보잇에 다시 로그인하세요." }, 401);
   if (!KEY) return json({ error: "not_configured", message: "공공데이터 인증키가 아직 설정되지 않았습니다." });
   let b: Record<string, any> = {};
   try { b = await req.json(); } catch (_) { /* 빈 요청 */ }
