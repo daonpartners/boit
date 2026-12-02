@@ -1,10 +1,10 @@
 // 보잇 · 공공데이터 조회 서버 기능 (Supabase Edge Function 'pubdata') — 2026-11-25
-// 지금 기능: 재난배상책임보험 대상 사업장 (행정안전부_재난배상책임보험 사업장 정보, 공공데이터포털 15125655, Base URL apis.data.go.kr/1741000/ndms)
+// 지금 기능: 어린이놀이시설 목록(action pfc, 2026-12-02) · 재난배상책임보험 대상 사업장 (행정안전부_재난배상책임보험 사업장 정보, 공공데이터포털 15125655, Base URL apis.data.go.kr/1741000/ndms)
 //   mode "expire" = /insrInfo        가입시설물보험정보에서 만기(insrnc_end_ymd)가 오늘~N일 안인 곳
 //   mode "lapse"  = /closeBizStatus  미가입 시설물 중 폐업·휴업자 뺀 곳 (음식점·숙박은 영업상태 빈칸이 대부분)
 // 비밀값: DATA_GO_KR_KEY (공공데이터포털 일반 인증키 Decoding, 대표가 대시보드에서 직접 입력)
 // 배포: supabase functions deploy pubdata --no-verify-jwt (로그인 확인은 함수 안에서 직접: 보잇 로그인 또는 다온지사 접속코드)
-// 원칙: 인증키는 응답·로그에 남기지 않음. 조회 결과는 공공데이터(상호·주소·사업자번호·보험기간)만, 서버에 저장하지 않음.
+// 원칙: 인증키는 응답·로그에 남기지 않음. 재난배상 조회 결과는 서버에 저장하지 않음. 놀이시설은 공개 시설 목록만 boit_pfct에 하루 단위로 받아 둠(개인정보 없음).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const env = (k: string) => Deno.env.get(k) || "";
@@ -88,6 +88,73 @@ async function ntsStatus(nos: string[]): Promise<Record<string, string> | null> 
   } catch (_) { return null; }
 }
 
+// ---------- 어린이놀이시설 (2026-12-02) ----------
+// 행정안전부_어린이놀이시설 정보서비스 pfc3/getPfctInfo3 (공공데이터포털 15124519). 조건은 설치장소(instlPlaceCd)·시설명만 되고 지역 조건이 없어
+// 설치장소별로 하루 1번 전체를 받아 boit_pfct에 두고 지역(rgn_cd 앞자리)으로 고름. 한 번에 최대 1,000곳씩.
+// 보험 가입 정보(보험사·만기)는 이 API에 없음 → 화면에서 cpf.go.kr 상세 화면 링크로 확인.
+const PFC = "https://apis.data.go.kr/1741000/pfc3/getPfctInfo3";
+const PLACE: Record<string, string> = { A004: "식품접객업소", A013: "놀이제공영업소", A006: "어린이집", A007: "유치원", A012: "학원", A001: "목욕장업소", A008: "대규모점포", A009: "의료기관", A002: "도로휴게시설", A005: "아동복지시설", A010: "주택단지", A020: "주상복합", A023: "종교시설", A032: "야영장", A003: "도시공원", A011: "학교" };
+const SIDO_CD: Record<string, string[]> = { "서울특별시": ["11"], "부산광역시": ["26"], "대구광역시": ["27"], "인천광역시": ["28"], "광주광역시": ["29"], "대전광역시": ["30"], "울산광역시": ["31"], "세종특별자치시": ["36"], "경기도": ["41"], "강원특별자치도": ["42", "51"], "충청북도": ["43"], "충청남도": ["44"], "전북특별자치도": ["45", "52"], "전라남도": ["46"], "경상북도": ["47"], "경상남도": ["48"], "제주특별자치도": ["50"] };
+const pfcSyncing = new Map<string, Promise<void>>();
+async function pfcSync(cd: string) {
+  const { data: st } = await db.from("boit_pfct_sync").select("synced_at").eq("place_cd", cd).maybeSingle();
+  if (st?.synced_at && Date.now() - new Date(st.synced_at).getTime() < 24 * 3600e3) return;
+  if (pfcSyncing.has(cd)) return pfcSyncing.get(cd);
+  const job = (async () => {
+    const one = async (pg: number) => {
+      const r = await fetch(PFC + "?" + new URLSearchParams({ serviceKey: KEY, type: "json", pageIndex: String(pg), recordCountPerPage: "1000", instlPlaceCd: cd }));
+      const j: any = await r.json().catch(() => null);
+      if (!j?.response?.body) throw new Error("pfc_upstream");
+      return j.response.body;
+    };
+    const first = await one(1);
+    let items: any[] = first.items || [];
+    const pages = Math.min(Number(first.totalPageCnt) || 1, 60);
+    for (let pg = 2; pg <= pages; pg += 5) {
+      const got = await Promise.all([0, 1, 2, 3, 4].map((k) => pg + k).filter((n) => n <= pages).map(one));
+      for (const g of got) items = items.concat(g.items || []);
+    }
+    const now = new Date().toISOString();
+    const rows = items.map((x) => ({ sn: String(x.pfctSn), nm: x.pfctNm || "", addr: x.ronaAddr || x.lotnoAddr || "", daddr: x.ronaDaddr || x.lotnoDaddr || "", rgn_cd: x.rgnCd || "", rgn_nm: x.rgnCdNm || "",
+      place_cd: x.instlPlaceCd || cd, place_nm: x.instlPlaceCdNm || "", duty: x.dutyCdNm || "", prvt: x.prvtPblcYnCdNm || "", oper: x.operYnCdNm || "", idrodr: x.idrodrCdNm || "",
+      fcar: String(x.fcar || ""), instl_ymd: String(x.instlYmd || "").trim(), lat: x.latCrtsVl || "", lng: x.lotCrtsVl || "", synced_at: now }));
+    for (let i = 0; i < rows.length; i += 1000) await db.from("boit_pfct").upsert(rows.slice(i, i + 1000));
+    await db.from("boit_pfct").delete().eq("place_cd", cd).lt("synced_at", now); // 없어진 시설 정리
+    await db.from("boit_pfct_sync").upsert({ place_cd: cd, synced_at: now, total: rows.length });
+  })().finally(() => pfcSyncing.delete(cd));
+  pfcSyncing.set(cd, job);
+  return job;
+}
+// 시설명에서 '실내놀이시설·놀이터' 같은 말을 빼고 상호만 남겨 전화번호 찾기
+const shopName = (nm: string) => nm.replace(/\(.*?\)/g, " ").replace(/(실내|실외)?\s*(어린이)?\s*(놀이시설|놀이터|놀이방|키즈존|키즈룸|놀이공간)\s*\d*$/g, "").trim() || nm;
+async function pfc(b: Record<string, any>, uid: string) {
+  const sido = SIDO.includes(b.sido) ? b.sido : "";
+  if (!sido) return json({ error: "need_sido", message: "시·도를 고르세요." }, 400);
+  const cd = PLACE[b.place] ? b.place : "A004";
+  const gu = clean(b.gu, 20), kw = clean(b.kw, 30);
+  const page = Math.min(Math.max(parseInt(b.page) || 1, 1), 500);
+  const PER = PER_OK.includes(Number(b.per)) ? Number(b.per) : 100;
+  const left = await useOne(uid);
+  if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
+  try { await pfcSync(cd); } catch (_) { return json({ error: "upstream", message: "공공데이터포털에서 놀이시설 목록을 받지 못했습니다. 잠시 후 다시 조회하세요." }); }
+  let q = db.from("boit_pfct").select("sn,nm,addr,daddr,rgn_nm,place_nm,duty,prvt,oper,idrodr,fcar,instl_ymd", { count: "exact" }).eq("place_cd", cd)
+    .or(SIDO_CD[sido].map((c) => `rgn_cd.like.${c}%`).join(","));
+  if (gu) q = q.or(`rgn_nm.ilike.%${gu}%,addr.ilike.%${gu}%`);
+  if (kw) q = q.or(`nm.ilike.%${kw}%,daddr.ilike.%${kw}%`);
+  if (b.prvt === "민간" || b.prvt === "공공") q = q.eq("prvt", b.prvt);
+  if (b.oper !== false) q = q.eq("oper", "운영");
+  if (b.duty !== false) q = q.eq("duty", "의무");
+  const { data, count, error } = await q.order("instl_ymd", { ascending: false }).order("nm").range((page - 1) * PER, page * PER - 1);
+  if (error) return json({ error: "db", message: "목록을 읽지 못했습니다. 잠시 후 다시 조회하세요." });
+  let rows: any[] = data || [];
+  if (KAKAO) {
+    const phones: string[] = [];
+    for (let i = 0; i < rows.length; i += 10) phones.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(shopName(x.nm), x.addr))));
+    rows = rows.map((x: any, i: number) => ({ ...x, tel: phones[i] }));
+  }
+  return json({ ok: true, mode: "pfc", rows, total: count || 0, page, per: PER, left, tel: !!KAKAO, place: PLACE[cd] });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return json({ ok: true });
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -120,6 +187,7 @@ Deno.serve(async (req) => {
     } catch (_) { return json({ error: "upstream", message: "국세청에 연결하지 못했습니다. 잠시 후 다시 시도하세요." }); }
   }
 
+  if (b.action === "pfc") return await pfc(b, user.id);
   if (b.action !== "ndms") return json({ error: "bad_action" }, 400);
   const sido = SIDO.includes(b.sido) ? b.sido : "";
   const gu = clean(b.gu, 20), road = clean(b.road, 30);
