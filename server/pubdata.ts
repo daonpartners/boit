@@ -165,8 +165,9 @@ async function pfc(b: Record<string, any>, uid: string) {
 const ELV = "https://apis.data.go.kr/B553664";
 const xmlItems = (t: string) => [...t.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => Object.fromEntries([...m[1].matchAll(/<(\w+)>([\s\S]*?)<\/\1>/g)].map((x) => [x[1], x[2].replace(/<!\[CDATA\[|\]\]>/g, "").trim()])));
 async function elvGet(path: string, params: Record<string, string>) {
-  const r = await fetch(ELV + path + "?serviceKey=" + encodeURIComponent(KEY) + "&" + new URLSearchParams({ ...params, _type: "json" }));
-  const t = await r.text();
+  const url = ELV + path + "?serviceKey=" + encodeURIComponent(KEY) + "&" + new URLSearchParams({ ...params, _type: "json" });
+  let r = await fetch(url), t = await r.text();
+  for (let k = 0; k < 3 && r.status === 429; k++) { await new Promise((ok) => setTimeout(ok, 700 * (k + 1))); r = await fetch(url); t = await r.text(); } // 초당 요청 제한 → 잠시 쉬고 다시
   let items: any[] = [], total = 0, err = "";
   try {
     const j = JSON.parse(t); const b = j?.response?.body || j?.body || {};
@@ -199,19 +200,26 @@ async function elev(b: Record<string, any>, uid: string) {
       hogi: String(x.elvtrAsignNo || ""), kind: String(x.elvtrKindNm || x.elvtrDiv || ""), form: String(x.elvtrForm || ""), place: String(x.installationPlace || ""), floors: String(x.shuttleFloorCnt || ""),
       stts: String(x.elvtrSttsNm || ""), inspEnd: String(x.applcEnDt || "").replace(/\D/g, ""), maint: String(x.companyNm || ""), inst: String(x.installationDe || "").replace(/\D/g, "") }));
     if (bld) rows = rows.filter((x: any) => x.bld.includes(bld));
-    const ym = ymd(new Date()).slice(0, 6);
+    // 2026-12-03 확인: cont_ymd(보장기준일자)는 그 날짜에 유효한 보험만 돌려줌(YYYYMMDD 가능). 오늘 기준으로 없으면 1년 전 기준으로 한 번 더 → 끝난 보험(미갱신) 표시
+    const today = ymd(new Date()), yearAgo = ymd(new Date(Date.now() - 330 * 86400e3));
     let insOk: boolean | null = null;
-    for (let i = 0; i < rows.length; i += 10) {
-      await Promise.all(rows.slice(i, i + 10).map(async (x: any) => {
+    const insOf = async (no: string, day: string) => {
+      const I = await elvGet("/ElevatorInsuranceService/getElvtrInsurance", { pageNo: "1", numOfRows: "5", elevator_no: no, cont_ymd: day });
+      if (I.err || I.status >= 400) { if (insOk === null) insOk = false; return null; }
+      insOk = true;
+      return I.items.sort((a: any, b: any) => String(b.contEnDe || "").localeCompare(String(a.contEnDe || "")))[0] || null;
+    };
+    for (let i = 0; i < rows.length; i += 3) { // 공단 서버 초당 요청 제한 때문에 3개씩 천천히
+      await Promise.all(rows.slice(i, i + 3).map(async (x: any) => {
         if (!x.no) return;
         try {
-          const I = await elvGet("/ElevatorInsuranceService/getElvtrInsurance", { pageNo: "1", numOfRows: "5", elevator_no: x.no, cont_ymd: ym });
-          if (I.err) { if (insOk === null) insOk = false; return; }
-          insOk = true;
-          const it = I.items.sort((a: any, b: any) => String(b.contEnDe || "").localeCompare(String(a.contEnDe || "")))[0];
+          let it = await insOf(x.no, today);
+          if (!it && insOk !== false) { it = await insOf(x.no, yearAgo); if (it) x.lapsed = true; }
           if (it) { x.insCo = String(it.companyNm || "").trim(); x.insSt = String(it.contStDe || "").replace(/\D/g, ""); x.insEn = String(it.contEnDe || "").replace(/\D/g, ""); }
+          else if (insOk) x.insNone = true;
         } catch (_) { /* 보험 조회 실패는 빈칸 */ }
       }));
+      await new Promise((ok) => setTimeout(ok, 350));
     }
     if (KAKAO) {
       const keys = [...new Set(rows.map((x: any) => x.bld + "|" + x.addr))] as string[];
