@@ -1,165 +1,165 @@
 {
-  "date": "2026-12-02",
-  "dateLabel": "2026.12.02(수)",
+  "date": "2026-12-03",
+  "dateLabel": "2026.12.03(목)",
   "weather": [
     {
       "city": "서울",
-      "min": 2,
+      "min": 3,
       "max": 10,
-      "code": 3
+      "code": 63
     },
     {
       "city": "부산",
       "min": 9,
-      "max": 18,
-      "code": 51
+      "max": 20,
+      "code": 63
     },
     {
       "city": "대구",
       "min": 6,
-      "max": 17,
-      "code": 1
+      "max": 19,
+      "code": 51
     },
     {
       "city": "인천",
-      "min": 1,
-      "max": 11,
-      "code": 3
+      "min": 2,
+      "max": 10,
+      "code": 61
     },
     {
       "city": "광주",
       "min": 6,
-      "max": 18,
-      "code": 2
+      "max": 16,
+      "code": 53
     },
     {
       "city": "대전",
-      "min": 1,
-      "max": 17,
-      "code": 2
+      "min": 3,
+      "max": 14,
+      "code": 53
     },
     {
       "city": "강릉",
-      "min": 5,
-      "max": 12,
-      "code": 1
+      "min": 6,
+      "max": 10,
+      "code": 61
     },
     {
       "city": "제주",
       "min": 11,
       "max": 19,
-      "code": 2
+      "code": 61
     }
   ],
   "market": [
     {
       "label": "코스피",
-      "value": "5,284.58",
-      "diff": "+368.90",
+      "value": "5,348.86",
+      "diff": "+127.69",
       "dir": "up"
     },
     {
       "label": "코스닥",
-      "value": "731.72",
-      "diff": "+22.73",
-      "dir": "up"
-    },
-    {
-      "label": "환율(USD)",
-      "value": "1,326.80",
-      "diff": "-4.67",
+      "value": "732.20",
+      "diff": "-4.35",
       "dir": "down"
     },
     {
+      "label": "환율(USD)",
+      "value": "1,325.30",
+      "diff": "+1.32",
+      "dir": "up"
+    },
+    {
       "label": "국제유가($/배럴)",
-      "value": "86.2",
-      "diff": "+3.8",
+      "value": "87.4",
+      "diff": "+1.0",
       "dir": "up"
     },
     {
       "label": "금(돈)",
-      "value": "581,109",
-      "diff": "-7,358",
-      "dir": "down"
+      "value": "589,064",
+      "diff": "+9,989",
+      "dir": "up"
     }
   ],
   "trends": [],
   "news": [
     {
       "cat": "보험",
-      "title": "삼성생명, 글로벌사업본부 신설…해외 보험·자산운용 확대",
+      "title": "보험 AI 판단 근거 설명·재검토 기준 필요… 보험계약법 개편 제언",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9XRE1TcjhvaktBd3lIdVVvaGVFMU45WEhMcnJiUEhqYVVHYzc1aUhmSWY1WlE2TFNNbWs4N1VJYVNKSWZ6ZERveEZfZ0tsbUl5YWs3TVh0MXk1bmV4NE9xSFdWQzBlX2RzTHREcw?oc=5",
-      "host": "재외동포신문"
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFA4YmNHSlV2ZVdFT05UV0NmazlsVGs5WjhNSWVxT3JDTFZzZWd3TFZTYmxKWkw3NC1vUlFJMl9NdXJWNTJ6UkZ3UDNGeS1OYi1McS1USDNVRUxmbUNoS0lQSU1zYTY5Y25Ea21F0gFvQVVfeXFMT1VfYTZNay01VjZwVW52Qm5UaUI4MUswaFFlRlhnOGxWUXlfMERheV9sZ0dnVV9MQ3gwZWNXeTdvRDVza0pNLUt2eXpIbGp2WjhJNkFKdUVDWEpRYlAyMGZGa3QwY1NwcXY0M0VUVUJJ?oc=5",
+      "host": "한국보험신문"
     },
     {
       "cat": "보험",
-      "title": "[K금융 리더] 메리츠화재 김중현號 보험 본업 1조 수익, 장기보험·AI 혁신 더한다",
+      "title": "화재보험협회, 화재안전 및 비상방송설비 음향성능 개선 토론회 연다",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOLTFPYnZxTHowWlI0LVF5VjUxTjdhR2lMRVBUc2JlMzJSZmhvSW1SSHJmVkZxUVpvcGVSSlh0aXNmcHNmY05aekZJMjNxa3hpbXdmX0g4REpDeHNUYjhnWnBleHQ3bmJDWDk1cjRTcnk0bGlCVkV4OGdkSG5MRnhWLVhORjQ?oc=5",
-      "host": "글로벌이코노믹"
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE4wRVM5Z1FBdjFKbzRMYm9vU3NWbDNzWG5FY3dod05YMGp4dUpvenJLdlhYeFgtaks3cUlLNHB0NEs1bVJqOWljSWc0NUtCckViRTItNlBGdjJ5NXBQUFBBemtDTmlkaXY4MGR0bXV2bmJjdw?oc=5",
+      "host": "에너지데일리"
     },
     {
       "cat": "보험",
-      "title": "레켐비 “알츠하이머 치료의 시작”…일상위해 보험급여 필요",
+      "title": "의료 AI 기업 61곳, 건강보험 등재 평가·수가 보상 원칙 제안",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE11Wko1R1FCdDh4dEE1aXhyaWxqZVZvRTRDcko0cjAtT3FFOXEzWG5WYWU5ckJ6Q1J4d2w2Rzlycy1ndUlJYW9pVWl0N1lFa1dtNS1xcXYxekJIVGJndjBoSE1XT2tiWGdEZUE?oc=5",
-      "host": "의학신문"
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5iNHppZGFVMkFhX1l1OXhFR2twbUdLWld6Qjl2WER0U2FQOXBWZl9va3d0OWhRWlNnZG5WQ09OTm1qWmlXcDliejJDRWQ3UHEwZXV1ZHRCRUlZd1pMVlVSZHRDTWk?oc=5",
+      "host": "메디포뉴스"
     },
     {
       "cat": "보험",
-      "title": "[빅데이터로본다] 변액보험 2026년 12월 브랜드평판... 1위 미래에셋생명 변액보험, 2위 삼성생명 변액보험, 3위 교보생명 변액보험",
+      "title": "오스템, ‘원클릭’ 보험 치석제거 이력 조회 기능 추가",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9fM3M4ejNETE4xaEdsLXdvM1dKdFA5LWR4T204eVNJeHhENElrS1I4VTk1bW81NkszbGdmMjBXczRBNTFJVXM5SWw1SEw3NWlnQjE0ai1GR3kxX2pwX3hLLXlhQnNIVS1WRkMw?oc=5",
-      "host": "일간투데이"
+      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFAxZm1tZ1lCdFZUcm8zci01SGl2RUFMTXB2a0tFandRMVJ0N01jcUNNRU4teV9GYm5XZkl1bkc2ZTA5dk1NQkw3ZmdRZ2RnSGRxQXMxNGRWX0U2WXM3QmVmZzFuRW05eXZn?oc=5",
+      "host": "치의신보"
     },
     {
       "cat": "보험",
-      "title": "한화생명 개인정보 288명 유출... 고객·보험설계사 정보 빠져나가",
+      "title": "AI로 기업 규제 비용 줄인다…보험산업은 별도 계약법 추진",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE0welY3VEdxMTA4R1JwM09GQWNUNEpwQ1gzdUtPRlEyenRxb1M5bWtOVTNIX2REVlFRQ000WnBpZWlUa2c5Vk5Md1JQR2pra2FCdW1xRDNEUVRqS3pXYi1aMTFMdEt4aXBQOGFR?oc=5",
-      "host": "보안뉴스"
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE1JYWt4VFcybDZvX1BfS2p3MHRGSjlxZzY1NldrbUlvOXd5d1FEZjB5b0tkY29lei0walRKWHdZWHhSUFc1VVVXSDgtbHhzMFN2UVE?oc=5",
+      "host": "매일경제 마켓"
     },
     {
       "cat": "경제",
-      "title": "한국-인도네시아, 경제협력 2.0 체제 가동!",
+      "title": "12월 3일 (木) 경제 캘린더",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE5KMVZsUnd4ZWVjN3FfdDZ1Uk5meTFqQnZ3WU9jTzdXZ1lvWEdLaGYxSm5LeWVpTzN5YjA5NkpoZlkwa2JHakVPbHltNERBd0VyZVJQQTBTRnRZUjRrOE4tZ0hHSG81THhV?oc=5",
-      "host": "대한민국 정책브리핑"
-    },
-    {
-      "cat": "경제",
-      "title": "호르무즈는 안보가 아닌 경제문제",
-      "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBYa1JwWV9VeHBnb0NWOExiazNEWWxPNV9WOURqbENQdEVnSl9SWHUwWTlfNXZKaHFhN0l6WW91eFNsc28tZGJsa0Y4ZENTYzNkc2t5ZmdUMWtpMzFKT0R4UVRsdTBJSkhEWXYw?oc=5",
-      "host": "주간조선"
-    },
-    {
-      "cat": "경제",
-      "title": "■ 12월 2일 (수) 경제 캘린더",
-      "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFAwRnpvNlhBLVpLQTdjendzV01hMUFnRVBZMWlrcnE4RWYzbk1XX1dQQW1MX0hLVzQ0T3Q4aVdneF9IdXVMYWhXOHBLNVQ4S18yT3pPcWx4WDBIbDk4WXc?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFBTM3VpbzNQR0x6OUZmMTJOR2tpNG9hUXkyOUNNUWV6WXZKX3F1VXJwdjN0c0NHSmxfcllwQTM2cTA5VzNSSENIZkFDX1FQaUs0TDBSSmQxX3ZqLW1fR1E?oc=5",
       "host": "YTN"
     },
     {
       "cat": "경제",
-      "title": "시진핑 “국경 연결 인프라 건설” 김정은 “경제교류 진전 뚜렷”",
+      "title": "Expected inflation and saving in categories | 국외연구자료 | KDI 경제교육·정보센터",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE1DVGpHTG95dEhwbkVBa3FDa2EtcmRGWlNhYVJHM3dNYTRZdm9jalI2RUJ3ZFp4RXhuQTZuWWRtdWpIN2t4MG9QMExlRzRDWTVObkJuVC16dkNUOUMyYnNLTUJlbEtzMVgycTBycG5tekRwUlVL?oc=5",
-      "host": "한겨레"
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTFA1QzBKc1Qyb0lqc0R5Y29va05QcnFtZ05oOWRGaFgwU21PRnhSdlNWcFhhbWVjSEMwV19Ha2RGWDZ3a2hna3NlUUItcnpUbGVVM1FjWkNqY0RxZkRHUEFlbHJ6c1VLNllIb2g4eGJwQVdhZw?oc=5",
+      "host": "KDI 경제교육정보센터"
     },
     {
       "cat": "경제",
-      "title": "[국제경제 흐름 읽기] 미국 추수감사절 연휴, 소비지출과 쇼핑객 모두 사상 최대",
+      "title": "박정수·정웅태 ‘서강경제대상’",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE83SHQ4azlqbVVkUVRyOGJ2Vy1XVURJdHFhOW5JQmNNSzEwSE5hT3JnUTRESTdDN1hkNWtyRFA0eWc3ZmM5WUZDOUZJSF95MWtoUXpOVkRpTXpDV3lrUkU0?oc=5",
-      "host": "포커스온경제"
+      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPWm5qNi1jNVp5cElfUE54T0lBdFV3Ymp0TEdMRmhWZEE1R2t3UnVhSWV0NGdJczNqM2FWTXRaYU5VZVIyMEVwTU1reEVCNFNKXzNJR3hiODZicC1QT0xMZTcyUWlUalh5VTZBZnRWRkNxZXFnNmY4WlZiS3RsNGZQZG1LQXBHY0JEQi1DSVNPYmU?oc=5",
+      "host": "조선일보"
+    },
+    {
+      "cat": "경제",
+      "title": "미 전문가들 \"북한, 러시아와 안보 밀착…중국에는 경제 지원 기대\"",
+      "summary": "",
+      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNUG1iMTNiVGN4ZDk1enpEMGNpOXhadEk5bkpxVVVrRE5jYVVfRkxuRk9WU3hPSHB1TUVBcXdSZEJiVUxBWWJVaFQwU000NWswZDJ2Q3d2RXcxeEswOUJ6UDQyUTgxRk9HbzdBbWR6ek1jUU9vUmJWLUc0TkszS2ZiQkZsQ01QODVidDN4SnIzUlctZ9IBlAFBVV95cUxNZzEtazh0ZVVVLWJoRWhwbDJqMnA4RkROS1VBa3pXb0tyNHBOcmlhT2NjVnh5UDNTNlZXMHNrbmxEdUJQSWs5WHJGMElmeFFTeFVucHNVclpUdmpKY0NJX254VjlvREQzakVxQzZ5UFpub3ZxZGhKTE9EUGV2dlVXRmUtTWJnajZLejdKaWRBTVRseWtf?oc=5",
+      "host": "VOA 한국어 홈페이지"
+    },
+    {
+      "cat": "경제",
+      "title": "[인사] 농협중앙회 및 농협경제지주, 상무·지역본부장(2027년 1.1일자)",
+      "summary": "",
+      "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9FWlNucWNWblUyX3FtRnhOckhDc25xVFNDemF0a3BMVUF1eWlIZ3BlY19PV2wzQm1iclZqWHYtMVZGenVBSnFJWEJzTmZoR1ZxRmFyVm4yOG5NWFpN?oc=5",
+      "host": "영농자재신문"
     }
   ],
   "quote": {
-    "text": "백 번 듣는 것이 한 번 보는 것만 못하다",
-    "author": "한서"
+    "text": "천 리 길도 한 걸음부터",
+    "author": "노자"
   },
   "source": "auto",
-  "updatedAt": "2026-12-01T21:20:06.574Z"
+  "updatedAt": "2026-12-02T21:20:06.612Z"
 }
