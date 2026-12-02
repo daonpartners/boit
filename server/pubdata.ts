@@ -12,7 +12,7 @@ const KEY = env("DATA_GO_KR_KEY");
 const KAKAO = env("KAKAO_REST_KEY"); // 2026-12-02 전화번호 붙이기: 카카오 로컬 키워드 검색 (developers.kakao.com REST API 키, 대표가 대시보드에서 입력)
 const SORT_MAX = 1000; // 한 번에 받는 수. 최대 5묶음(5,000곳)까지 받아 정렬
 const DAY_LIMIT = 100; // 회원 1명 하루 조회 횟수 (개발계정 전체 한도 하루 10,000건)
-const PER = 30;
+const PER_OK = [30, 100]; // 한 쪽에 보여 줄 수 (2026-12-02: 엑셀형 표, 기본 100)
 const BASE = "https://apis.data.go.kr/1741000/ndms";
 const SIDO = ["서울특별시","부산광역시","대구광역시","인천광역시","광주광역시","대전광역시","울산광역시","세종특별자치시","경기도","강원특별자치도","충청북도","충청남도","전북특별자치도","전라남도","경상북도","경상남도","제주특별자치도"];
 const TPBIZ = new Set(["01","02","03","04","05","06","07","08","09","10","11","12","13","14","15","16","17","18","19","20","21"]);
@@ -75,6 +75,19 @@ async function phoneOf(name: string, addr: string) {
   } catch (_) { return ""; }
 }
 
+// 국세청 사업자 상태조회 (공공데이터포털 15081808). 실패하면 null
+async function ntsStatus(nos: string[]): Promise<Record<string, string> | null> {
+  try {
+    const r = await fetch("https://api.odcloud.kr/api/nts-businessman/v1/status?" + new URLSearchParams({ serviceKey: KEY, returnType: "JSON" }), {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ b_no: nos.slice(0, 100) }) });
+    const j: any = await r.json().catch(() => null);
+    if (!r.ok || !j || !Array.isArray(j.data)) return null;
+    const m: Record<string, string> = {};
+    for (const x of j.data) m[String(x.b_no || "").replace(/\D/g, "")] = String(x.b_stt || "").trim() || (/등록되지/.test(String(x.tax_type || "")) ? "국세청 미등록 번호" : "");
+    return m;
+  } catch (_) { return null; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return json({ ok: true });
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -114,6 +127,7 @@ Deno.serve(async (req) => {
   const mode = b.mode === "lapse" ? "lapse" : "expire";
   const page = Math.min(Math.max(parseInt(b.page) || 1, 1), 500);
   const days = [30, 60, 90, 180, 365].includes(Number(b.days)) ? Number(b.days) : 60;
+  const PER = PER_OK.includes(Number(b.per)) ? Number(b.per) : 30;
 
   const left = await useOne(user.id);
   if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
@@ -148,7 +162,7 @@ Deno.serve(async (req) => {
     }
     let rows = j.data.map((x: any) => ({
       name: String(x.bldg_nm || "").trim(), addr: String(x.bplc_addr || "").trim(), brno: String(x.brno || "").replace(/\D/g, ""),
-      biz: String(x.tpbiz_se_nm || "").trim(), st: String(x.biz_stts || ""), tp: String(x.tpbiz_se_cd || ""), start: String(x.insrnc_bgng_ymd || "").trim(), end: String(x.insrnc_end_ymd || "").trim(),
+      biz: String(x.tpbiz_se_nm || "").trim(), st: x.biz_stts ? String(x.biz_stts) : "", tp: String(x.tpbiz_se_cd || ""), start: String(x.insrnc_bgng_ymd || "").trim(), end: String(x.insrnc_end_ymd || "").trim(),
     }));
     let total = j.matchCount ?? 0, capped = false;
     if (mode === "lapse") { const n0 = rows.length; rows = rows.filter((x: any) => !/폐업|휴업/.test(x.st)); total -= n0 - rows.length; }
@@ -159,11 +173,20 @@ Deno.serve(async (req) => {
       capped = total > rows.length; total = rows.length;
       rows = rows.slice((page - 1) * PER, page * PER);
     }
+    // 사업자번호가 있는 줄은 국세청 휴·폐업 상태를 함께 붙임 (한 번에 최대 100개, 하루 조회 횟수에 따로 세지 않음)
+    let bsOk: boolean | null = null;
+    const nos = [...new Set(rows.map((x: any) => x.brno).filter((n: string) => n.length === 10))];
+    if (nos.length) {
+      const st = await ntsStatus(nos as string[]);
+      bsOk = !!st;
+      if (st) rows = rows.map((x: any) => ({ ...x, bs: st[x.brno] || "" }));
+    }
     if (KAKAO) {
-      const phones = await Promise.all(rows.map((x: any) => phoneOf(x.name, x.addr)));
+      const phones: string[] = [];
+      for (let i = 0; i < rows.length; i += 10) phones.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(x.name, x.addr)))); // 10개씩 나눠 요청
       rows = rows.map((x: any, i: number) => ({ ...x, tel: phones[i] }));
     }
-    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO });
+    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk });
   } catch (_) {
     return json({ error: "upstream", message: "공공데이터포털에 연결하지 못했습니다. 잠시 후 다시 조회하세요." });
   }
