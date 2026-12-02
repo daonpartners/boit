@@ -9,6 +9,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const env = (k: string) => Deno.env.get(k) || "";
 const KEY = env("DATA_GO_KR_KEY");
+const KAKAO = env("KAKAO_REST_KEY"); // 2026-12-02 전화번호 붙이기: 카카오 로컬 키워드 검색 (developers.kakao.com REST API 키, 대표가 대시보드에서 입력)
+const SORT_MAX = 1000; // 만기 임박: 이 수까지 한 번에 받아 만기일 가까운 순으로 정렬
 const DAY_LIMIT = 100; // 회원 1명 하루 조회 횟수 (개발계정 전체 한도 하루 10,000건)
 const PER = 30;
 const BASE = "https://apis.data.go.kr/1741000/ndms";
@@ -54,6 +56,25 @@ async function daonUser(code: string) {
   } catch (_) { return null; }
 }
 
+// 상호 + 주소(시군구·도로명)로 카카오 장소를 찾아, 주소가 맞는 곳의 전화번호만 붙임 (못 찾으면 빈칸)
+const norm = (s: string) => s.replace(/\s+/g, "").replace(/[()·\-]/g, "");
+async function phoneOf(name: string, addr: string) {
+  if (!KAKAO || !name) return "";
+  const parts = addr.split(/\s+/);
+  const area = parts.slice(1, 3).join(" "); // 예) 아산시 탕정면
+  const road = (addr.match(/\S+(로|길)\s*\d+(-\d+)?/) || [""])[0].replace(/\s+/g, " ");
+  try {
+    const q = new URLSearchParams({ query: `${area} ${name}`.trim(), size: "5" });
+    const r = await fetch("https://dapi.kakao.com/v2/local/search/keyword.json?" + q, { headers: { Authorization: "KakaoAK " + KAKAO } });
+    if (!r.ok) return "";
+    const j: any = await r.json();
+    const docs: any[] = j?.documents || [];
+    const hit = docs.find((d) => road && norm(d.road_address_name || "").includes(norm(road)))
+      || docs.find((d) => norm(d.place_name || "").includes(norm(name)) && norm(d.address_name || d.road_address_name || "").includes(norm(parts[1] || "")));
+    return hit?.phone || "";
+  } catch (_) { return ""; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return json({ ok: true });
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -78,7 +99,8 @@ Deno.serve(async (req) => {
   const left = await useOne(user.id);
   if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
 
-  const q = new URLSearchParams({ page: String(page), perPage: String(PER), type: "json" });
+  const sortAll = mode === "expire"; // 만기일 가까운 순 정렬 (2026-12-02 대표 지시)
+  const q = new URLSearchParams({ page: sortAll ? "1" : String(page), perPage: String(sortAll ? SORT_MAX : PER), type: "json" });
   q.set("cond[bplc_addr::LIKE]", [sido, gu, road].filter(Boolean).join(" ")); // 주소 앞부분 일치 (예: 대전광역시 유성구 한밭대로)
   if (TPBIZ.has(b.tpbiz)) q.set("cond[tpbiz_se_cd::EQ]", b.tpbiz);
   let path = "/insrInfo";
@@ -92,15 +114,28 @@ Deno.serve(async (req) => {
   }
   q.set("serviceKey", KEY);
   try {
-    const r = await fetch(BASE + path + "?" + q.toString());
-    const t = await r.text();
-    let j: any = null; try { j = JSON.parse(t); } catch (_) { /* XML 오류 응답 */ }
+    const get = async () => { const r = await fetch(BASE + path + "?" + q.toString()); const t = await r.text(); let j: any = null; try { j = JSON.parse(t); } catch (_) { /* XML 오류 응답 */ } return { r, j }; };
+    let { r, j } = await get();
+    let sorted = sortAll;
+    if (sortAll && (!r.ok || !j || !Array.isArray(j.data))) { // 한 번에 많이 받기를 거부하면 정렬 없이 30개씩
+      q.set("page", String(page)); q.set("perPage", String(PER)); sorted = false; ({ r, j } = await get());
+    }
     if (!r.ok || !j || !Array.isArray(j.data)) return json({ error: "upstream", message: "공공데이터포털 응답이 올바르지 않습니다. 잠시 후 다시 조회하세요.", status: r.status });
-    const rows = j.data.map((x: any) => ({
+    let rows = j.data.map((x: any) => ({
       name: String(x.bldg_nm || "").trim(), addr: String(x.bplc_addr || "").trim(), brno: String(x.brno || "").replace(/\D/g, ""),
       biz: String(x.tpbiz_se_nm || "").trim(), start: String(x.insrnc_bgng_ymd || "").trim(), end: String(x.insrnc_end_ymd || "").trim(),
     }));
-    return json({ ok: true, mode, rows, total: j.matchCount ?? 0, page, per: PER, left });
+    let total = j.matchCount ?? 0, capped = false;
+    if (sorted) {
+      rows.sort((a: any, b: any) => (a.end || "99999999").localeCompare(b.end || "99999999") || a.name.localeCompare(b.name, "ko"));
+      capped = total > rows.length; total = rows.length;
+      rows = rows.slice((page - 1) * PER, page * PER);
+    }
+    if (KAKAO) {
+      const phones = await Promise.all(rows.map((x: any) => phoneOf(x.name, x.addr)));
+      rows = rows.map((x: any, i: number) => ({ ...x, tel: phones[i] }));
+    }
+    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO });
   } catch (_) {
     return json({ error: "upstream", message: "공공데이터포털에 연결하지 못했습니다. 잠시 후 다시 조회하세요." });
   }
