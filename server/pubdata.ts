@@ -88,6 +88,25 @@ Deno.serve(async (req) => {
   let b: Record<string, any> = {};
   try { b = await req.json(); } catch (_) { /* 빈 요청 */ }
 
+  // 2026-12-02: 개척 가게 휴·폐업 확인 — 국세청_사업자등록정보 진위확인 및 상태조회 서비스(공공데이터포털 15081808, 같은 인증키로 활용신청 필요)
+  if (b.action === "bizstatus") {
+    const nos = [...new Set((Array.isArray(b.b_no) ? b.b_no : []).map((x: unknown) => String(x).replace(/\D/g, "")).filter((x: string) => x.length === 10))].slice(0, 100);
+    if (!nos.length) return json({ error: "need_bno", message: "사업자번호 10자리를 넣어 주세요." }, 400);
+    const left = await useOne(user.id);
+    if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
+    try {
+      const r = await fetch("https://api.odcloud.kr/api/nts-businessman/v1/status?" + new URLSearchParams({ serviceKey: KEY, returnType: "JSON" }), {
+        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ b_no: nos }) });
+      const t = await r.text(); let j: any = null; try { j = JSON.parse(t); } catch (_) { /* 오류 응답 */ }
+      if (!r.ok || !j || !Array.isArray(j.data)) {
+        const notReg = r.status === 401 || /registered|등록되지 않은 인증키|SERVICE_KEY/i.test(t);
+        return json({ error: "upstream", message: notReg ? "국세청 사업자 상태조회 사용 신청이 아직 안 되어 있습니다. 공공데이터포털에서 '국세청_사업자등록정보 진위확인 및 상태조회 서비스'를 활용신청해 주세요." : "국세청 조회에 실패했습니다. 잠시 후 다시 시도하세요.", status: r.status });
+      }
+      const rows = j.data.map((x: any) => ({ b_no: String(x.b_no || "").replace(/\D/g, ""), stt: String(x.b_stt || "").trim() || (/등록되지/.test(String(x.tax_type || "")) ? "국세청 미등록 번호" : ""), tax: x.b_stt ? String(x.tax_type || "").trim() : "", end: String(x.end_dt || "").trim() }));
+      return json({ ok: true, rows, left });
+    } catch (_) { return json({ error: "upstream", message: "국세청에 연결하지 못했습니다. 잠시 후 다시 시도하세요." }); }
+  }
+
   if (b.action !== "ndms") return json({ error: "bad_action" }, 400);
   const sido = SIDO.includes(b.sido) ? b.sido : "";
   const gu = clean(b.gu, 20), road = clean(b.road, 30);
