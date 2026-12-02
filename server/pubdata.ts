@@ -1,5 +1,5 @@
 // 보잇 · 공공데이터 조회 서버 기능 (Supabase Edge Function 'pubdata') — 2026-11-25
-// 지금 기능: 어린이놀이시설 목록(action pfc, 2026-12-02) · 재난배상책임보험 대상 사업장 (행정안전부_재난배상책임보험 사업장 정보, 공공데이터포털 15125655, Base URL apis.data.go.kr/1741000/ndms)
+// 지금 기능: 승강기(action elev) · 어린이놀이시설 목록(action pfc, 2026-12-02) · 재난배상책임보험 대상 사업장 (행정안전부_재난배상책임보험 사업장 정보, 공공데이터포털 15125655, Base URL apis.data.go.kr/1741000/ndms)
 //   mode "expire" = /insrInfo        가입시설물보험정보에서 만기(insrnc_end_ymd)가 오늘~N일 안인 곳
 //   mode "lapse"  = /closeBizStatus  미가입 시설물 중 폐업·휴업자 뺀 곳 (음식점·숙박은 영업상태 빈칸이 대부분)
 // 비밀값: DATA_GO_KR_KEY (공공데이터포털 일반 인증키 Decoding, 대표가 대시보드에서 직접 입력)
@@ -130,14 +130,17 @@ const shopName = (nm: string) => nm.replace(/\(.*?\)/g, " ").replace(/(실내|�
 async function pfc(b: Record<string, any>, uid: string) {
   const sido = SIDO.includes(b.sido) ? b.sido : "";
   if (!sido) return json({ error: "need_sido", message: "시·도를 고르세요." }, 400);
-  const cd = PLACE[b.place] ? b.place : "A004";
+  const cd = b.place === "ALL" ? "ALL" : PLACE[b.place] ? b.place : "A004"; // 2026-12-02 설치장소 전체 추가
   const gu = clean(b.gu, 20), kw = clean(b.kw, 30);
   const page = Math.min(Math.max(parseInt(b.page) || 1, 1), 500);
   const PER = PER_OK.includes(Number(b.per)) ? Number(b.per) : 100;
   const left = await useOne(uid);
   if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
-  try { await pfcSync(cd); } catch (_) { return json({ error: "upstream", message: "공공데이터포털에서 놀이시설 목록을 받지 못했습니다. 잠시 후 다시 조회하세요." }); }
-  let q = db.from("boit_pfct").select("sn,nm,addr,daddr,rgn_nm,place_nm,duty,prvt,oper,idrodr,fcar,instl_ymd", { count: "exact" }).eq("place_cd", cd)
+  try {
+    if (cd === "ALL") { const cds = Object.keys(PLACE); for (let i = 0; i < cds.length; i += 4) await Promise.all(cds.slice(i, i + 4).map(pfcSync)); }
+    else await pfcSync(cd);
+  } catch (_) { return json({ error: "upstream", message: "공공데이터포털에서 놀이시설 목록을 받지 못했습니다. 잠시 후 다시 조회하세요." }); }
+  let q = db.from("boit_pfct").select("sn,nm,addr,daddr,rgn_nm,place_nm,duty,prvt,oper,idrodr,fcar,instl_ymd", { count: "exact" }).in("place_cd", cd === "ALL" ? Object.keys(PLACE) : [cd])
     .or(SIDO_CD[sido].map((c) => `rgn_cd.like.${c}%`).join(","));
   if (gu) q = q.or(`rgn_nm.ilike.%${gu}%,addr.ilike.%${gu}%`);
   if (kw) q = q.or(`nm.ilike.%${kw}%,daddr.ilike.%${kw}%`);
@@ -152,7 +155,75 @@ async function pfc(b: Record<string, any>, uid: string) {
     for (let i = 0; i < rows.length; i += 10) phones.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(shopName(x.nm), x.addr))));
     rows = rows.map((x: any, i: number) => ({ ...x, tel: phones[i] }));
   }
-  return json({ ok: true, mode: "pfc", rows, total: count || 0, page, per: PER, left, tel: !!KAKAO, place: PLACE[cd] });
+  return json({ ok: true, mode: "pfc", rows, total: count || 0, page, per: PER, left, tel: !!KAKAO, place: cd === "ALL" ? "놀이시설" : PLACE[cd] });
+}
+
+// ---------- 승강기 (2026-12-02) ----------
+// 한국승강기안전공단 공공데이터: 건물별승강기운행정보(15151292, ElevatorOperationService/getOperationInfoListV1, 건물주소로 조회)
+//   + 승강기보험가입신고정보(15151200, ElevatorInsuranceService/getElvtrInsurance, 승강기고유번호+보장기준월 YYYYMM)
+// 근거: 승강기 안전관리법 제30조(관리주체 책임보험 가입)
+const ELV = "https://apis.data.go.kr/B553664";
+const xmlItems = (t: string) => [...t.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => Object.fromEntries([...m[1].matchAll(/<(\w+)>([\s\S]*?)<\/\1>/g)].map((x) => [x[1], x[2].replace(/<!\[CDATA\[|\]\]>/g, "").trim()])));
+async function elvGet(path: string, params: Record<string, string>) {
+  const r = await fetch(ELV + path + "?serviceKey=" + encodeURIComponent(KEY) + "&" + new URLSearchParams({ ...params, _type: "json" }));
+  const t = await r.text();
+  let items: any[] = [], total = 0, err = "";
+  try {
+    const j = JSON.parse(t); const b = j?.response?.body || j?.body || {};
+    const it = b?.items?.item ?? b?.items ?? [];
+    items = Array.isArray(it) ? it : it ? [it] : [];
+    total = Number(b?.totalCount) || items.length;
+    const code = j?.response?.header?.resultCode ?? j?.header?.resultCode;
+    if (code && code !== "00" && code !== "0000") err = String(j?.response?.header?.resultMsg || j?.header?.resultMsg || code);
+  } catch (_) {
+    err = (t.match(/<errMsg>(.*?)<\/errMsg>/) || t.match(/<resultMsg>(.*?)<\/resultMsg>/) || [])[1] || "";
+    if (/NORMAL|OK/i.test(err)) err = "";
+    items = xmlItems(t); total = Number((t.match(/<totalCount>(\d+)<\/totalCount>/) || [])[1]) || items.length;
+  }
+  return { status: r.status, items, total, err };
+}
+async function elev(b: Record<string, any>, uid: string) {
+  const addr = clean(b.addr, 40), bld = clean(b.bld, 30);
+  if (addr.length < 2) return json({ error: "need_addr", message: "건물 주소를 넣으세요. 예) 아산시 배방읍" }, 400);
+  const page = Math.min(Math.max(parseInt(b.page) || 1, 1), 500);
+  const PER = PER_OK.includes(Number(b.per)) ? Number(b.per) : 30;
+  const left = await useOne(uid);
+  if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
+  try {
+    const L = await elvGet("/ElevatorOperationService/getOperationInfoListV1", { pageNo: String(page), numOfRows: String(PER), buld_address: addr, elevator_no: "" });
+    if (L.err || L.status >= 400) {
+      const notReg = /NOT_REGISTERED|ACCESS_DENIED|등록되지/.test(L.err) || L.status === 401 || L.status === 403;
+      return json({ error: "upstream", message: notReg ? "승강기 공공데이터 사용 신청이 아직 승인되지 않았습니다. 공공데이터포털에서 '한국승강기안전공단_건물별승강기운행정보'와 '승강기보험가입신고정보'를 활용신청해 주세요." : "승강기 정보를 받지 못했습니다: " + (L.err || L.status), status: L.status });
+    }
+    let rows = L.items.map((x: any) => ({ no: String(x.elevatorNo || ""), bld: String(x.buldNm || "").trim(), addr: String(x.address1 || "").trim(), addr2: String(x.address2 || "").trim(),
+      hogi: String(x.elvtrAsignNo || ""), kind: String(x.elvtrKindNm || x.elvtrDiv || ""), form: String(x.elvtrForm || ""), place: String(x.installationPlace || ""), floors: String(x.shuttleFloorCnt || ""),
+      stts: String(x.elvtrSttsNm || ""), inspEnd: String(x.applcEnDt || "").replace(/\D/g, ""), maint: String(x.companyNm || ""), inst: String(x.installationDe || "").replace(/\D/g, "") }));
+    if (bld) rows = rows.filter((x: any) => x.bld.includes(bld));
+    const ym = ymd(new Date()).slice(0, 6);
+    let insOk: boolean | null = null;
+    for (let i = 0; i < rows.length; i += 10) {
+      await Promise.all(rows.slice(i, i + 10).map(async (x: any) => {
+        if (!x.no) return;
+        try {
+          const I = await elvGet("/ElevatorInsuranceService/getElvtrInsurance", { pageNo: "1", numOfRows: "5", elevator_no: x.no, cont_ymd: ym });
+          if (I.err) { if (insOk === null) insOk = false; return; }
+          insOk = true;
+          const it = I.items.sort((a: any, b: any) => String(b.contEnDe || "").localeCompare(String(a.contEnDe || "")))[0];
+          if (it) { x.insCo = String(it.companyNm || "").trim(); x.insSt = String(it.contStDe || "").replace(/\D/g, ""); x.insEn = String(it.contEnDe || "").replace(/\D/g, ""); }
+        } catch (_) { /* 보험 조회 실패는 빈칸 */ }
+      }));
+    }
+    if (KAKAO) {
+      const keys = [...new Set(rows.map((x: any) => x.bld + "|" + x.addr))] as string[];
+      const tel: Record<string, string> = {};
+      for (let i = 0; i < keys.length; i += 10) await Promise.all(keys.slice(i, i + 10).map(async (k) => { const [n, a] = k.split("|"); tel[k] = await phoneOf(n, a); }));
+      rows = rows.map((x: any) => ({ ...x, tel: tel[x.bld + "|" + x.addr] || "" }));
+    }
+    rows.sort((a: any, b: any) => (a.insEn || "99999999").localeCompare(b.insEn || "99999999") || a.bld.localeCompare(b.bld, "ko") || a.hogi.localeCompare(b.hogi, "ko", { numeric: true }));
+    return json({ ok: true, mode: "elev", rows, total: L.total, page, per: PER, left, tel: !!KAKAO, insOk });
+  } catch (_) {
+    return json({ error: "upstream", message: "승강기 공공데이터에 연결하지 못했습니다. 잠시 후 다시 조회하세요." });
+  }
 }
 
 Deno.serve(async (req) => {
@@ -188,6 +259,7 @@ Deno.serve(async (req) => {
   }
 
   if (b.action === "pfc") return await pfc(b, user.id);
+  if (b.action === "elev") return await elev(b, user.id);
   if (b.action !== "ndms") return json({ error: "bad_action" }, 400);
   const sido = SIDO.includes(b.sido) ? b.sido : "";
   const gu = clean(b.gu, 20), road = clean(b.road, 30);
