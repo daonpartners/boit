@@ -9,7 +9,7 @@ const LS=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, 
 const ICON={claim:'<svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>',
   ds:'<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
   link:'<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18h3M10 8.5l2 2 3-3.5"/></svg>'};
-const CORE=[["claim","보험금 청구","청구서 자동작성 · 최대 6곳 동시 팩스","claim"],["ds","병력고지 체크","진료기록을 청약서 질문별로 · 간편 유형 판정","disclose"],["link","고객 청구 링크","고객이 직접 작성 → 내 보잇에 자동 접수 → 팩스 딸깍","claim"]];
+const CORE=[["claim","보험금 청구","청구서 자동작성 · 최대 6곳 동시 팩스","claim"],["ds","병력고지 체크","진료기록을 청약서 질문별로 · 간편 유형 판정","disclose"],["link","고객 청구 링크","고객이 직접 작성 → 자동 접수 → 발송 버튼 한 번","claim"]];
 
 function core(){ const html=CORE.map(([k,t,s])=>`<button type="button" class="c3" data-core="${k}"><span class="c3i">${ICON[k]}</span><span class="c3t"><b>${t}</b><small>${s}</small></span><span class="c3a">›</span></button>`).join("");
   const at=document.querySelector('[data-view="home"] .hsearch'); if(at&&!$("#core3")){ const d=document.createElement("div"); d.id="core3"; d.className="core3"; d.innerHTML=html; at.insertAdjacentElement("afterend",d); }
