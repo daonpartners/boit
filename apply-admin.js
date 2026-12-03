@@ -73,14 +73,14 @@
         ${lp?"":nameOrg}
         ${INS.map(([k,n,ph])=>`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span style="min-width:110px;font-weight:600">${n}</span>
           <input class="apl-link" data-k="${k}" style="flex:1;min-width:220px;height:42px;border:1px solid #D9DEE3;border-radius:10px;padding:0 12px;font-size:14px;background:#fff" placeholder="${esc(ph)}" value="${esc(L[k]||"")}"></div>`).join("")}
-        <p class="note" style="margin:0">메리츠: 조직코드 · KB손해보험: 설계사(LC) 코드</p>
+        <div style="background:#FFF8E6;border:1px solid #F3DFA8;border-radius:10px;padding:8px 12px;font-size:12.5px;line-height:1.6;color:#5A4A1A"><b>왜 넣나요?</b> 고객 동의는 보잇이 아니라 <b>보험사 공식 화면</b>에서 이뤄지고, 보험사는 이 코드로 <b>어느 설계사의 고객인지</b> 구분합니다. 코드가 없으면 고객이 동의해도 내 담당으로 연결되지 않을 수 있습니다.<br>· <b>메리츠</b> 조직코드 → 링크에 미리 들어가 고객은 입력할 필요 없음<br>· <b>KB</b> 설계사(LC) 코드 → 보험사가 미리 채우기를 막아, 고객 화면에 코드와 [복사] 버튼을 보여 줌</div>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="apl-on" ${r.active?"checked":""}>신청 받기 (끄면 내 링크가 모두 잠시 멈춥니다)</label>
-        <div class="row"><button class="btn primary" type="button" ${lp?'data-aplsave="1"':'id="apl-save"'}>설정 저장</button></div></div></details>`:`<details class="apl-setsm" ${ok?"":"open"} style="margin-top:8px;font-size:13px"><summary style="cursor:pointer;color:var(--muted,#6B7672);font-size:12.5px;font-weight:600">${lp?"내 보험사 코드 설정":"⚙ 내 보험사 코드·이름 설정"}</summary>
+        <div class="row"><button class="btn primary" type="button" ${lp?'data-aplsave="1"':'id="apl-save"'}>설정 저장</button></div></div></details>`:`<details class="apl-setsm" ${ok?"":"open"} style="margin-top:8px;font-size:13px"><summary style="cursor:pointer;color:var(--muted,#6B7672);font-size:12.5px;font-weight:600">${lp?"내 보험사 코드 설정":"⚙ 내 보험사 코드 설정 (고객 동의가 내 담당으로 연결되게)"}</summary>
         <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
         ${lp?"":nameOrg}
         ${INS.map(([k,n,ph])=>`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span style="min-width:110px;font-weight:600">${n}</span>
           <input class="apl-link" data-k="${k}" style="flex:1;min-width:220px;height:42px;border:1px solid #D9DEE3;border-radius:10px;padding:0 12px;font-size:14px;background:#fff" placeholder="${esc(ph)}" value="${esc(L[k]||"")}"></div>`).join("")}
-        <p class="note" style="margin:0">메리츠: 조직코드 · KB손해보험: 설계사(LC) 코드</p>
+        <div style="background:#FFF8E6;border:1px solid #F3DFA8;border-radius:10px;padding:8px 12px;font-size:12.5px;line-height:1.6;color:#5A4A1A"><b>왜 넣나요?</b> 고객 동의는 보잇이 아니라 <b>보험사 공식 화면</b>에서 이뤄지고, 보험사는 이 코드로 <b>어느 설계사의 고객인지</b> 구분합니다. 코드가 없으면 고객이 동의해도 내 담당으로 연결되지 않을 수 있습니다.<br>· <b>메리츠</b> 조직코드 → 링크에 미리 들어가 고객은 입력할 필요 없음<br>· <b>KB</b> 설계사(LC) 코드 → 보험사가 미리 채우기를 막아, 고객 화면에 코드와 [복사] 버튼을 보여 줌</div>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="apl-on" ${r.active?"checked":""}>신청 받기 (끄면 내 링크가 모두 잠시 멈춥니다)</label>
         <div class="row"><button class="btn primary" type="button" ${lp?'data-aplsave="1"':'id="apl-save"'}>설정 저장</button></div></div></details>`;
     const tplBox=`<div class="field" style="margin-top:8px"><label for="apl-tpl">${lp?"홍보 문구 (블로그·인스타·문자 서명에 붙여넣기)":"고객에게 갈 문자 내용"} — 고칠 수 있음</label><textarea id="apl-tpl" rows="6" style="font-size:13.5px;line-height:1.55">${esc(tplGet())}</textarea>
@@ -103,7 +103,7 @@
         ${tplBox}
         <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn primary" type="button" id="apl-send">문자 보내기</button><button class="btn" type="button" id="apl-copy">문구 복사 (카톡)</button><button class="btn" type="button" id="apl-lcopy">링크만 복사</button><button class="btn" type="button" id="apl-qr">QR 보기</button><a class="btn" href="${esc(urlOf(PICK))}" target="_blank" rel="noopener">새 창으로 열기</a></div>
         <div id="apl-gate" class="note" style="margin:6px 0 0"></div></div>`
-      :`<p class="note err" style="margin:0">위 [⚙ 내 보험사 코드·이름 설정]에 코드를 입력하면 보낼 수 있습니다.</p>`}`}
+      :`<p class="note err" style="margin:0">위 [⚙ 내 보험사 코드 설정]에 코드를 입력하면 보낼 수 있습니다.</p>`}`}
         <div id="apl-qrbox" hidden style="text-align:center"><div id="apl-qrc" style="display:inline-block;padding:10px;background:#fff"></div><div><button class="btn" type="button" id="apl-qrsave">QR 이미지 저장</button></div></div>
       </div>
       <div class="apl-pvw"><b style="font-size:13px">미리보기 — 고객이 보는 화면</b>${ok?`<div class="apl-phone"><div class="apl-bub" id="apl-pv">${esc(msgText())}</div><p class="note" style="margin:8px 0 4px;text-align:center">링크를 누르면 ↓</p><iframe id="apl-ifr" src="${esc(curUrl())}" title="고객 신청 화면 미리보기"></iframe></div>`:`<p class="note">보험사 코드를 등록하면 여기에 보입니다.</p>`}</div></div>
