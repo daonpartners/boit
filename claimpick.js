@@ -96,18 +96,43 @@ function accHTML(){ const types=(typeof ACC_TYPES!=="undefined"&&ACC_TYPES[S.cat
   return `<div class="cpk-step"><b class="cpk-n">②</b><div class="cpk-c"><b>사고 유형</b>${sug}<div class="cpk-seg">${types.map(t=>`<button class="btn sm" type="button" data-acct="${t}" aria-pressed="${S.acc.type===t}">${t}</button>`).join("")}</div>
     ${S.acc.type?`<b style="display:block;margin-top:8px">청구 항목</b><div class="itemgrid">${itemsFor().map(([k,v])=>`<label class="itemc"><input type="checkbox" data-item="${k}" ${S.acc.items[k]?"checked":""}> ${v.replace(/\s*\(.*\)$/,"")}</label>`).join("")}</div>`:""}</div></div>`; }
 /* 2026-11-23 대표 지시: 보험사 칸은 한 번만 — 자동으로 넣은 보험사와 이유만 한 목록으로. 사고 유형·청구 항목은 4번 사고 상세에서 */
+/* 2026-12-03 대표 지시: 홍보영상처럼 — 고객이 가입한 보험사를 손보·생보 칸으로 한눈에, 눌러서 바로 체크 · 손보 n + 생보 n = n / 6곳 */
 function html(){ const A=analyze(); if(A.state==="skip") return "";
-  const I=window.CE&&CE.ins?CE.ins():null, E=estBy(), MXN=MX();
-  const pdf=`<label class="lnk cpk-pdf">${I?"보장분석 PDF 바꾸기":"보장분석 PDF 올리기"}<input type="file" id="cp-pdf" accept=".pdf" hidden></label>`;
-  if(!I) return `<div class="cpk-box" id="cpk-box"><p class="cpk-s err" style="margin:0">가입 담보 정보가 없어 자동으로 고를 수 없습니다</p><div class="cpk-r" style="margin-top:8px"><button type="button" class="btn sm" data-insmode="manual">+ 보험사 추가</button>${pdf}</div></div>`;
-  const why=id=>{ const h=(A.rows.find(r=>r.id===id)||{}).hits||[], g=E&&E.get(id), L=[];
-    if(g) g.L.forEach(x=>L.push(`${x.cov}${x.v>0?" "+won(x.v):""}`)); h.forEach(t=>{ if(!L.some(x=>x.startsWith(t.split(" ")[0]))) L.push(t); });
-    return L.slice(0,3).join(" · ")+(L.length>3?` 외 ${L.length-3}`:""); };
-  const rows=S.ins.map(id=>`<div class="cpk-row"><div class="cpk-co"><b>${esc(insBy(id).name)}</b><div class="cpk-s">${esc(why(id)||"직접 넣음")}</div></div><button class="btn sm" type="button" data-ins="${id}" aria-label="${esc(insBy(id).name)} 빼기">✕ 빼기</button></div>`).join("");
+  const I=window.CE&&CE.ins?CE.ins():null, E=estBy(), MXN=MX(), c=cust();
+  const pdf=`<label class="lnk cpk-pdf">${I?"보장분석 PDF 바꾸기":"보장분석 PDF 올리면 담보까지 자동 체크"}<input type="file" id="cp-pdf" accept=".pdf" hidden></label>`;
+  /* 후보: 담보 분석 결과 + 고객관리 계약의 보험사 + 이미 고른 곳 */
+  const C=new Map(); const put=(id,o)=>{ if(!id||typeof insBy!=="function"||!insBy(id)) return; const x=C.get(id)||{id,hits:[],prods:[],none:false}; Object.assign(x,o||{}); C.set(id,x); return x; };
+  A.rows.forEach(r=>{ if(r.id) put(r.id,{hits:r.hits||[],none:!!r.none&&!r.nocov,why:r.why||""}); });
+  if(c) CONTRACTS.filter(k=>k.cust===c.id).forEach(k=>{ const x=put(idOf(k.insurer)); if(x){ const t=[k.product,k.kind].filter(Boolean).join(" · "); if(t&&!x.prods.includes(t)) x.prods.push(t); } });
+  S.ins.forEach(id=>put(id));
+  const L=[...C.values()].sort((a,b)=>(insBy(a.id).k===insBy(b.id).k?0:insBy(a.id).k==="son"?-1:1)||(b.hits.length-a.hits.length));
+  const why=x=>{ const g=E&&E.get(x.id), T=[]; if(g) g.L.forEach(v=>T.push(`${v.cov}${v.v>0?" "+won(v.v):""}`)); x.hits.forEach(t=>{ if(!T.some(v=>v.startsWith(t.split(" ")[0]))) T.push(t); });
+    if(T.length) return T.slice(0,2).join(" · ")+(T.length>2?` 외 ${T.length-2}`:""); if(x.none) return x.why||"해당 담보 없음"; if(x.prods.length) return x.prods.slice(0,2).join(", "); return "직접 추가"; };
+  const ns=S.ins.filter(id=>insBy(id).k==="son").length, nl=S.ins.length-ns, full=S.ins.length>=MXN;
+  const tile=x=>{ const i=insBy(x.id), on=S.ins.includes(x.id), son=i.k==="son", auto=(S.cpAuto||[]).includes(x.id);
+    return `<button type="button" class="cpk-t${on?" on":""}${x.none&&!on?" dim":""}${son?" son":" life"}" data-ins="${x.id}" aria-pressed="${on}" ${!on&&full?'aria-disabled="true"':""}><span class="cpk-ck">${on?"✓":""}</span><span class="cpk-tn"><b>${esc(i.name)}</b><small>${esc(why(x))}</small></span><span class="cpk-k">${son?"손보":"생보"}</span>${auto&&on?'<span class="cpk-a">자동</span>':""}</button>`; };
+  const head=`<div class="cpk-h"><b>청구할 보험사</b><span class="cpk-cnt"><em class="s">손보 ${ns}</em> + <em class="l">생보 ${nl}</em> = <b>${S.ins.length}곳</b> / 최대 ${MXN}곳</span></div>`;
   const over=(S.cpMsg||"").includes("초과")?`<p class="cpk-s err" style="margin:6px 0 0">${esc(S.cpMsg.split(" · ").filter(x=>/초과/.test(x)).join(""))}</p>`:"";
-  return `<div class="cpk-box" id="cpk-box"><div class="cpk-r"><b>청구할 보험사 <span class="cpk-n">${S.ins.length}</span> / ${MXN}곳</b>${pdf}</div>
-    ${rows?`<div class="cpk-list">${rows}</div>`:`<p class="cpk-s" style="margin:8px 0 0">${Object.keys(S.docs||{}).length?"올린 서류에 맞는 담보가 있는 보험사가 없습니다":"2번에 서류를 올리면 자동으로 들어갑니다"}</p>`}${over}
-    <div class="cpk-r" style="margin-top:8px"><button type="button" class="btn sm" data-insmode="manual">+ 보험사 추가</button><span class="cpk-s">담보 이름 기준 자동 선택 · 지급은 약관·심사 기준</span></div></div>`; }
+  const off=L.filter(x=>!S.ins.includes(x.id)&&!x.none).length;
+  const body=L.length?`<div class="cpk-g">${L.map(tile).join("")}</div>`:`<p class="cpk-s" style="margin:8px 0 0">${c?"고객관리에 이 고객의 보험계약이 없습니다. 아래에서 보험사를 추가하세요.":"1번에서 고객을 고르면 가입한 보험사가 여기에 나옵니다."}</p>`;
+  const note=I?"담보 이름 기준 자동 체크 · 지급은 약관·심사 기준":(L.length?"담보 정보가 없어 자동 체크는 하지 않았습니다 · 눌러서 고르세요":"");
+  return `<div class="cpk-box" id="cpk-box">${head}${body}${over}
+    <div class="cpk-r" style="margin-top:10px"><button type="button" class="btn sm" data-insmode="manual">+ 다른 보험사 추가</button>${off&&!full?`<button type="button" class="btn sm" data-cpall="1">보이는 보험사 모두 체크</button>`:""}${pdf}</div>${note?`<div class="cpk-s" style="margin-top:4px">${note}</div>`:""}</div>`; }
+document.addEventListener("click",e=>{ if(!e.target.closest("[data-cpall]")) return; const box=document.getElementById("cpk-box"); if(!box) return;
+  [...box.querySelectorAll(".cpk-t:not(.on):not(.dim)")].forEach(b=>{ const id=b.dataset.ins; if(S.ins.length<MX()&&!S.ins.includes(id)) S.ins.push(id); }); if(typeof renderStep==="function") renderStep(); });
+(function(){ const st=document.createElement("style"); st.textContent=`
+.cpk-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.cpk-h>b{font-size:15px}
+.cpk-cnt{font-size:13px;font-weight:700;background:#FFF3BF;color:#5C4400;border-radius:99px;padding:4px 12px}.cpk-cnt em{font-style:normal}.cpk-cnt em.s{color:#0B7A57}.cpk-cnt em.l{color:#1C6FC4}
+.cpk-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:10px}
+.cpk-t{position:relative;display:flex;align-items:center;gap:10px;min-height:58px;padding:8px 12px;border:2px solid #DCE5E1;border-radius:14px;background:#fff;font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.cpk-t:hover{border-color:#9FB8AF}.cpk-t.son.on{border-color:#12B886;background:#F0FBF6}.cpk-t.life.on{border-color:#4DABF7;background:#EFF7FF}
+.cpk-t.dim{opacity:.55}.cpk-t[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+.cpk-ck{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #B7C6C0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:#fff}
+.cpk-t.son.on .cpk-ck{background:#12B886;border-color:#12B886}.cpk-t.life.on .cpk-ck{background:#4DABF7;border-color:#4DABF7}
+.cpk-tn{flex:1;min-width:0;display:flex;flex-direction:column}.cpk-tn b{font-size:14.5px}.cpk-tn small{font-size:12px;color:#5A6B66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpk-k{flex:none;font-size:11.5px;font-weight:800;color:#fff;border-radius:99px;padding:2px 9px}.cpk-t.son .cpk-k{background:#12B886}.cpk-t.life .cpk-k{background:#4DABF7}
+#cpk-box>.cpk-r{justify-content:flex-start;gap:8px;flex-wrap:wrap}#cpk-box .cpk-pdf{margin-left:auto}
+.cpk-a{position:absolute;top:-8px;right:10px;font-size:10.5px;font-weight:800;background:#FFD43B;color:#3A2E00;border-radius:99px;padding:1px 7px}`; document.head.appendChild(st); })();
 /* 발송 화면·확인 창에서 보험사별 해당 담보 */
 function hitsOf(id){ const A=analyze(); const r=A.rows.find(x=>x.id===id); return r?r.hits:[]; }
 
