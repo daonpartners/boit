@@ -3608,7 +3608,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-demo]"); i
 /* 요금 · 결제 */
 function renderPricing(){
   const op=isOpen(), [oy,om,od]=OPEN_END.split("-").map(Number);
-  $("#plans").innerHTML=(op?`<div class="open-sale"><b>🎉 오픈 특가</b> ${om}월 ${od}일까지 결제하면 아래 특가 · 3월 1일 결제분부터 정가</div>`:"")+PLANS.map(p=>`<button class="plan" data-plan="${p.id}" aria-pressed="${PAY.plan===p.id}"><b>${p.name}${op?' <em class="os-tag">오픈 특가</em>':""}</b><span class="price">${p.price().toLocaleString()}<small>원 / 월</small></span>${op?`<span class="os-next">3/1부터 월 ${p.reg.toLocaleString()}원 (12개월 ${p.regY.toLocaleString()}원)</span>`:""}<ul>${p.items.map(i=>`<li>${i}</li>`).join("")}</ul></button>`).join("");
+  $("#plans").innerHTML=(op?`<div class="open-sale"><b>🎉 오픈 특가</b> ${om}월 ${od}일까지 <b>계좌입금</b>으로 결제하면 아래 특가 · 3월 1일 결제분부터 정가<br><small>입금 계좌·입금자명은 아래 결제 칸에 있습니다. 입금을 확인하면 이용권을 열어 드립니다 (특가는 입금일 기준).</small></div>`:"")+PLANS.map(p=>`<button class="plan" data-plan="${p.id}" aria-pressed="${PAY.plan===p.id}"><b>${p.name}${op?' <em class="os-tag">오픈 특가</em>':""}</b><span class="price">${p.price().toLocaleString()}<small>원 / 월</small></span>${op?`<span class="os-next">3/1부터 월 ${p.reg.toLocaleString()}원 (12개월 ${p.regY.toLocaleString()}원)</span>`:""}<ul>${p.items.map(i=>`<li>${i}</li>`).join("")}</ul></button>`).join("");
   const pl=planOf(PAY.plan); if(!PERIODS.some(p=>p.m===PAY.m)) PAY.m=1;
   $("#periods").innerHTML=PERIODS.map(p=>`<button class="btn" type="button" data-per="${p.m}" aria-pressed="${PAY.m===p.m}">${p.label} ${payAmount(p.m).toLocaleString()}원</button>`).join(""); $("#periods").hidden=false;
   { const pn=$("#pay-name"); if(pn&&!pn.value&&ME.name) pn.value=ME.name; }
