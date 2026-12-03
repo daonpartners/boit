@@ -35,7 +35,7 @@ async function ask(q0){ if(busy) return; const q=mask(q0).trim().slice(0,500); i
   if(typeof ME!=="undefined"&&ME.demo){ add("b","둘러보기에서는 질문할 수 없습니다. 회원가입하면 7일 동안 무료로 쓸 수 있습니다."); return; }
   const hi=$("#bt-body .bt-hi"); if(hi) hi.remove();
   add("u",esc(q)); busy=true; $("#bt-in").disabled=true; $("#bt-send").disabled=true;
-  const L=add("b wait","보잇이 약관·자료를 찾는 중… 0초"), t0=Date.now(), tk=setInterval(()=>{ L.textContent="보잇이 약관·자료를 찾는 중… "+Math.round((Date.now()-t0)/1000)+"초"; },1000);
+  const L=add("b wait","보잇이 답을 만드는 중… 0초"), t0=Date.now(), tk=setInterval(()=>{ L.textContent="보잇이 답을 만드는 중… "+Math.round((Date.now()-t0)/1000)+"초"; },1000);
   try{ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,history:H.slice(-2),app:"boit"})}); const d=await r.json().catch(()=>({}));
     L.remove(); if(d.success&&d.answer){ if(!isAdm()) useOne(); left(); H.push({q,a:String(d.answer).slice(0,1500)}); if(H.length>4) H.shift(); add("b",fmt(d.answer)+'<div class="bt-ai">AI가 만든 답변입니다 · 약관 원문으로 확인하세요</div>'+(TTS?`<div class="bt-say"><button type="button" class="bt-tts" data-bttts>🔊 읽어주기</button></div>`:"")); }
     else add("b",esc(d.answer||d.error||"답을 가져오지 못했습니다. 잠시 후 다시 물어봐 주세요.")); }
@@ -66,7 +66,7 @@ function mount(){ if($("#bt-fab")) return;
   <div id="bt-body"></div><form id="bt-f">${SR?`<button type="button" id="bt-mic" title="말로 묻기" aria-label="말로 묻기">🎤</button>`:""}<textarea id="bt-in" rows="2" placeholder="${SR?"🎤를 누르고 말하거나 적어 주세요":"예: KB 운전자보험 변호사선임비용 경찰조사 단계도 되나요?"}"></textarea><button type="submit" id="bt-send" class="btn primary">보내기</button></form></section>`;
   document.body.append(...w.children);
   /* 2026-12-03 대표 지시: 왼쪽 메뉴바에 'AI 보잇비서'(로봇) — PC는 메뉴바 버튼, 모바일(860px 이하)은 오른쪽 아래 둥근 버튼 */
-  const nav=document.querySelector(".rail #nav"); if(nav&&!$("#bt-rail")){ const b=document.createElement("button"); b.type="button"; b.id="bt-rail"; b.innerHTML=`<span class="bt-ic">${ROBOT}</span><span><b>AI 보잇비서</b><small>약관·보상 무엇이든</small></span>`; nav.parentNode.insertBefore(b,nav); } }
+  const nav=document.querySelector(".rail #nav"); if(nav&&!$("#bt-rail")){ const b=document.createElement("button"); b.type="button"; b.id="bt-rail"; b.innerHTML=`<span class="bt-ic">${ROBOT}</span><span><b>AI 보잇비서</b><small>약관·보상·영업 질문</small></span>`; nav.parentNode.insertBefore(b,nav); } }
 document.addEventListener("click",e=>{ const t=e.target;
   if(t.closest("#bt-fab")||t.closest("#bt-rail")){ $("#bt-box").hidden?open():close(); return; }
   if(t.closest("#bt-x")){ micStop(); if(TTS) speechSynthesis.cancel(); close(); return; }
