@@ -22,3 +22,7 @@ alter table public.boit_fax enable row level security;
 -- 2026-11-22: 초과 차감을 '1건 550원' → '넘는 장수 × 70원'으로 변경 (Supabase에 적용 완료)
 -- create or replace function public.boit_fax_charge() ... over_pages := case when over_new >= me_units then pg else greatest(0, pg - (me_units - over_new) * 10) end;
 --   insert into boit_cash(..., amount = -70 * over_pages, kind = 'over', memo = '<보험사> 팩스 초과 N장', units = over_new)
+
+-- 2026-12-03 대표 결정: 초과 차감을 '넘는 장수 × 70원' → '넘는 건수 × 440원'(1건=10장까지)으로 변경 (Supabase에 적용 완료)
+--   insert into boit_cash(..., amount = -440 * over_new, kind = 'over', memo = '<보험사> 팩스 초과 N건 (M장)', units = over_new)
+-- boit_plan_inc: lite 3 · pro 20 · grow 30 · premium 100

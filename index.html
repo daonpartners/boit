@@ -1511,7 +1511,7 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
       </form>
       <div data-mpv="bill" hidden style="margin-top:14px;display:flex;flex-direction:column;gap:14px">
         <div class="kpis"><div class="kpi"><span>이용권</span><b id="bl-plan" style="font-size:18px"></b></div><div class="kpi"><span>잔여일</span><b id="bl-days"></b></div><div class="kpi"><span>만료일</span><b id="bl-exp" style="font-size:18px"></b></div><div class="kpi"><span>이번 달 청구</span><b id="bl-fax"></b></div><div class="kpi"><span>충전금</span><b id="bl-cash"></b></div></div>
-        <div class="panel" style="display:flex;flex-direction:column;gap:10px"><div class="row between"><h2>충전금 충전</h2><span class="note">포함량을 넘는 팩스 장당 70원 · 고객 자료 불러오기(진료내역·의료비·보험가입내역) 건당 550원 (VAT 포함) · 문자에는 쓰지 않습니다</span></div>
+        <div class="panel" style="display:flex;flex-direction:column;gap:10px"><div class="row between"><h2>충전금 충전</h2><span class="note">포함량을 넘는 팩스 1건 440원(10장까지) · 고객 자료 불러오기(진료내역·의료비·보험가입내역) 건당 550원 (VAT 포함) · 문자에는 쓰지 않습니다</span></div>
           <div class="seg" id="cash-amts" title="정식 출시 후 결제 가능"><button class="btn" type="button" data-cash="10000">1만원 (팩스 142장)</button><button class="btn" type="button" data-cash="30000">3만원 (팩스 428장)</button><button class="btn" type="button" data-cash="50000">5만원 (팩스 714장)</button></div>
           <p class="note" id="cash-msg" style="margin:0">다온파트너스 계좌 입금 (카카오뱅크 3333-37-7900025 김화진(다온파트너스)) → 관리자 지급 · 정식 출시 후 결제창 충전 · 미사용분 환불규정에 따라 환불</p>
           <div class="tbl-wrap"><table><thead><tr><th>일시</th><th>내용</th><th>금액</th><th>잔액</th></tr></thead><tbody id="cash-body"></tbody></table></div></div>
@@ -2420,7 +2420,7 @@ function renderHome(){
   $("#k-total").innerHTML=claims+"<small>건</small>";
   $("#k-pages").innerHTML=base.reduce((a,h)=>a+h.pages,0)+"<small>장</small>";
   $("#k-ok").innerHTML=base.filter(h=>h.res==="ok").length+"<small>건</small>";
-  { const q=$("#h-quota"); if(q){ const u=monthUnits(), Q=quota(); q.textContent=ME.demo?"체험 중 · 베이직은 팩스 월 20건 포함, 넘으면 장당 70원":`이번 달 남은 팩스 ${Math.max(0,Q-u)}건 (${u}/${Q}건 사용) · 충전금 ${(ME.cash||0).toLocaleString()}원 (팩스 약 ${Math.floor((ME.cash||0)/CLAIM.page)}장분)`; } }
+  { const q=$("#h-quota"); if(q){ const u=monthUnits(), Q=quota(); q.textContent=ME.demo?"체험 중 · 베이직은 팩스 월 20건 포함, 넘으면 1건 440원":`이번 달 남은 팩스 ${Math.max(0,Q-u)}건 (${u}/${Q}건 사용) · 충전금 ${(ME.cash||0).toLocaleString()}원 (넘는 팩스 약 ${Math.floor((ME.cash||0)/CLAIM.over)}건분)`; } }
   $("#recent").innerHTML=base.slice(0,5).map(h=>`<div class="it"><span>${esc(h.cust)} · ${esc(h.ins)} ${h.ex?'<span class="pill ex">예시</span>':''}</span>${pill(h.res)}</div>`).join("")||'<div class="empty">청구 내역이 없습니다.</div>';
   $("#faxlist").innerHTML=INSURERS.map(i=>`<div class="it"><span class="insname">${insName(i)}</span><span class="fax">${i.virtual?'<span class="pill warn">가상번호</span>':i.manual?'<span class="pill ex">확인 중</span>':i.fax}</span></div>`).join("");
   const pros=CUSTOMERS.filter(c=>c.type==="가망").length;
@@ -3287,7 +3287,7 @@ async function sendReal(used){
   }));
   sendDone(R);
   { const add=S.ins.reduce((a,id)=>a+(R[id]&&R[id].res!=="bad"?unitsOf(R[id].pages):0),0), q=quota(), u=+used||0, over=Math.max(0,u+add-q)-Math.max(0,u-q);
-    /* 초과 차감은 서버가 함 (팩스 성공 시 boit_cash에 넘는 장수 × 70원 기록) */ void over; } setTimeout(()=>{ try{ loadSrvCash(); }catch(e){} },1500);
+    /* 초과 차감은 서버가 함 (팩스 성공 시 boit_cash에 넘는 건수 × 440원 기록, 2026-12-03) */ void over; } setTimeout(()=>{ try{ loadSrvCash(); }catch(e){} },1500);
   S.history.forEach(h=>{ const x=S.ins.find(id=>insBy(id).name===h.ins); if(h.gid===S.lastGid&&x&&R[x]&&R[x].err) h.err=R[x].err; });
   renderStep(); faxPoll();
 }
@@ -3306,9 +3306,9 @@ async function send(){
   if(faxLive()){
     { const p=window.SRV_PLAN, td=today(); if(!p||(p.expires&&p.expires<td)){ window.alert(p?`이용권이 ${p.expires}에 끝났습니다. 다온파트너스(관리자)에 연장을 요청하세요.`:"이용권이 지정된 회원만 실제 팩스를 보낼 수 있습니다.\n다온파트너스(관리자)에 이용권 등록을 요청하세요.\n(청구서 미리보기는 지금도 쓸 수 있습니다)"); return; } }
     const list=S.ins.map(id=>`· ${insBy(id).name}  ${faxOf(id)}`).join("\n");
-    const used=monthUnits(), pg1=allFiles().length+2, est=S.ins.length*unitsOf(pg1), over=Math.max(0,used+est-quota())-Math.max(0,used-quota()), overPg=over?Math.min(S.ins.length*pg1,over*Math.min(pg1,CLAIM.maxPages)):0, overWon=overPg*CLAIM.page;
-    if(overWon&&(ME.cash||0)<overWon){ window.alert(`이번 달 포함 ${quota()}건을 넘어 약 ${overPg}장(${overWon.toLocaleString()}원, 장당 ${CLAIM.page}원)이 충전금에서 차감됩니다.\n충전금이 부족합니다 (잔액 ${(ME.cash||0).toLocaleString()}원). 시범 운영 중에는 다온파트너스에 충전을 요청하세요.`); return; }
-    const use=`이번 달 청구 ${used}/${quota()}건 (남은 ${Math.max(0,quota()-used)}건) · 이번 발송 약 ${est}건${overWon?` (넘는 약 ${overPg}장 × ${CLAIM.page}원 = ${overWon.toLocaleString()}원 충전금 차감)`:""}`;
+    const used=monthUnits(), pg1=allFiles().length+2, est=S.ins.length*unitsOf(pg1), over=Math.max(0,used+est-quota())-Math.max(0,used-quota()), overWon=over*CLAIM.over;
+    if(overWon&&(ME.cash||0)<overWon){ window.alert(`이번 달 포함 ${quota()}건을 넘어 ${over}건(${overWon.toLocaleString()}원, 1건 ${CLAIM.over}원)이 충전금에서 차감됩니다.\n충전금이 부족합니다 (잔액 ${(ME.cash||0).toLocaleString()}원). 시범 운영 중에는 다온파트너스에 충전을 요청하세요.`); return; }
+    const use=`이번 달 청구 ${used}/${quota()}건 (남은 ${Math.max(0,quota()-used)}건) · 이번 발송 ${est}건 (보험사 ${S.ins.length}곳 × 약 ${pg1}장${pg1>CLAIM.maxPages?` = 1곳당 ${unitsOf(pg1)}건, 10장 넘음`:""})${overWon?` · 넘는 ${over}건 × ${CLAIM.over}원 = ${overWon.toLocaleString()}원 충전금 차감`:""}`;
     void list; /* 2026-11-23: window.confirm 대신 확인 창(체크 후 확인·발송) */
     if(!(await sendCheck({live:true,use}))) return;
     return sendReal(used); }
@@ -3559,20 +3559,20 @@ $("#imp-go").onclick=async()=>{
    · 넘는 사용은 충전금: 팩스 장당 70원, 조회 건당 550원 (심평원·홈택스·내보험다보여 같음, 2026-11-25 대표 결정 · 원가 건당 330원 VAT 포함). 충전 1만·3만·5만원
    · 그로우사업부(grow): 관리자가 지정, 소속 인원만 계좌입금 — 요금은 화면에 표기하지 않음
    (이전: 2026-10-29 기본 19,900·프리미엄 49,900·그로우 9,900, 초과 1건 550원) */
-const CLAIM={maxPages:10,page:70,look:550};
+const CLAIM={maxPages:10,over:440,look:550}; /* 2026-12-03 대표 결정: 넘는 팩스 1건 440원 (1건 = 보험사 1곳 · 10장까지, 넘으면 1건 추가) */
 /* 2026-12-03 대표 결정: 베이직 포함량 팩스 월 20건·조회 월 10건 (이전 40·20) / 오픈 특가 ~2027-02-28(결제일, 한국시간) · 3/1부터 정가. 할인 전 가격을 '종전가격'처럼 줄 긋지 않고 '3/1부터 정가'로만 안내 (표시광고법) */
 const OPEN_END="2027-02-28";
 const isOpen=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10)<=OPEN_END;
 const PRICE={m:19900,y:199000,mR:22900,yR:229000};
 const LITE={m:9900,y:99000,mR:11900,yR:119000};
-const COMMON=["1건 = 보험사 1곳 발송 · 10장까지","넘는 팩스는 장당 70원 (충전금에서 차감)","고객 자료 불러오기 월 10건 포함 · 넘으면 건당 550원 (기능 오픈 후)","└ 1건 = 고객 본인 인증으로 진료내역(심평원)·의료비(홈택스)·보험가입내역(내보험다보여) 중 1가지를 1번 불러오기","└ 고객 목록 검색·열람·등록은 횟수 제한 없이 무료","팩스 전송 결과 알림 포함","고객·상담·활동·만기 관리","보장분석리포트·제안서·관리제안서·제안서 꾸미기","보장분석 PDF로 계약 등록 (여러 고객 한 번에)"];
+const COMMON=["1건 = 보험사 1곳 발송 · 10장까지","넘는 팩스는 1건 440원 (충전금에서 차감)","└ 10장을 넘으면 2건으로 계산 (예: 13장 = 2건)","고객 자료 불러오기 월 10건 포함 · 넘으면 건당 550원 (기능 오픈 후)","└ 1건 = 고객 본인 인증으로 진료내역(심평원)·의료비(홈택스)·보험가입내역(내보험다보여) 중 1가지를 1번 불러오기","└ 고객 목록 검색·열람·등록은 횟수 제한 없이 무료","팩스 전송 결과 알림 포함","고객·상담·활동·만기 관리","보장분석리포트·제안서·관리제안서·제안서 꾸미기","보장분석 PDF로 계약 등록 (여러 고객 한 번에)"];
 const PLANS=[
-  {id:"lite",name:"라이트",inc:3,look:3,price:()=>isOpen()?LITE.m:LITE.mR,year:()=>isOpen()?LITE.y:LITE.yR,reg:LITE.mR,regY:LITE.yR,items:["보험금 청구 팩스 월 3건 (최대 30장)","고객 자료 불러오기 월 3건 포함 (기능 오픈 후)","고객관리·문자·제안서·AI 보잇비서는 베이직과 같음","넘는 사용은 충전금에서 차감"]},
+  {id:"lite",name:"라이트",inc:3,look:3,price:()=>isOpen()?LITE.m:LITE.mR,year:()=>isOpen()?LITE.y:LITE.yR,reg:LITE.mR,regY:LITE.yR,items:["보험금 청구 팩스 월 3건 (최대 30장)","고객 자료 불러오기 월 3건 포함 (기능 오픈 후)","고객관리·문자·제안서·AI 보잇비서는 베이직과 같음","넘는 팩스 1건 440원 · 조회 1건 550원 (충전금에서 차감)"]},
   {id:"pro",name:"베이직",inc:20,look:10,price:()=>isOpen()?PRICE.m:PRICE.mR,year:()=>isOpen()?PRICE.y:PRICE.yR,reg:PRICE.mR,regY:PRICE.yR,items:["보험금 청구 팩스 월 20건 (최대 200장)",...COMMON,"가입하면 7일 무료 체험 (팩스·자동조회 제외)"]},
 ];
 const GROW_PLAN={id:"grow",name:"그로우사업부",inc:30,look:20,price:()=>0};
 const planOf=id=>PLANS.find(p=>p.id===id)||(id==="grow"?GROW_PLAN:PLANS.find(p=>p.id==="pro"));
-const OVER="문자는 요금제에 포함되지 않습니다. 설계사 본인이 솔라피(개인도 가입 가능)에 충전해 내 번호로 보내며, 단가는 솔라피 요금을 따릅니다. 연결하지 않아도 문자 문구 복사·문자용 이미지 다운로드는 쓸 수 있습니다. 포함량(라이트 월 3건 · 베이직 월 20건)을 넘어도 계속 보낼 수 있고, 넘는 팩스는 장당 70원이 충전금에서 차감됩니다. 남은 포함량은 다음 달로 넘어가지 않고, 충전금은 계속 남습니다.";
+const OVER="문자는 요금제에 포함되지 않습니다. 설계사 본인이 솔라피(개인도 가입 가능)에 충전해 내 번호로 보내며, 단가는 솔라피 요금을 따릅니다. 연결하지 않아도 문자 문구 복사·문자용 이미지 다운로드는 쓸 수 있습니다. 포함량(라이트 월 3건 · 베이직 월 20건)을 넘어도 계속 보낼 수 있고, 넘는 팩스는 1건 440원(10장까지, 넘으면 1건 추가)이 충전금에서 차감됩니다. 남은 포함량은 다음 달로 넘어가지 않고, 충전금은 계속 남습니다.";
 const PERIODS=[{m:1,label:"1개월"},{m:12,label:"12개월"}]; /* 2026-11-25: 6개월권 삭제, 12개월권 추가 */
 const unitsOf=pg=>Math.max(1,Math.ceil((+pg||0)/CLAIM.maxPages));
 const quota=()=>planOf(ME.plan).inc;
