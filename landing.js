@@ -33,9 +33,9 @@ function render(){ const b=host(); if(!b) return; if(!$("#lp-css")){ const s=doc
   const e=CUR, C=LP.CATS[e.cat];
   b.innerHTML=`<div class="lpb-top"><button type="button" class="btn sm" data-lpback>← 목록</button><b style="flex:1">${esc(e.title||C.title)}</b><button type="button" class="btn" data-lpsave>저장</button><button type="button" class="btn primary" data-lppub>${e.on?"수정 내용 공개":"저장하고 공개"}</button></div>
   <div class="lpb-ed"><div class="lpb-l">
-   <div class="panel"><h3><i>1</i>카테고리</h3><div class="lpb-cats">${Object.entries(LP.CATS).map(([k,c])=>`<button type="button" data-lpcat="${k}" class="${e.cat===k?"on":""}" style="--lpc:${c.c}"><span>${c.ic}</span>${esc(c.n)}</button>`).join("")}</div></div>
-   <div class="panel"><h3><i>2</i>템플릿</h3><div class="lpb-tpls">${Object.entries(LP.TPLS).map(([k,t])=>`<button type="button" data-lptpl="${k}" class="${e.tpl===k?"on":""}"><b>${esc(t[0])}</b><small>${esc(t[1])}</small></button>`).join("")}</div></div>
-   <div class="panel"><h3><i>3</i>대표 이미지</h3><div class="lpb-imgs">${[["icon",`${C.ic} 주제 아이콘`],["photo","🙂 내 프로필 사진"],["plain","글자만"]].map(([k,t])=>`<button type="button" data-lpimg="${k}" class="${e.img===k?"on":""}">${t}</button>`).join("")}<label class="lpb-col">색 <input type="color" data-lpf="color" value="${esc(e.color||C.c)}"></label></div>${e.img==="photo"&&!ME.photo?'<p class="note lpb-warn">프로필 사진이 없습니다. 개인페이지에서 사진을 올리세요.</p>':""}</div>
+   <div class="panel lpb-pick"><div class="lpb-row"><span class="lpb-rl"><i>1</i>카테고리</span><div class="lpb-cats">${Object.entries(LP.CATS).map(([k,c])=>`<button type="button" data-lpcat="${k}" class="${e.cat===k?"on":""}" style="--lpc:${c.c}"><span>${c.ic}</span>${esc(c.n)}</button>`).join("")}</div></div>
+   <div class="lpb-row"><span class="lpb-rl"><i>2</i>템플릿</span><div class="lpb-tpls">${Object.entries(LP.TPLS).map(([k,t])=>`<button type="button" data-lptpl="${k}" class="${e.tpl===k?"on":""}" title="${esc(t[1])}"><b>${esc(t[0])}</b></button>`).join("")}<small class="lpb-tdesc">${esc((LP.TPLS[e.tpl]||[])[1]||"")}</small></div></div>
+   <div class="lpb-row"><span class="lpb-rl"><i>3</i>대표 이미지</span><div class="lpb-imgs">${[["icon",`${C.ic} 주제 아이콘`],["photo","🙂 내 프로필 사진"],["plain","글자만"]].map(([k,t])=>`<button type="button" data-lpimg="${k}" class="${e.img===k?"on":""}">${t}</button>`).join("")}<label class="lpb-col">색 <input type="color" data-lpf="color" value="${esc(e.color||C.c)}"></label></div>${e.img==="photo"&&!ME.photo?'<p class="note lpb-warn">프로필 사진이 없습니다. 개인페이지에서 사진을 올리세요.</p>':""}</div></div>
    <div class="panel"><h3><i>4</i>문구 <small class="note">비워 두면 기본 문구가 들어갑니다</small></h3>
     <div class="field"><label>대표 제목</label><input data-lpf="title" value="${esc(e.title)}" placeholder="${esc(C.title)}"></div>
     <div class="field"><label>대표 설명</label><textarea data-lpf="sub" rows="2" placeholder="${esc(C.sub)}">${esc(e.sub)}</textarea></div>
@@ -44,7 +44,7 @@ function render(){ const b=host(); if(!b) return; if(!$("#lp-css")){ const s=doc
     <div class="field"><label>자주 묻는 질문 <small class="note">${(e.faq||[]).length?"직접 입력":"기본 질문 "+C.faq.length+"개 사용 중"}</small></label>${(e.faq||[]).map((f,i)=>`<div class="lpb-faq"><input data-lpfq="${i}:0" value="${esc(f[0])}" placeholder="질문"><textarea data-lpfq="${i}:1" rows="2" placeholder="답변">${esc(f[1])}</textarea><button type="button" class="lnk" data-lpfqdel="${i}">빼기</button></div>`).join("")}<button type="button" class="btn sm" data-lpfqadd style="margin-top:6px">+ 질문 추가</button></div></div>
    <div class="panel ${needSim(e)&&!ready(e)?"lpb-need":""}"><h3><i>5</i>광고 심의필 ${needSim(e)?'<span class="lpb-req">공개하려면 꼭 필요</span>':'<small class="note">본인 소개는 선택</small>'}</h3>
     <input data-lpf="sim" value="${esc(e.sim)}" placeholder="예: 손해보험협회 심의필 제2026-1234호(2026.12.01~2027.11.30)" style="width:100%;box-sizing:border-box">
-    <p class="note" style="margin:6px 0 0">보험 상품·상담을 알리는 페이지는 광고입니다. 소속 GA·보험회사 또는 협회 심의를 받은 문구와 심의필 번호를 넣으세요. 심의 받은 뒤 문구를 고치면 다시 심의 대상입니다.</p></div>
+    <p class="note" style="margin:6px 0 0">보험 상품·상담을 알리는 페이지는 광고입니다. 소속 GA·보험회사 또는 협회 심의를 받은 문구와 심의필 번호를 넣으세요. 심의필은 심의 받은 날부터 1년 유효하며, 글 흐름을 크게 바꾸면 다시 심의를 받으세요.</p></div>
   </div><div class="lpb-r"><div class="lpb-phone"><div class="lpb-scr" id="lpb-pv"></div></div><p class="note" style="text-align:center;margin:6px 0 0">고객이 보는 화면 · 신청 칸은 미리보기에서 보내지지 않습니다</p></div></div>`;
   pv(); }
 function pv(){ const el=$("#lpb-pv"); if(el&&CUR) el.innerHTML=LP.html(d(),CUR); }
@@ -89,6 +89,13 @@ const CSS=`#lpb{margin-top:12px}.lpb-top{display:flex;gap:10px;align-items:cente
 .lpb-l input,.lpb-l textarea{width:100%;box-sizing:border-box;font:inherit}.lpb-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lpb-faq{display:flex;flex-direction:column;gap:4px;border:1px solid #EEF1EF;border-radius:10px;padding:8px;margin-top:6px}
 .lpb-need{border:2px solid #E8590C!important;background:#FFF6EF!important}.lpb-req{font-size:12px;background:#E8590C;color:#fff;border-radius:6px;padding:2px 8px}.lpb-warn{background:#FFF3BF;border-radius:8px;padding:6px 8px}
 .lpb-r{position:sticky;top:12px}.lpb-phone{border:10px solid #18221F;border-radius:34px;overflow:hidden;background:#fff;box-shadow:0 20px 40px rgba(0,0,0,.15)}.lpb-scr{height:720px;overflow:auto}
+.lpb-l label{display:block;font-weight:800;color:#1F2A27;font-size:13.5px;margin:12px 0 5px}.lpb-l h3+label{margin-top:2px}.lpb-l input,.lpb-l textarea{color:#13231E;font-weight:600}
+.lpb-pick{display:flex;flex-direction:column;gap:10px;padding:12px 14px!important}.lpb-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:start}.lpb-rl{font-weight:800;font-size:13.5px;display:flex;align-items:center;gap:6px;padding-top:5px;white-space:nowrap}.lpb-rl i{font-style:normal;width:20px;height:20px;border-radius:50%;background:#0E7A5F;color:#fff;font-size:11.5px;display:inline-flex;align-items:center;justify-content:center}
+.lpb-cats{display:flex!important;flex-wrap:wrap;gap:5px!important}.lpb-cats button{padding:5px 10px!important;border-radius:99px!important;font-size:13px!important;white-space:nowrap;gap:4px!important}
+.lpb-tpls{display:flex!important;flex-wrap:wrap;gap:5px!important;align-items:center}.lpb-tpls button{padding:5px 12px!important;border-radius:99px!important;flex-direction:row!important;font-size:13px}.lpb-tdesc{flex-basis:100%;font-size:12px;color:var(--muted)}
+.lpb-imgs button{padding:5px 12px!important;font-size:13px}.lpb-l>.panel{padding:12px 14px}.lpb-l h3{margin:0 0 6px!important}.lpb-l label{margin:8px 0 4px!important}
+.lpb-l label.lpb-col{display:flex;margin:0 0 0 auto!important;font-size:13px}.lpb-l .lpb-col input{width:44px!important;height:32px!important;min-height:0!important;padding:0!important;border:0!important;border-radius:6px}.lpb-l input:not([type=color]):not([type=checkbox]){min-height:40px;padding:0 12px;border-radius:10px}
+@media(max-width:700px){.lpb-row{grid-template-columns:1fr}}
 @media(max-width:1000px){.lpb-ed{grid-template-columns:1fr}.lpb-r{position:static}}`;
 setTimeout(sync,500);
 window.BOIT_LPB={cur:()=>CUR};
