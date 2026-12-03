@@ -18,7 +18,7 @@ const smsText=(n,url)=>`[보험금 청구 접수]\n${n}님, ${ME.name||"담당"}
 
 /* ① 링크 보내기 */
 window.openLink=function(){ LINK=null;
-  infoDlg("고객 청구 링크 보내기",`<p class="note" style="margin:0">고객이 휴대폰으로 이름·주민번호·휴대폰·주소·서류 사진·서명을 보내면, 이 화면 위 <b>고객이 보낸 청구 접수</b>에 뜹니다.</p>
+  infoDlg("고객 청구 링크 보내기",`<ol class="ck-flow"><li><b>1</b>고객이 링크로 직접 작성<small>서류 사진·서명까지 휴대폰에서</small></li><li><b>2</b>내 보잇에 자동 접수<small>보상청구 화면 맨 위에 뜸</small></li><li><b>3</b>보험사 고르고 발송 딸깍<small>여러 곳에 팩스 한 번에</small></li></ol><style>.ck-flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ck-flow li{background:#F2F7F5;border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:700;display:flex;flex-direction:column;gap:3px}.ck-flow li b{width:22px;height:22px;border-radius:50%;background:#0E7A5F;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;margin-bottom:2px}.ck-flow small{font-weight:400;font-size:12px;color:#5B6B66}@media(max-width:560px){.ck-flow{grid-template-columns:1fr}}</style>
   <div class="fgrid"><div class="field"><label for="ck-name">고객 이름</label><input id="ck-name" autocomplete="off" list="dl-cust"></div><div class="field"><label for="ck-phone">휴대폰번호</label><input id="ck-phone" inputmode="tel" maxlength="13" autocomplete="off" placeholder="010-0000-0000"></div></div>
   <div class="smsprev"><span class="note">문자 미리보기</span><div id="ck-prev" style="white-space:pre-wrap"></div></div>
   <div class="row" id="ck-acts"><button class="btn primary" type="button" id="ck-send">링크 만들기</button><a class="btn" id="ck-demo" href="c.html?demo=1" target="_blank" rel="noopener" style="text-decoration:none;color:var(--fg)">고객 화면 미리보기</a></div><p class="note" id="ck-msg" style="margin:6px 0 0"></p>`);
