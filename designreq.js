@@ -51,17 +51,17 @@ function render(){ const root=$("#dr-root"); if(!root) return; if(!$("#dr-css"))
     <div class="field"><label>저장된 고객에서 찾기 <small class="note">(없으면 아래에 바로 입력)</small></label><input id="dr-q" placeholder="고객 이름 또는 전화번호 뒷자리" autocomplete="off"><div id="dr-hits"></div></div>
     <div class="dr-g3"><div class="field"><label class="dr-req">이름</label><input data-dr="name" value="${esc(F.name)}" autocomplete="off"></div>
       <div class="field"><label class="dr-req">생년월일</label><input data-dr="birth" value="${esc(F.birth)}" placeholder="19800101" inputmode="numeric" maxlength="10" autocomplete="off"></div>
-      <div class="field"><label>성별</label><div class="dr-seg">${["남","여"].map(x=>`<button type="button" data-drsex="${x}" class="${F.sex===x?"on":""}">${x}</button>`).join("")}</div></div></div>
-    <div class="dr-g2"><div class="field"><label>직업</label><input data-dr="job" value="${esc(F.job)}" autocomplete="off"></div><div class="field"><label>예산 (월)</label><input data-dr="budget" value="${esc(F.budget)}" placeholder="예: 10만원" autocomplete="off"></div></div>
+      <div class="field"><label>성별</label><div class="dr-seg">${["남","여"].map(x=>`<button type="button" data-drsex="${x}" class="${F.sex===x?"on":""}">${x}</button>`).join("")}</div></div>
+    <div class="field"><label>직업</label><input data-dr="job" value="${esc(F.job)}" autocomplete="off"></div><div class="field"><label>예산 (월)</label><input data-dr="budget" value="${esc(F.budget)}" placeholder="예: 10만원" autocomplete="off"></div></div>
     <h2>② 원하는 보장</h2><div class="dr-chips">${PRODS.map(p=>`<button type="button" data-drp="${p}" class="${F.prods.includes(p)?"on":""}">${p}</button>`).join("")}</div>
     <h2>③ 병력·고지사항 <small class="note">병력고지의무 체크 결과를 복사해 붙여넣으세요</small></h2>
-    <textarea data-dr="hx" rows="6" placeholder="예) 2024.03 고혈압 진단·투약 중&#10;2023.08 대장용종 제거(내시경)">${esc(F.hx)}</textarea>
-    <div class="field"><label>요청사항</label><textarea data-dr="memo" rows="2" placeholder="예: 간편보험도 같이 비교, 갱신형 제외">${esc(F.memo)}</textarea></div>
+    <textarea data-dr="hx" rows="3" placeholder="예) 2024.03 고혈압 진단·투약 중&#10;2023.08 대장용종 제거(내시경)">${esc(F.hx)}</textarea>
+    <div class="field"><label>요청사항</label><textarea data-dr="memo" rows="1" placeholder="예: 간편보험도 같이 비교, 갱신형 제외">${esc(F.memo)}</textarea></div>
   </div><div class="dr-r">
-    <div class="panel"><h2 style="margin:0 0 6px">④ 보낼 글 <small class="note">고쳐 써도 됩니다</small></h2><textarea id="dr-out" rows="12">${esc(text())}</textarea>
+    <div class="panel"><h2 style="margin:0 0 6px">④ 보낼 글 <small class="note">고쳐 써도 됩니다</small></h2><textarea id="dr-out" rows="9">${esc(text())}</textarea>
       <div class="dr-send"><button type="button" class="btn dr-kakao" data-drgo="kakao">💬 카톡으로 의뢰하기</button></div>
-      ${MOB?`<ol class="dr-how"><li><b>위 노란 버튼</b>을 누르면 공유 창이 뜹니다</li><li><b>카카오톡</b> → <b>매니저 대화방</b>을 고릅니다</li><li><b>전송</b>을 누르면 끝</li></ol>`:`<ol class="dr-how"><li><b>위 노란 버튼</b>을 누르면 글이 <b>자동으로 복사</b>됩니다</li><li><b>카카오톡</b>에서 <b>매니저 대화방</b>을 엽니다</li><li>글 쓰는 칸에 <b>붙여넣기</b> 후 <b>전송</b><small>PC: 칸을 누르고 Ctrl+V</small></li></ol>`}
-      <p class="note" style="margin:6px 0 0">보잇은 글만 만들어 줍니다. 전송은 내 카톡으로 하며, 의뢰 기록에는 병력 내용을 남기지 않습니다. 병력은 고객 동의를 받은 범위에서만 보내세요.</p></div>
+      <p class="dr-how">${MOB?`<b>노란 버튼</b> → 공유 창에서 <b>카카오톡</b> → <b>매니저 방</b> 고르고 전송`:`<b>노란 버튼</b>(자동 복사) → 카톡 <b>매니저 방</b> → <b>Ctrl+V</b> → 전송`}</p>
+      <p class="note dr-fine">병력은 고객 동의 범위에서만 보내세요 · 의뢰 기록에 병력은 남기지 않습니다</p></div>
     <div class="panel"><h2 style="margin:0 0 8px">의뢰 진행판 <small class="note">${H.length}건</small></h2>
       <div class="dr-sum">${FLOW.map((s,k)=>`<div class="dr-sb s${k}"><b>${H.filter(h=>h.st===s).length}</b><span>${s}</span></div>`).join('<i class="dr-ar">›</i>')}</div>
       <div class="dr-add"><input id="dr-addn" placeholder="카톡으로 직접 보낸 건: 고객 이름" autocomplete="off"><button type="button" class="btn sm" data-dradd="1">+ 직접 추가</button></div>
@@ -138,5 +138,18 @@ const CSS=`.dr-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr
 .dr-sb.s0{background:#4C6EF5}.dr-sb.s1{background:#7048E8}.dr-sb.s2{background:#F08C00}.dr-sb.s3{background:#0CA678}
 .dr-empty{border:1px dashed #CED4DA;border-radius:12px;padding:12px;text-align:center}.dr-empty b{display:block;margin-bottom:8px;color:#495057;font-size:13.5px}.dr-empty .dr-step{justify-content:center}
 .dr-mf{display:flex;flex-direction:column;gap:6px;text-align:left}
+/* 2026-12-03 한 화면에 들어오게 */
+#dr-root .panel{padding:14px 16px}#dr-root .field{margin:0 0 6px}#dr-root .field label{margin-bottom:3px;font-size:13px}#dr-root input{padding:7px 10px}
+.dr-l h2{font-size:15px!important;margin:10px 0 5px!important}.dr-l h2:first-child{margin-top:0!important}#dr-root h2 .note{font-size:12px;font-weight:500}
+.dr-g3{grid-template-columns:1fr 1fr auto 1fr 1fr}
+.dr-seg button,.dr-chips button{padding:5px 11px;font-size:13.5px}.dr-chips{gap:5px}
+.dr-l textarea,#dr-out{font-size:13.5px;line-height:1.5;padding:8px 10px}
+.dr-send{margin-top:6px}.dr-kakao{padding:9px!important}
+#dr-root .dr-how{display:block;margin:6px 0 0;padding:7px 10px;font-size:13px;border-width:1px;border-radius:8px}
+.dr-fine{margin:5px 0 0;font-size:12px}
+.dr-sb{padding:4px 2px}.dr-sb b{font-size:16px}.dr-sb span{font-size:11px}
+.dr-add{margin-top:8px}.dr-hist{max-height:none;gap:6px;margin-top:8px}.dr-h{padding:7px 9px}.dr-ht{margin-bottom:5px}.dr-next{padding:6px 10px;font-size:13px}
+@media(min-width:1300px){.dr-two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.95fr)}.dr-r{display:contents}}
+@media(max-width:1299px){.dr-g3{grid-template-columns:1fr 1fr auto}}
 @media(max-width:900px){.dr-two{grid-template-columns:1fr}.dr-g3{grid-template-columns:1fr 1fr}}`;
 })();
