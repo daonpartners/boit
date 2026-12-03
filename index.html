@@ -170,7 +170,7 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .note{font-size:13px;color:var(--muted)}
 .sendrow{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 /* 2026-12-03 대표 지시: 어디어디 보냈는지 눈으로 바로 — 보험사 카드 + 위 요약 */
-.lp-safe{margin:26px 0 8px;padding:18px;border-radius:16px;background:linear-gradient(135deg,#E6FCF5,#EDF2FF);border:1px solid #B2F2DB}.lp-safe-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.lp-safe-g>div{background:#fff;border-radius:12px;padding:12px 14px}.lp-safe-g b{font-size:15px}.lp-safe-g p{margin:6px 0 0;font-size:13px;color:#4A5753;line-height:1.55}.lp-safe-g small{color:#0B7A57;font-weight:700}
+.lp-safe{margin:26px 0 8px;padding:18px;border-radius:16px;background:linear-gradient(135deg,#E6FCF5,#EDF2FF);border:1px solid #B2F2DB}.lp-safe-s{margin:0 0 12px;text-align:center;font-size:14px;color:#4A5753;line-height:1.55;word-break:keep-all}.lp-safe-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.lp-safe-g>div{background:#fff;border-radius:12px;padding:12px 14px}.lp-safe-g b{font-size:15px}.lp-safe-g p{margin:6px 0 0;font-size:13px;color:#4A5753;line-height:1.55}.lp-safe-g small{color:#0B7A57;font-weight:700}
 .nav-paren{font-size:.82em;font-weight:500;opacity:.75;margin-left:2px}.h1-paren{font-size:.55em;font-weight:600;color:var(--muted)}
 .open-sale{grid-column:1/-1;background:#FFF3BF;color:#5C4400;border-radius:12px;padding:10px 14px;font-size:14px}.open-sale b{color:#E8590C}.os-tag{font-style:normal;font-size:11.5px;font-weight:800;background:#E8590C;color:#fff;border-radius:99px;padding:2px 8px;margin-left:4px;vertical-align:middle}.os-next{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 .sendwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px}
@@ -1271,9 +1271,9 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
         <button class="panel feat-card c3 rv" type="button" data-demo="hidden"><span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M11 8v6M8 11h6"/></svg></span><h3>숨은 보험금 찾기</h3><p>진료내역·의료비로 놓친 청구와 병력고지 확인</p><span class="fgo">둘러보기 →</span></button>
         <button class="panel feat-card c4 rv" type="button" data-demo="homepage"><span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></span><h3>내 페이지·상담 링크</h3><p>상담 신청 고객이 내 가망고객으로 자동 등록 · <b>심의필 자동 표시</b></p><span class="fgo">둘러보기 →</span></button>
       </div>
-      <div class="lp-safe rv"><h2 class="lp-h2" style="margin:0 0 10px">법 지키며 쓰는 설계사 앱</h2>
-        <div class="lp-safe-g"><div><b>✅ 광고 심의 안전장치</b><p>심의필·등록번호가 없으면 내 페이지·이벤트가 공개되지 않습니다. 고객 화면엔 ‘광고심의필’이 표시됩니다. <small>금소법 제22조</small></p></div>
-        <div><b>🎁 특별이익 자동 차단</b><p>3만원 넘는 경품, ‘가입하면 선물’ 같은 문구는 저장 단계에서 막습니다. <small>보험업법 제98조</small></p></div>
+      <div class="lp-safe rv"><h2 class="lp-h2" style="margin:0 0 4px">편리함에 안심을 더한 설계사 앱</h2><p class="lp-safe-s">광고 심의 확인부터 고객정보 보호까지, 놓치기 쉬운 부분도 보잇이 세심하게 챙깁니다.</p>
+        <div class="lp-safe-g"><div><b>✅ 광고 심의, 한 번 더 확인</b><p>심의필·등록번호가 없으면 내 페이지·이벤트가 공개되지 않습니다. 고객 화면엔 ‘광고심의필’이 표시됩니다. <small>금소법 제22조</small></p></div>
+        <div><b>🎁 경품·홍보 문구도 세심하게 점검</b><p>3만원 넘는 경품, ‘가입하면 선물’ 같은 문구는 저장 단계에서 막습니다. <small>보험업법 제98조</small></p></div>
         <div><b>🔒 내 고객은 내 계정에서만</b><p>다른 설계사·관리자 화면에는 고객정보가 나오지 않습니다. 주민번호 뒷자리는 내 비밀번호로 암호화돼 운영사도 못 봅니다.</p></div>
         <div><b>🗑️ 청구 서류 자동 파기</b><p>보험금 청구 서류는 암호화 보관 후 기간이 지나면 자동으로 지웁니다.</p></div></div></div>
       <div class="lp-end rv">
