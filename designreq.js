@@ -43,7 +43,8 @@ function custList(q){ q=dg(q)||String(q||"").trim(); if(!q||typeof CUSTOMERS==="
   return CUSTOMERS.filter(c=>(c.name||"").includes(q)||dg(c.phone).endsWith(q)).slice(0,8); }
 function pick(c){ F.cust=c.id; F.name=c.name||""; F.birth=c.birth||""; F.job=c.job||"";
   const r=dg(c.rrn7||""); F.sex=r.length===7?(/[1357]/.test(r[6])?"남":"여"):F.sex; render(); }
-function render(){ const root=$("#dr-root"); if(!root) return; if(!$("#dr-css")){ const s=document.createElement("style"); s.id="dr-css"; s.textContent=CSS; document.head.appendChild(s); }
+function fit(){ const o=$("#dr-out"); if(!o) return; o.style.minHeight="0"; o.style.minHeight=Math.max(200,o.scrollHeight+4)+"px"; }
+function render(){ setTimeout(fit,0); const root=$("#dr-root"); if(!root) return; if(!$("#dr-css")){ const s=document.createElement("style"); s.id="dr-css"; s.textContent=CSS; document.head.appendChild(s); }
   if(F.mgr==null){ const d=mgrs().find(x=>x.def)||mgrs()[0]; F.mgr=d?d.id:null; }
   autoSt(); const H=(ME.dreq||[]);
   root.innerHTML=`<div class="dr-two"><div class="panel dr-l">
@@ -58,7 +59,7 @@ function render(){ const root=$("#dr-root"); if(!root) return; if(!$("#dr-css"))
     <textarea data-dr="hx" rows="3" placeholder="예) 2024.03 고혈압 진단·투약 중&#10;2023.08 대장용종 제거(내시경)">${esc(F.hx)}</textarea>
     <div class="field"><label>요청사항</label><textarea data-dr="memo" rows="1" placeholder="예: 간편보험도 같이 비교, 갱신형 제외">${esc(F.memo)}</textarea></div>
   </div><div class="dr-r">
-    <div class="panel"><h2 style="margin:0 0 6px">④ 보낼 글 <small class="note">고쳐 써도 됩니다</small></h2><textarea id="dr-out" rows="9">${esc(text())}</textarea>
+    <div class="panel"><h2 style="margin:0 0 6px">④ 보낼 글 <span class="dr-edit">✏️ 직접 고쳐 쓸 수 있어요</span></h2><textarea id="dr-out" rows="9" title="눌러서 글을 직접 고칠 수 있습니다">${esc(text())}</textarea>
       <div class="dr-send"><button type="button" class="btn dr-kakao" data-drgo="kakao">💬 카톡으로 의뢰하기</button></div>
       <p class="dr-how">${MOB?`<b>노란 버튼</b> → 공유 창에서 <b>카카오톡</b> → <b>매니저 방</b> 고르고 전송`:`<b>노란 버튼</b>(자동 복사) → 카톡 <b>매니저 방</b> → <b>Ctrl+V</b> → 전송`}</p>
       <p class="note dr-fine">병력은 고객 동의 범위에서만 보내세요 · 의뢰 기록에 병력은 남기지 않습니다</p></div>
@@ -93,10 +94,11 @@ async function send(how){ if(!check()) return; const t=$("#dr-out").value; const
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-drfor]"); if(!b) return;
   const c=(typeof CUR!=="undefined"&&typeof CUSTOMERS!=="undefined")?CUSTOMERS.find(x=>x.id===CUR):null; if(!c) return;
   Object.assign(F,{cust:null,name:"",birth:"",sex:"",job:"",prods:[],budget:"",hx:"",memo:""}); pick(c); if(typeof go==="function") go("designreq"); });
+document.addEventListener("input",e=>{ if(e.target&&e.target.id==="dr-out") fit(); });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target&&e.target.id==="dr-addn"){ e.preventDefault(); const b=document.querySelector("[data-dradd]"); if(b) b.click(); } });
 document.addEventListener("input",e=>{ const t=e.target; if(!t.closest||!t.closest("#dr-root")) return;
   if(t.id==="dr-q"){ const h=$("#dr-hits"); const L=custList(t.value); h.innerHTML=L.map(c=>`<button type="button" class="dr-hit" data-drc="${c.id}">${esc(c.name)} <small>${esc(c.birth||"")} · ${esc(String(c.phone||"").slice(-4))}</small></button>`).join(""); return; }
-  if(t.dataset.dr){ let v=t.value; if(t.dataset.dr==="birth"&&dg(v).length===8){ v=d8(v); t.value=v; } F[t.dataset.dr]=v; const o=$("#dr-out"); if(o) o.value=text(); } });
+  if(t.dataset.dr){ let v=t.value; if(t.dataset.dr==="birth"&&dg(v).length===8){ v=d8(v); t.value=v; } F[t.dataset.dr]=v; const o=$("#dr-out"); if(o){ o.value=text(); fit(); } } });
 document.addEventListener("click",e=>{ const t=e.target; if(!t.closest||!t.closest("#dr-root, #cs-pop")) return;
   const c=t.closest("[data-drc]"); if(c){ const cu=CUSTOMERS.find(x=>x.id===+c.dataset.drc); if(cu) pick(cu); return; }
   const sx=t.closest("[data-drsex]"); if(sx){ F.sex=F.sex===sx.dataset.drsex?"":sx.dataset.drsex; render(); return; }
@@ -141,7 +143,7 @@ const CSS=`.dr-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr
 /* 2026-12-03 한 화면에 들어오게 */
 #dr-root .panel{padding:14px 16px}#dr-root .field{margin:0 0 6px}#dr-root .field label{margin-bottom:3px;font-size:13px}#dr-root input{padding:7px 10px}
 .dr-l h2{font-size:15px!important;margin:10px 0 5px!important}.dr-l h2:first-child{margin-top:0!important}#dr-root h2 .note{font-size:12px;font-weight:500}
-.dr-g3{grid-template-columns:1fr 1fr auto 1fr 1fr}
+.dr-g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 .dr-seg button,.dr-chips button{padding:5px 11px;font-size:13.5px}.dr-chips{gap:5px}
 .dr-l textarea,#dr-out{font-size:13.5px;line-height:1.5;padding:8px 10px}
 .dr-send{margin-top:6px}.dr-kakao{padding:9px!important}
@@ -149,7 +151,10 @@ const CSS=`.dr-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr
 .dr-fine{margin:5px 0 0;font-size:12px}
 .dr-sb{padding:4px 2px}.dr-sb b{font-size:16px}.dr-sb span{font-size:11px}
 .dr-add{margin-top:8px}.dr-hist{max-height:none;gap:6px;margin-top:8px}.dr-h{padding:7px 9px}.dr-ht{margin-bottom:5px}.dr-next{padding:6px 10px;font-size:13px}
-@media(min-width:1300px){.dr-two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.95fr)}.dr-r{display:contents}}
-@media(max-width:1299px){.dr-g3{grid-template-columns:1fr 1fr auto}}
+@media(min-width:1300px){.dr-two{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.8fr);align-items:stretch}.dr-r{display:contents}}
+.dr-edit{display:inline-block;font-size:12px;font-weight:800;color:#D9480F;background:#FFF4E6;border:1px solid #FFD8A8;border-radius:999px;padding:2px 9px;vertical-align:middle;margin-left:4px}
+@media(min-width:1300px){.dr-r>.panel:first-child{display:flex;flex-direction:column}.dr-r>.panel:first-child #dr-out{flex:1}}
+#dr-out{border:1.5px dashed #F59F00!important;background:#FFFDF5!important;resize:vertical;overflow:hidden}#dr-out:focus{border-style:solid!important;outline:none;box-shadow:0 0 0 3px rgba(245,159,0,.2)}
+
 @media(max-width:900px){.dr-two{grid-template-columns:1fr}.dr-g3{grid-template-columns:1fr 1fr}}`;
 })();
