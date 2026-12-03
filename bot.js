@@ -16,9 +16,9 @@ const H=[]; let busy=false;
 function fmt(t){ return esc(String(t||"")).replace(/\*\*([^*\n]{1,200})\*\*/g,"<b>$1</b>").replace(/==([^=\n]{1,80})==/g,"<mark>$1</mark>").replace(/\n/g,"<br>"); }
 function add(role,html){ const b=$("#bt-body"); const d=document.createElement("div"); d.className="bt-m "+role; d.innerHTML=html; b.appendChild(d); b.scrollTop=b.scrollHeight; return d; }
 const EX=["교통사고처리지원금 6주 미만 보장하는 회사 알려줘","4세대 실손 도수치료 자기부담금은?","정육점은 일반보험 설계할 때 어떤 업종으로 봐야 해?","화재보험 급배수 누출 특약 보장개시일"];
-function hello(){ $("#bt-body").innerHTML=`<div class="bt-hi"><b>안녕하세요, 보잇입니다.</b><span>약관·상품·보상 질문에 등록된 약관과 자료를 근거로 답합니다.</span><div class="bt-ex">${EX.map(q=>`<button type="button" data-btq="${esc(q)}">${esc(q)}</button>`).join("")}</div><small>고객 이름·연락처·주민번호는 자동으로 지우고 보냅니다. 답은 참고용이며, 최종 판단은 약관·원수사 확인이 기준입니다.</small></div>`; }
-function open(){ $("#bt-box").hidden=false; left(); $("#bt-fab").classList.add("on"); if(!$("#bt-body").children.length) hello(); setTimeout(()=>{ const i=$("#bt-in"); if(i) i.focus(); },30); }
-function close(){ $("#bt-box").hidden=true; $("#bt-fab").classList.remove("on"); }
+function hello(){ $("#bt-body").innerHTML=`<div class="bt-hi"><b>안녕하세요, AI 보잇비서입니다.</b><span>약관·상품·보상 질문에 등록된 약관과 자료를 근거로 답합니다.</span><div class="bt-ex">${EX.map(q=>`<button type="button" data-btq="${esc(q)}">${esc(q)}</button>`).join("")}</div><small>고객 이름·연락처·주민번호는 자동으로 지우고 보냅니다. 답은 참고용이며, 최종 판단은 약관·원수사 확인이 기준입니다.</small></div>`; }
+function open(){ $("#bt-box").hidden=false; left(); $("#bt-fab").classList.add("on"); { const r=$("#bt-rail"); if(r) r.classList.add("on"); } if(!$("#bt-body").children.length) hello(); setTimeout(()=>{ const i=$("#bt-in"); if(i) i.focus(); },30); }
+function close(){ $("#bt-box").hidden=true; $("#bt-fab").classList.remove("on"); { const r=$("#bt-rail"); if(r) r.classList.remove("on"); } }
 /* 하루 3회 (2026-11-25 대표 지시) — 이 기기·계정 기준, 자정에 초기화 */
 /* 2026-12-01 대표 결정: 결제 전 무료회원은 월 3회 (이번 달 기준) */
 const DAY_MAX=3;
@@ -59,13 +59,16 @@ function say(btn){ if(!TTS) return; const was=SAY===btn; speechSynthesis.cancel(
   const txt=(btn.closest(".bt-m").innerText||"").replace(/🔊 읽어주기|■ 멈추기/g,"").replace(/[#*=•·▶→]/g," ").replace(/\s+/g," ").trim().slice(0,3000); if(!txt) return;
   const u=new SpeechSynthesisUtterance(txt); u.lang="ko-KR"; u.rate=1.05; const v=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang)); if(v) u.voice=v;
   u.onend=u.onerror=()=>{ if(SAY===btn){ btn.textContent="🔊 읽어주기"; SAY=null; } }; SAY=btn; btn.textContent="■ 멈추기"; speechSynthesis.speak(u); }
+const ROBOT=`<svg class="bt-rb" viewBox="0 0 40 40" aria-hidden="true"><line x1="20" y1="4" x2="20" y2="9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="4" r="2.6" fill="#FFD43B"/><rect x="6" y="9" width="28" height="23" rx="8" fill="#fff"/><rect x="2.5" y="16" width="4" height="9" rx="2" fill="#fff"/><rect x="33.5" y="16" width="4" height="9" rx="2" fill="#fff"/><rect x="10" y="14" width="20" height="11" rx="5.5" fill="#0B4F5C"/><circle cx="15.5" cy="19.5" r="2.4" fill="#5CF2C2"/><circle cx="24.5" cy="19.5" r="2.4" fill="#5CF2C2"/><path d="M15 28.2q5 2.8 10 0" fill="none" stroke="#0E7A5F" stroke-width="2" stroke-linecap="round"/><rect x="13" y="32" width="14" height="5" rx="2.5" fill="#fff" opacity=".85"/></svg>`;
 function mount(){ if($("#bt-fab")) return;
-  const w=document.createElement("div"); w.innerHTML=`<button type="button" id="bt-fab" aria-label="AI 비서 보잇에게 물어보기"><span class="bt-ic">b</span><b>보잇에게 물어보기</b></button>
-  <section id="bt-box" hidden role="dialog" aria-label="AI 비서 보잇"><header><span class="bt-ic">b</span><div><b>보잇</b><small>AI 비서 · <span id="bt-left">하루 3회</span></small></div><button type="button" id="bt-new" title="새 질문">새 질문</button><button type="button" id="bt-x" aria-label="닫기">✕</button></header>
+  const w=document.createElement("div"); w.innerHTML=`<button type="button" id="bt-fab" aria-label="AI 보잇비서"><span class="bt-ic">${ROBOT}</span><b>AI 보잇비서</b></button>
+  <section id="bt-box" hidden role="dialog" aria-label="AI 비서 보잇"><header><span class="bt-ic">${ROBOT}</span><div><b>AI 보잇비서</b><small>약관·보상 질문 · <span id="bt-left">하루 3회</span></small></div><button type="button" id="bt-new" title="새 질문">새 질문</button><button type="button" id="bt-x" aria-label="닫기">✕</button></header>
   <div id="bt-body"></div><form id="bt-f">${SR?`<button type="button" id="bt-mic" title="말로 묻기" aria-label="말로 묻기">🎤</button>`:""}<textarea id="bt-in" rows="2" placeholder="${SR?"🎤를 누르고 말하거나 적어 주세요":"예: KB 운전자보험 변호사선임비용 경찰조사 단계도 되나요?"}"></textarea><button type="submit" id="bt-send" class="btn primary">보내기</button></form></section>`;
-  document.body.append(...w.children); }
+  document.body.append(...w.children);
+  /* 2026-12-03 대표 지시: 왼쪽 메뉴바에 'AI 보잇비서'(로봇) — PC는 메뉴바 버튼, 모바일(860px 이하)은 오른쪽 아래 둥근 버튼 */
+  const nav=document.querySelector(".rail #nav"); if(nav&&!$("#bt-rail")){ const b=document.createElement("button"); b.type="button"; b.id="bt-rail"; b.innerHTML=`<span class="bt-ic">${ROBOT}</span><span><b>AI 보잇비서</b><small>약관·보상 무엇이든</small></span>`; nav.parentNode.insertBefore(b,nav); } }
 document.addEventListener("click",e=>{ const t=e.target;
-  if(t.closest("#bt-fab")){ $("#bt-box").hidden?open():close(); return; }
+  if(t.closest("#bt-fab")||t.closest("#bt-rail")){ $("#bt-box").hidden?open():close(); return; }
   if(t.closest("#bt-x")){ micStop(); if(TTS) speechSynthesis.cancel(); close(); return; }
   if(t.closest("#bt-mic")){ micStart(); return; }
   const sb=t.closest("[data-bttts]"); if(sb){ say(sb); return; }
@@ -77,7 +80,13 @@ document.addEventListener("keydown",e=>{ if(e.target.id==="bt-in"&&e.key==="Ente
 const st=document.createElement("style"); st.textContent=`
 #bt-fab{position:fixed;right:22px;bottom:22px;z-index:900;display:flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:10px 16px 10px 10px;background:linear-gradient(135deg,#0E7A5F,#0B6E8F);color:#fff;font:inherit;font-size:14px;cursor:pointer;box-shadow:0 6px 18px rgba(14,122,95,.35)}
 #bt-fab:hover{filter:brightness(1.08)}#bt-fab.on{opacity:.85}
-.bt-ic{width:30px;height:30px;border-radius:50%;background:#fff;color:#0E7A5F;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;font-family:inherit;flex:none}
+.bt-ic{width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.18);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}.bt-rb{width:30px;height:30px;display:block}
+#bt-rail{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:14px;padding:10px 12px;background:linear-gradient(135deg,#0E7A5F,#0B6E8F 60%,#5B4BD6);color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 6px 16px rgba(14,122,95,.28);transition:transform .15s,filter .15s}
+#bt-rail:hover{transform:translateY(-1px);filter:brightness(1.07)}#bt-rail.on{outline:2px solid #FFD43B;outline-offset:2px}
+#bt-rail>span:last-child{display:flex;flex-direction:column;line-height:1.25}#bt-rail b{font-size:14.5px}#bt-rail small{font-size:11.5px;opacity:.85}
+#bt-rail .bt-rb{animation:btbob 3s ease-in-out infinite}@keyframes btbob{50%{transform:translateY(-2px)}}
+@media(min-width:861px){body:has(#app:not([hidden])) #bt-fab{display:none}body:has(#app:not([hidden])) #bt-box{left:248px;right:auto;bottom:22px}}
+@media(max-width:860px){#bt-rail{display:none}}
 #bt-box{position:fixed;right:22px;bottom:80px;z-index:901;width:min(420px,calc(100vw - 24px));height:min(620px,calc(100vh - 110px));background:var(--surface,#fff);border:1px solid var(--line,#dfe5e2);border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden}
 #bt-box[hidden]{display:none}
 #bt-box header{display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(135deg,#0E7A5F,#0B6E8F);color:#fff}#bt-box header div{flex:1;display:flex;flex-direction:column}#bt-box header small{opacity:.85;font-size:11.5px}
