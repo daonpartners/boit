@@ -12,12 +12,18 @@ const regOk=r=>String(r||"").replace(/\D/g,"").length>=6;
 const KEYS={ev:["title","sub","body","gift","cta","imgs"],lp:["cat","tpl","img","title","sub","pts","faq","form","btn"],hp:["title","greet","kakao","email","office","tags","career","showClaim","showNews","showCheck"]};
 function hash(o,k){ const t=JSON.stringify((KEYS[k]||[]).map(x=>{ const v=o&&o[x]; return Array.isArray(v)?v.map(y=>typeof y==="string"&&y.length>200?y.length+":"+y.slice(-40):y):v; })); let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return (h>>>0).toString(36); }
 const changed=(o,k)=>!!(o&&o.sim&&o.simHash&&o.simHash!==hash(o,k));
-/* 심의필 유효기간 1년 (2026-12-03 대표 확인: 보통 1년, 1년 안에 날짜만 바꾸는 것은 괜찮음) */
+/* 심의필 유효기간 1년 — 기준은 '심의 받은 날'(설계사가 입력). 넣은 날 아님 (2026-12-03 대표 지시)
+   내용을 조금 고치는 것은 같은 번호 사용 가능 → 내용이 바뀌어도 막지 않고 안내만 (글 흐름을 크게 벗어나면 재심의) */
+const D8=/^\d{4}-\d{2}-\d{2}$/;
+const t8=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const dateOk=d=>D8.test(String(d||""))&&!isNaN(new Date(d+"T00:00:00Z"))&&d<=t8();
 const addY=d=>{ const t=new Date(d+"T00:00:00Z"); t.setUTCFullYear(t.getUTCFullYear()+1); t.setUTCDate(t.getUTCDate()-1); return t.toISOString().slice(0,10); };
-const until=o=>o&&o.simAt?addY(o.simAt):"";
-const expired=o=>{ const u=until(o); return !!u&&new Date(Date.now()+9*3600e3).toISOString().slice(0,10)>u; };
-const stamp=(o,k)=>{ if(!o) return; o.simHash=hash(o,k); o.simAt=new Date(Date.now()+9*3600e3).toISOString().slice(0,10); };
-window.BOIT_AD={simOk,regOk,hash,changed,KEYS,until,expired,stamp};
+const until=o=>o&&dateOk(o.simDate)?addY(o.simDate):"";
+const expired=o=>{ const u=until(o); return !!u&&t8()>u; };
+const stamp=(o,k)=>{ if(o) o.simHash=hash(o,k); };
+/* 공개 막는 이유 (없으면 "") */
+const block=o=>{ if(!simOk(o&&o.sim)) return "광고 심의필 번호를 넣어 주세요"; if(!dateOk(o.simDate)) return "심의 받은 날짜를 넣어 주세요 (예: 20261201)"; if(expired(o)) return `심의필 유효기간(심의일부터 1년, ${until(o)}까지)이 지났습니다. 다시 심의를 받아 주세요`; return ""; };
+window.BOIT_AD={simOk,regOk,hash,changed,KEYS,until,expired,stamp,block,dateOk};
 /* ===== 심의용 내려받기 (2026-12-03 대표 지시) =====
    심의필이 없으면 공개가 안 되므로, 고객이 볼 화면 전체를 한 장 이미지로 저장해 준법감시인에게 보낼 수 있게 함.
    맨 위에 '광고 심의용 · 미공개'·종류·제목·게시기간·설계사·등록번호·작성일, 이벤트는 아래에 발송 문구까지 넣음 */
@@ -60,11 +66,20 @@ async function exportAd(kind,btn,fmt){ const I=info(kind), el=document.querySele
     const m=btn.parentElement&&btn.parentElement.querySelector(".adx-msg"); if(m) m.textContent="저장했습니다 → 소속 대리점 준법감시인에게 보내고, 받은 심의필 번호를 위 칸에 넣으세요.";
   }catch(e){ console.error("adx",e); alert("이미지를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요."); }
   finally{ keep.reverse().forEach(([n,st])=>{ if(st==null) n.removeAttribute("style"); else n.setAttribute("style",st); }); btn.disabled=false; btn.textContent=old; } }
-const BTN=k=>`<div class="adx"><b class="adx-t">📄 심의용 내려받기</b><button type="button" class="btn sm adx-btn" data-adx="${k}" data-fmt="png">PNG 이미지</button><button type="button" class="btn sm adx-btn" data-adx="${k}" data-fmt="pdf">PDF</button><span class="adx-msg">고객 화면 전체를 한 장으로 저장 → 준법감시인에게 보내세요. 심의필은 넣은 날부터 1년 유효 · 그 안에 날짜만 바꾸는 것은 그대로 쓸 수 있고, 내용을 고치면 다시 심의가 필요합니다.</span></div>`;
-function putBtns(){ [["#hp-sim","hp"],['[data-evf="sim"]',"ev"],['[data-lpf="sim"]',"lp"]].forEach(([sel,k])=>{ const f=document.querySelector(sel); if(!f) return; const box=f.closest(".field")||f.parentElement; if(box&&!box.querySelector(".adx")) box.insertAdjacentHTML("beforeend",BTN(k)); }); }
-document.addEventListener("input",e=>{ if(e.target&&e.target.id==="hp-sim"&&typeof PGo==="function"){ const p=PGo(); p.sim=e.target.value; stamp(p,"hp"); } });
+/* 심의 상태 안내 (유효기간·내용 변경) */
+function objOf(k){ try{ if(k==="hp") return typeof PGo==="function"?PGo():null; if(k==="ev") return window.BOIT_EVENT&&BOIT_EVENT.cur&&BOIT_EVENT.cur(); if(k==="lp") return window.BOIT_LPB&&BOIT_LPB.cur(); }catch(_){ } return null; }
+function note(){ document.querySelectorAll(".adx[data-k]").forEach(box=>{ const k=box.dataset.k, o=objOf(k), n=box.querySelector(".adx-st"); if(!n) return;
+  if(!o){ n.textContent=""; return; } const b=block(o), u=until(o);
+  n.className="adx-st "+(b?"bad":changed(o,k)?"warn":u?"ok":"");
+  n.textContent=b?("⛔ "+b):changed(o,k)?`ℹ️ 심의 뒤 내용이 바뀌었습니다. 조금 고친 정도면 같은 번호로 쓸 수 있고, 글 흐름을 크게 벗어나면 다시 심의를 받으세요. (유효 ${u}까지)`:u?`✅ 심의필 유효 · ${u}까지`:""; }); }
+const DIN=k=>{ const o=objOf(k)||{}, v=String(o.simDate||"").replace(/"/g,""); return k==="hp"?`<input id="hp-simd" data-hp="simDate" class="sim-date" value="${v}" placeholder="20261201" inputmode="numeric" maxlength="10">`:k==="ev"?`<input data-evf="simDate" class="sim-date" value="${v}" placeholder="20261201" inputmode="numeric" maxlength="10">`:`<input data-lpf="simDate" class="sim-date" value="${v}" placeholder="20261201" inputmode="numeric" maxlength="10">`; };
+const BTN=k=>`<div class="adx" data-k="${k}"><div class="adx-d"><label>심의 받은 날 <b style="color:#E03131">*</b></label>${DIN(k)}</div><span class="adx-st"></span><b class="adx-t">📄 심의용 내려받기</b><button type="button" class="btn sm adx-btn" data-adx="${k}" data-fmt="png">PNG 이미지</button><button type="button" class="btn sm adx-btn" data-adx="${k}" data-fmt="pdf">PDF</button><span class="adx-msg">고객 화면 전체를 한 장으로 저장 → 준법감시인에게 보내세요. 심의필은 심의 받은 날부터 1년 유효 · 기간 변경이나 글 흐름을 벗어나지 않는 작은 수정은 같은 번호로 쓸 수 있습니다.</span></div>`;
+function putBtns(){ setTimeout(note,0); [["#hp-sim","hp"],['[data-evf="sim"]',"ev"],['[data-lpf="sim"]',"lp"]].forEach(([sel,k])=>{ const f=document.querySelector(sel); if(!f) return; const box=f.closest(".field")||f.parentElement; if(box&&!box.querySelector(".adx")) box.insertAdjacentHTML("beforeend",BTN(k)); }); }
+document.addEventListener("input",e=>{ if(e.target&&e.target.id==="hp-sim"&&typeof PGo==="function"){ const p=PGo(); p.sim=e.target.value; stamp(p,"hp"); }
+  if(e.target&&e.target.id==="hp-simd"&&typeof PGo==="function"){ const d=String(e.target.value).replace(/\D/g,""); if(d.length===8) e.target.value=`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`; PGo().simDate=e.target.value; }
+  setTimeout(note,0); });
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-adx]"); if(!b) return; e.preventDefault(); exportAd(b.dataset.adx,b,b.dataset.fmt||"png"); });
-const CSS2=`.adx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.adx-btn{background:#FFF4E6!important;border-color:#FFC078!important;color:#D9480F!important;font-weight:800}.adx-msg{font-size:12px;color:#6B5B4B;flex-basis:100%}.adx-t{font-size:13px;color:#D9480F}`;
+const CSS2=`.adx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.adx-btn{background:#FFF4E6!important;border-color:#FFC078!important;color:#D9480F!important;font-weight:800}.adx-msg{font-size:12px;color:#6B5B4B;flex-basis:100%}.adx-t{font-size:13px;color:#D9480F}.adx-d{display:flex;align-items:center;gap:8px;flex-basis:100%}.adx-d label{font-size:13px;font-weight:700;white-space:nowrap}.adx-d input{max-width:160px}.adx-st{flex-basis:100%;font-size:12.5px;font-weight:700;border-radius:8px;padding:0}.adx-st.ok{color:#0B7A57;background:#E6FCF5;padding:5px 9px}.adx-st.warn{color:#8A5A00;background:#FFF9DB;padding:5px 9px}.adx-st.bad{color:#C92A2A;background:#FFF0F0;padding:5px 9px}`;
 
 const BAR=`<div class="adc-bar"><b>🛡️ 보잇 광고 안전장치</b>
   <span>✅ 심의필·등록번호 없으면 공개 안 됨 <small>금소법 제22조</small></span>
