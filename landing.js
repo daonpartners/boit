@@ -52,6 +52,43 @@ function render(){ const b=host(); if(!b) return; if(!$("#lp-css")){ const s=doc
   </div><div class="lpb-r"><div class="lpb-phone"><div class="lpb-scr" id="lpb-pv"></div></div><p class="note" style="text-align:center;margin:6px 0 0">고객이 보는 화면 · 신청 칸은 미리보기에서 보내지지 않습니다</p></div></div>`;
   pv(); }
 function pv(){ const el=$("#lpb-pv"); if(el&&CUR) el.innerHTML=LP.html(d(),CUR); }
+/* 카톡 공유용 카드 이미지 (1080×1080) — 캔버스로 직접 그림 */
+function wrapLines(x,t,maxW,maxL){ const out=[]; let line=""; const words=String(t||"").split(/(\s+)/).filter(w=>w!=="");
+  for(const w of words){ const tt=line+w; if(x.measureText(tt.trimEnd()).width<=maxW||!line.trim()){ if(x.measureText(tt).width>maxW&&!line.trim()){ for(const ch of w){ if(x.measureText(line+ch).width>maxW&&line){ out.push(line); line=""; } line+=ch; } } else line=tt; } else { out.push(line.trimEnd()); line=w.trim()?w:""; } }
+  if(line.trim()) out.push(line.trimEnd()); if(out.length>maxL){ const keep=out.slice(0,maxL); let l=keep[maxL-1]; while(l&&x.measureText(l+"…").width>maxW) l=l.slice(0,-1); keep[maxL-1]=l+"…"; return keep; } return out; }
+function rr(x,X,Y,W,H,R){ x.beginPath(); x.moveTo(X+R,Y); x.arcTo(X+W,Y,X+W,Y+H,R); x.arcTo(X+W,Y+H,X,Y+H,R); x.arcTo(X,Y+H,X,Y,R); x.arcTo(X,Y,X+W,Y,R); x.closePath(); }
+function loadImg(src){ return new Promise(ok=>{ if(!src) return ok(null); const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ok(null); i.src=src; }); }
+async function cardBlob(e){ const C=LP.CATS[e.cat]||{}, col=/^#[0-9a-f]{6}$/i.test(e.color||"")?e.color:(C.c||"#0E7A5F"), d0=d();
+  const S=1080, P=72, cv=document.createElement("canvas"); cv.width=cv.height=S; const x=cv.getContext("2d"), F='"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+  const g=x.createLinearGradient(0,0,0,S); g.addColorStop(0,col+"26"); g.addColorStop(.55,"#FFFFFF"); x.fillStyle="#FFFFFF"; x.fillRect(0,0,S,S); x.fillStyle=g; x.fillRect(0,0,S,S);
+  // 아이콘·주제
+  x.save(); x.shadowColor=col+"55"; x.shadowBlur=30; x.fillStyle="#fff"; rr(x,P,P,112,112,30); x.fill(); x.restore();
+  x.font=`64px ${F}`; x.textAlign="center"; x.textBaseline="middle"; x.fillText(C.ic||"📄",P+56,P+60);
+  x.font=`700 34px ${F}`; x.textAlign="left"; const cw=x.measureText(C.n||"").width+48; x.fillStyle=col+"1F"; rr(x,P+136,P+33,cw,48,24); x.fill(); x.fillStyle=col; x.fillText(C.n||"",P+160,P+58);
+  x.font=`600 26px ${F}`; x.textAlign="right"; x.fillStyle="#8A9591"; x.fillText("광고",S-P,P+58); x.textAlign="left";
+  // 제목·설명
+  let y=P+190; x.fillStyle="#141C19"; x.font=`800 66px ${F}`; x.textBaseline="alphabetic";
+  wrapLines(x,e.title||C.title,S-P*2,2).forEach(l=>{ y+=78; x.fillText(l,P,y); });
+  y+=20; x.fillStyle="#4A5753"; x.font=`400 34px ${F}`; wrapLines(x,e.sub||C.sub,S-P*2,2).forEach(l=>{ y+=50; x.fillText(l,P,y); });
+  y+=44; const bottom=S-P-120-32, boxH=bottom-y;
+  const im=await loadImg((e.imgs||[]).find(u=>/^(data:image\/|https:)/.test(u)));
+  if(im&&boxH>160){ x.save(); rr(x,P,y,S-P*2,boxH,28); x.clip(); const k=Math.max((S-P*2)/im.width,boxH/im.height); x.drawImage(im,P+(S-P*2-im.width*k)/2,y+(boxH-im.height*k)/2,im.width*k,im.height*k); x.restore(); }
+  else if(boxH>120){ const L=(e.pts&&e.pts.filter(Boolean).length?e.pts:C.pts||[]).filter(Boolean).slice(0,3); x.fillStyle="#fff"; x.save(); x.shadowColor="rgba(0,0,0,.06)"; x.shadowBlur=24; rr(x,P,y,S-P*2,boxH,28); x.fill(); x.restore(); x.strokeStyle="#E5EAE8"; x.lineWidth=2; rr(x,P,y,S-P*2,boxH,28); x.stroke();
+    const rowH=Math.min(84,(boxH-40)/Math.max(L.length,1)); let yy=y+20+(boxH-40-rowH*L.length)/2;
+    L.forEach((t,i)=>{ const cy=yy+rowH/2; x.fillStyle=col+"1F"; rr(x,P+32,cy-26,52,52,14); x.fill(); x.fillStyle=col; x.font=`800 24px ${F}`; x.textAlign="center"; x.textBaseline="middle"; x.fillText(String(i+1).padStart(2,"0"),P+58,cy+1);
+      x.textAlign="left"; x.fillStyle="#18221F"; x.font=`600 34px ${F}`; x.fillText(wrapLines(x,t,S-P*2-140,1)[0]||"",P+108,cy+1); yy+=rowH; }); x.textBaseline="alphabetic"; }
+  // 아래: 설계사 + 신청 버튼
+  const by=S-P-120; x.fillStyle=col; rr(x,P,by,S-P*2,120,28); x.fill(); x.fillStyle="#fff"; x.textBaseline="middle";
+  x.font=`800 38px ${F}`; x.fillText(wrapLines(x,`${d0.name||""} 보험설계사`,520,1)[0]||"",P+36,by+44); x.font=`400 26px ${F}`; x.globalAlpha=.9; x.fillText(wrapLines(x,[d0.company,d0.branch].filter(Boolean).join(" "),520,1)[0]||"",P+36,by+86); x.globalAlpha=1;
+  x.font=`800 34px ${F}`; x.textAlign="right"; x.fillText((e.btn||"무료 상담 신청")+" ▶",S-P-36,by+62); x.textAlign="left";
+  return await new Promise(r=>cv.toBlob(r,"image/jpeg",.92)); }
+const KREADY={}; const kk=e=>[e.id,e.cat,e.color,e.title,e.sub,e.btn,(e.imgs||[]).length,(e.pts||[]).join("|")].join("~");
+async function prepKakao(e){ const k=kk(e); if(KREADY[k]&&KREADY[k].img&&Date.now()-KREADY[k].t<30*60000) return KREADY[k];
+  if(!(window.Kakao&&Kakao.Share&&Kakao.isInitialized&&Kakao.isInitialized())) return null;
+  const tmo=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(new Error("timeout")),ms))]);
+  try{ const blob=await tmo(cardBlob(e),15000); const f=new File([blob],"landing.jpg",{type:"image/jpeg"}); const up=await tmo(Kakao.Share.uploadImage({file:[f]}),20000);
+    const img=up&&up.infos&&up.infos.original&&up.infos.original.url; if(!img) return null; return KREADY[k]={img,t:Date.now()}; }catch(_){ return null; } }
+window.BOIT_LPCARD=cardBlob;
 function shareMsg(e){ const d0=d(), C=LP.CATS[e.cat]||{}, u=link(e), org=[d0.company,d0.branch].filter(Boolean).join(" "), reg=(typeof PGo==="function"&&PGo().reg)||ME.reg||"";
   return `(광고) ${e.title||C.title}\n${e.sub||C.sub||""}\n▶ ${u}\n${org?org+" ":""}${d0.name||""} 보험설계사${reg?` (등록번호 ${reg})`:""}`; }
 const mob=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -59,10 +96,16 @@ function sharePop(e,first){ const u=link(e), t=shareMsg(e);
   pop({kind:"ok",title:first?"공개했습니다 · 고객에게 보내세요":"고객에게 보내기",sub:"보낼 문구 (링크 포함)\n\n"+t+"\n\n※ 상품 안내 광고라 문자·카톡은 광고 수신에 동의한 고객에게만 보내세요 (정보통신망법 제50조).",
     btns:[{t:"카톡 보내기",primary:true,keep:true,act:()=>kakao(e,t)},{t:"문자 보내기",keep:true,act:()=>sms(t)},{t:"문구 복사",keep:true,act:()=>copy(t,"문구를 복사했습니다 · 카톡·블로그에 붙여넣기(Ctrl+V)")},{t:"닫기"}]});
   const bx=document.querySelector("#cs-pop .cp-box"); if(!bx) return; bx.classList.add("lpsh"); const pp=bx.querySelector("p");
+  const kb=[...bx.querySelectorAll(".cp-btns .btn")].find(x=>x.textContent==="카톡 보내기");
+  if(kb&&window.Kakao&&Kakao.Share&&Kakao.isInitialized&&Kakao.isInitialized()&&!(KREADY[kk(e)]&&KREADY[kk(e)].img)){ kb.disabled=true; kb.textContent="카톡 카드 준비 중…"; prepKakao(e).then(()=>{ if(kb.isConnected){ kb.disabled=false; kb.textContent="카톡 보내기"; } }); }
   if(pp) pp.innerHTML=`<span class="lpsh-l">보낼 문구 · 링크 포함</span><span class="lpsh-m">${esc(t)}</span><span class="lpsh-n">상품 안내 광고라 문자·카톡은 광고 수신에 동의한 고객에게만 보내세요 (정보통신망법 제50조)</span>`; }
 async function copy(t,msg){ try{ await navigator.clipboard.writeText(t); }catch(_){ prompt("복사해서 쓰세요",t); return; } okPop(msg); }
 async function kakao(e,t){ const u=link(e);
-  if(window.Kakao&&Kakao.Share&&Kakao.isInitialized&&Kakao.isInitialized()){ try{ Kakao.Share.sendDefault({objectType:"text",text:t.length>200?t.slice(0,198)+"…":t,link:{webUrl:u,mobileWebUrl:u},buttonTitle:"자세히 보기"}); pop(null); return; }catch(_){ } }
+  const K=KREADY[kk(e)], C=LP.CATS[e.cat]||{}, d0=d(), reg=(typeof PGo==="function"&&PGo().reg)||ME.reg||"";
+  if(window.Kakao&&Kakao.Share&&Kakao.isInitialized&&Kakao.isInitialized()){ try{
+    if(K&&K.img) Kakao.Share.sendDefault({objectType:"feed",content:{title:("(광고) "+(e.title||C.title)).slice(0,60),description:`${d0.name||""} 보험설계사${reg?" · 등록번호 "+reg:""}`.slice(0,80),imageUrl:K.img,imageWidth:1080,imageHeight:1080,link:{webUrl:u,mobileWebUrl:u}},buttons:[{title:(e.btn||"무료 상담 신청하기").slice(0,14),link:{webUrl:u,mobileWebUrl:u}}]});
+    else Kakao.Share.sendDefault({objectType:"text",text:t.length>200?t.slice(0,198)+"…":t,link:{webUrl:u,mobileWebUrl:u},buttonTitle:"자세히 보기"});
+    pop(null); return; }catch(_){ } }
   if(mob()&&navigator.share){ try{ await navigator.share({text:t}); pop(null); return; }catch(err){ if(err&&err.name==="AbortError") return; } }
   copy(t,"문구를 복사했습니다 · 카카오톡 대화방에 붙여넣기(Ctrl+V) 하세요"); }
 async function sms(t){ if(mob()){ pop(null); location.href="sms:?body="+encodeURIComponent(t); return; }
