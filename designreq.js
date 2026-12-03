@@ -15,6 +15,12 @@ const okPop=(t,s)=>pop({kind:"ok",title:t,sub:s||"",btns:[{t:"확인",primary:tr
 if(typeof cloudSnap==="function"){ const orig=cloudSnap; window.cloudSnap=cloudSnap=function(){ const s=orig.apply(this,arguments); if(s&&s.me){ s.me.mgrs=ME.mgrs||[]; s.me.dreq=(ME.dreq||[]).slice(0,300); } return s; }; }
 const PRODS=["암·뇌·심","실손","간병·치매","수술비","운전자","어린이","종신","연금","치아","화재·배상","자동차","기타"];
 const ST=["의뢰함","설계서 받음","고객 제안","계약","보류"], FLOW=ST.slice(0,4);
+const MOB=!!navigator.share&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const NEXT={"의뢰함":"설계서 받았어요","설계서 받음":"고객에게 제안했어요","고객 제안":"계약됐어요"};
+/* 계약 자동 표시: 의뢰한 날 이후 시작일로 그 고객 계약이 등록되면 '계약' */
+function autoSt(){ let ch=0; (ME.dreq||[]).forEach(h=>{ if(h.cust==null&&h.name){ const L=(typeof CUSTOMERS!=="undefined"?CUSTOMERS:[]).filter(c=>c.name===h.name); if(L.length===1){ h.cust=L[0].id; ch=1; } }
+  if(h.cust==null||h.st==="계약"||h.st==="보류"||typeof CONTRACTS==="undefined") return;
+  if(CONTRACTS.some(k=>k.cust===h.cust&&String(k.start||"")>=String(h.at||"").slice(0,10))){ h.st="계약"; h.auto=1; ch=1; } }); if(ch) save(); }
 const F={cust:null,name:"",birth:"",sex:"",job:"",prods:[],budget:"",hx:"",memo:"",mgr:null};
 const d8=v=>{ const s=dg(v); return s.length===8?`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6)}`:v; };
 const age=b=>{ const m=String(b||"").match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m) return ""; const n=new Date(Date.now()+9*3600e3); let a=n.getUTCFullYear()-m[1]; if(n.getUTCMonth()+1<+m[2]||(n.getUTCMonth()+1==+m[2]&&n.getUTCDate()<+m[3])) a--; return a; };
@@ -26,6 +32,8 @@ function text(){ const a=age(F.birth), m=mgrs().find(x=>x.id===F.mgr);
     `■ 병력·고지사항: ${F.hx.trim()?"\n"+F.hx.trim():"없음"}`, F.memo.trim()?`■ 요청사항: ${F.memo.trim()}`:"",
     `— ${[ME.name,ME.company,ME.phone].filter(Boolean).join(" · ")}`].filter(Boolean).join("\n"); }
 function mount(){
+  const ch=document.querySelector('section[data-view="cust"] [data-cardcust]');
+  if(ch&&!document.querySelector("[data-drfor]")) ch.insertAdjacentHTML("beforebegin",'<button class="btn" type="button" data-drfor="1">✍ 설계의뢰</button>');
   if(!$('section[data-view="designreq"]')){ const ref=$('section[data-view="insdesk"]'); if(!ref) return;
     ref.insertAdjacentHTML("beforebegin",'<section data-view="designreq" hidden><div class="row between"><div><h1>설계의뢰</h1></div><span class="note">고객 정보·병력을 정리해 내 매니저에게 카톡으로 보냅니다</span></div><div id="dr-root" style="margin-top:12px"></div></section>'); }
   const nav=document.querySelector('nav [data-go="disclose"]');
@@ -37,7 +45,7 @@ function pick(c){ F.cust=c.id; F.name=c.name||""; F.birth=c.birth||""; F.job=c.j
   const r=dg(c.rrn7||""); F.sex=r.length===7?(/[1357]/.test(r[6])?"남":"여"):F.sex; render(); }
 function render(){ const root=$("#dr-root"); if(!root) return; if(!$("#dr-css")){ const s=document.createElement("style"); s.id="dr-css"; s.textContent=CSS; document.head.appendChild(s); }
   if(F.mgr==null){ const d=mgrs().find(x=>x.def)||mgrs()[0]; F.mgr=d?d.id:null; }
-  const H=(ME.dreq||[]);
+  autoSt(); const H=(ME.dreq||[]);
   root.innerHTML=`<div class="dr-two"><div class="panel dr-l">
     <h2>① 고객</h2>
     <div class="field"><label>저장된 고객에서 찾기 <small class="note">(없으면 아래에 바로 입력)</small></label><input id="dr-q" placeholder="고객 이름 또는 전화번호 뒷자리" autocomplete="off"><div id="dr-hits"></div></div>
@@ -52,14 +60,14 @@ function render(){ const root=$("#dr-root"); if(!root) return; if(!$("#dr-css"))
   </div><div class="dr-r">
     <div class="panel"><h2 style="margin:0 0 6px">④ 보낼 글 <small class="note">고쳐 써도 됩니다</small></h2><textarea id="dr-out" rows="12">${esc(text())}</textarea>
       <div class="dr-send"><button type="button" class="btn dr-kakao" data-drgo="kakao">💬 카톡으로 의뢰하기</button></div>
-      <ol class="dr-how"><li><b>위 노란 버튼</b>을 누르면 글이 <b>자동으로 복사</b>됩니다</li><li><b>카카오톡</b>에서 <b>매니저 대화방</b>을 엽니다</li><li>글 쓰는 칸에 <b>붙여넣기</b> 후 <b>전송</b><small>PC: 칸을 누르고 Ctrl+V · 휴대폰: 칸을 길게 눌러 [붙여넣기]</small></li></ol>
+      ${MOB?`<ol class="dr-how"><li><b>위 노란 버튼</b>을 누르면 공유 창이 뜹니다</li><li><b>카카오톡</b> → <b>매니저 대화방</b>을 고릅니다</li><li><b>전송</b>을 누르면 끝</li></ol>`:`<ol class="dr-how"><li><b>위 노란 버튼</b>을 누르면 글이 <b>자동으로 복사</b>됩니다</li><li><b>카카오톡</b>에서 <b>매니저 대화방</b>을 엽니다</li><li>글 쓰는 칸에 <b>붙여넣기</b> 후 <b>전송</b><small>PC: 칸을 누르고 Ctrl+V</small></li></ol>`}
       <p class="note" style="margin:6px 0 0">보잇은 글만 만들어 줍니다. 전송은 내 카톡으로 하며, 의뢰 기록에는 병력 내용을 남기지 않습니다. 병력은 고객 동의를 받은 범위에서만 보내세요.</p></div>
-    <div class="panel"><h2 style="margin:0 0 8px">의뢰 진행판 <small class="note">${H.length}건 · 단계를 눌러 바꾸세요</small></h2>
+    <div class="panel"><h2 style="margin:0 0 8px">의뢰 진행판 <small class="note">${H.length}건</small></h2>
       <div class="dr-sum">${FLOW.map((s,k)=>`<div class="dr-sb s${k}"><b>${H.filter(h=>h.st===s).length}</b><span>${s}</span></div>`).join('<i class="dr-ar">›</i>')}</div>
-      ${H.some(h=>h.st==="보류")?`<p class="note" style="margin:4px 0 0">보류 ${H.filter(h=>h.st==="보류").length}건</p>`:""}
-      <div class="dr-hist">${H.slice(0,30).map((h,i)=>{ const cur=FLOW.indexOf(h.st), hold=h.st==="보류";
-        return `<div class="dr-h${hold?" hold":""}"><div class="dr-ht"><span class="dr-d">${esc(h.at.slice(5,10).replace("-","."))}</span><b>${esc(h.name)}</b><span class="note">${esc(h.prods||"")}</span></div>
-        <div class="dr-step">${FLOW.map((s,k)=>`<button type="button" data-drstep="${i}|${s}" class="${!hold&&k<=cur?"on s"+cur:""}${k===cur&&!hold?" cur":""}">${k+1}. ${s}</button>`).join("")}<button type="button" data-drstep="${i}|보류" class="dr-hold${hold?" on":""}">보류</button></div></div>`; }).join("")||`<div class="dr-empty"><b>의뢰하면 여기서 단계별로 관리됩니다</b><div class="dr-step">${FLOW.map((s,k)=>`<button type="button" disabled>${k+1}. ${s}</button>`).join("")}</div></div>`}</div></div>
+      <div class="dr-add"><input id="dr-addn" placeholder="카톡으로 직접 보낸 건: 고객 이름" autocomplete="off"><button type="button" class="btn sm" data-dradd="1">+ 직접 추가</button></div>
+      <div class="dr-hist">${H.slice(0,30).map((h,i)=>{ const k=FLOW.indexOf(h.st), hold=h.st==="보류", done=h.st==="계약";
+        return `<div class="dr-h${hold?" hold":""}"><div class="dr-ht"><span class="dr-d">${esc(String(h.at).slice(5,10).replace("-","."))}</span><b>${esc(h.name)}</b><span class="dr-badge s${hold?"h":k}">${esc(h.st)}${h.auto?" (자동)":""}</span><span class="note">${esc(h.prods||"")}</span></div>
+        <div class="dr-act">${done||hold?"":`<button type="button" class="dr-next s${k+1}" data-drnext="${i}">✓ ${NEXT[h.st]}</button>`}<span class="dr-mini">${k>0||hold?`<button type="button" class="lnk" data-drback="${i}">되돌리기</button>`:""}${done||hold?"":`<button type="button" class="lnk" data-drhold="${i}">보류</button>`}</span></div></div>`; }).join("")||`<p class="note dr-empty">의뢰하면 여기에 쌓입니다. 설계서를 받으면 <b>✓ 버튼 한 번</b>만 누르세요. 계약은 그 고객 계약을 등록하면 자동으로 바뀝니다.</p>`}</div></div>
   </div></div>`; }
 function mgrEdit(id){ const m=mgrs().find(x=>x.id===id)||{};
   pop({kind:"ask",title:id?"매니저 수정":"매니저 추가",btns:[{t:"취소"}]}); const w=$("#cs-pop .cp-box"); if(!w) return;
@@ -75,13 +83,17 @@ function check(){ const p=[]; if(!F.name.trim()) p.push("고객 이름"); if(!/^
 function log(){ const m=mgrs().find(x=>x.id===F.mgr); (ME.dreq=ME.dreq||[]).unshift({at:new Date(Date.now()+9*3600e3).toISOString().slice(0,16).replace("T"," "),name:F.name,birth:F.birth,cust:F.cust,mgr:"",prods:F.prods.join(","),st:"의뢰함"}); save(); }
 async function send(how){ if(!check()) return; const t=$("#dr-out").value; const m=mgrs().find(x=>x.id===F.mgr)||{};
   /* 2026-12-03 대표 지시: 매니저 의뢰는 보통 카톡 → 버튼 하나. 휴대폰(공유 기능 있음)은 공유 창, PC는 복사 */
-  if(how==="kakao") how="copy"; /* 안내(복사 → 대화방 → 붙여넣기)와 똑같이 PC·휴대폰 모두 복사로 통일 */
+  if(how==="kakao") how=MOB?"share":"copy"; /* 2026-12-03: 휴대폰은 공유 창으로 카톡 바로, PC는 복사 */
   if(how==="copy"){ try{ await navigator.clipboard.writeText(t); }catch(e){ pop({kind:"warn",title:"복사하지 못했습니다",sub:"글을 직접 선택해 복사하세요.",btns:[{t:"확인",primary:true}]}); return; }
     log(); render(); okPop("글을 복사했습니다 ✓","이제 카카오톡 → 매니저 대화방 → 글 쓰는 칸을 누르고 Ctrl+V(붙여넣기) → 전송하세요."); return; }
   if(how==="share"){ if(!navigator.share){ pop({kind:"warn",title:"이 기기에서는 공유를 쓸 수 없습니다",sub:"PC에서는 [복사하기] 후 카톡 PC에 붙여넣으세요.",btns:[{t:"확인",primary:true}]}); return; }
     try{ await navigator.share({text:t}); log(); render(); okPop("공유 창을 열었습니다","카카오톡을 고르고 매니저 대화방으로 보내세요."); }catch(e){} return; }
   if(how==="sms"){ const ph=dg(m.phone); if(!ph){ pop({kind:"warn",title:"매니저 휴대폰 번호가 없습니다",sub:"매니저 [수정]에서 번호를 넣거나 [복사하기]를 쓰세요.",btns:[{t:"확인",primary:true}]}); return; }
     log(); location.href=`sms:${ph}${/iPhone|iPad/.test(navigator.userAgent)?"&":"?"}body=${encodeURIComponent(t)}`; render(); } }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-drfor]"); if(!b) return;
+  const c=(typeof CUR!=="undefined"&&typeof CUSTOMERS!=="undefined")?CUSTOMERS.find(x=>x.id===CUR):null; if(!c) return;
+  Object.assign(F,{cust:null,name:"",birth:"",sex:"",job:"",prods:[],budget:"",hx:"",memo:""}); pick(c); if(typeof go==="function") go("designreq"); });
+document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target&&e.target.id==="dr-addn"){ e.preventDefault(); const b=document.querySelector("[data-dradd]"); if(b) b.click(); } });
 document.addEventListener("input",e=>{ const t=e.target; if(!t.closest||!t.closest("#dr-root")) return;
   if(t.id==="dr-q"){ const h=$("#dr-hits"); const L=custList(t.value); h.innerHTML=L.map(c=>`<button type="button" class="dr-hit" data-drc="${c.id}">${esc(c.name)} <small>${esc(c.birth||"")} · ${esc(String(c.phone||"").slice(-4))}</small></button>`).join(""); return; }
   if(t.dataset.dr){ let v=t.value; if(t.dataset.dr==="birth"&&dg(v).length===8){ v=d8(v); t.value=v; } F[t.dataset.dr]=v; const o=$("#dr-out"); if(o) o.value=text(); } });
@@ -89,7 +101,12 @@ document.addEventListener("click",e=>{ const t=e.target; if(!t.closest||!t.close
   const c=t.closest("[data-drc]"); if(c){ const cu=CUSTOMERS.find(x=>x.id===+c.dataset.drc); if(cu) pick(cu); return; }
   const sx=t.closest("[data-drsex]"); if(sx){ F.sex=F.sex===sx.dataset.drsex?"":sx.dataset.drsex; render(); return; }
   const p=t.closest("[data-drp]"); if(p){ const v=p.dataset.drp; F.prods=F.prods.includes(v)?F.prods.filter(x=>x!==v):[...F.prods,v]; render(); return; }
-  const sp=t.closest("[data-drstep]"); if(sp){ const [i,v]=sp.dataset.drstep.split("|"); const h=(ME.dreq||[])[+i]; if(h){ h.st=(v==="보류"&&h.st==="보류")?"의뢰함":v; save(); render(); } return; }
+  const nx=t.closest("[data-drnext]"); if(nx){ const h=ME.dreq[+nx.dataset.drnext]; if(h){ h.st=FLOW[FLOW.indexOf(h.st)+1]||h.st; delete h.auto; save(); render(); } return; }
+  const bk=t.closest("[data-drback]"); if(bk){ const h=ME.dreq[+bk.dataset.drback]; if(h){ h.st=h.st==="보류"?(h.prev||"의뢰함"):FLOW[Math.max(0,FLOW.indexOf(h.st)-1)]; delete h.auto; save(); render(); } return; }
+  const hd=t.closest("[data-drhold]"); if(hd){ const h=ME.dreq[+hd.dataset.drhold]; if(h){ h.prev=h.st; h.st="보류"; save(); render(); } return; }
+  if(t.closest("[data-dradd]")){ const n=($("#dr-addn").value||"").trim(); if(!n){ $("#dr-addn").focus(); return; }
+    const L=(typeof CUSTOMERS!=="undefined"?CUSTOMERS:[]).filter(c=>c.name===n);
+    (ME.dreq=ME.dreq||[]).unshift({at:new Date(Date.now()+9*3600e3).toISOString().slice(0,16).replace("T"," "),name:n,birth:L.length===1?L[0].birth||"":"",cust:L.length===1?L[0].id:null,mgr:"",prods:"카톡 직접",st:"의뢰함"}); save(); render(); return; }
   if(t.closest("[data-drmadd]")){ mgrEdit(null); return; }
   const me=t.closest("[data-drmed]"); if(me){ e.preventDefault(); mgrEdit(+me.dataset.drmed); return; }
   const g=t.closest("[data-drgo]"); if(g){ send(g.dataset.drgo); return; } });
@@ -111,6 +128,11 @@ const CSS=`.dr-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr
 .dr-step button.on{color:#fff;border-color:transparent}.dr-step button.cur{box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(0,0,0,.15)}
 .dr-step button.on.s0{background:#4C6EF5}.dr-step button.on.s1{background:#7048E8}.dr-step button.on.s2{background:#F08C00}.dr-step button.on.s3{background:#0CA678}
 .dr-step .dr-hold{margin-left:auto}.dr-step .dr-hold.on{background:#868E96;color:#fff}
+.dr-add{display:flex;gap:6px;margin-top:10px}.dr-add input{flex:1;min-width:0;padding:7px 10px;border:1px solid #DEE2E6;border-radius:8px}
+.dr-badge{font-size:11.5px;font-weight:800;color:#fff;border-radius:999px;padding:2px 8px;white-space:nowrap}.dr-badge.s0{background:#4C6EF5}.dr-badge.s1{background:#7048E8}.dr-badge.s2{background:#F08C00}.dr-badge.s3{background:#0CA678}.dr-badge.sh{background:#868E96}
+.dr-act{display:flex;align-items:center;gap:8px}.dr-next{border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13.5px;color:#fff;cursor:pointer;flex:1;max-width:260px}
+.dr-next.s1{background:#7048E8}.dr-next.s2{background:#F08C00}.dr-next.s3{background:#0CA678}.dr-mini{margin-left:auto;display:flex;gap:10px;font-size:12px}.dr-mini .lnk{color:#868E96;font-size:12px}
+.dr-empty{text-align:left;border:1px dashed #CED4DA;border-radius:12px;padding:10px 12px;margin:0}
 .dr-sum{display:flex;align-items:center;gap:4px}.dr-ar{color:#ADB5BD;font-style:normal;font-weight:800}
 .dr-sb{flex:1;text-align:center;border-radius:10px;padding:6px 2px;color:#fff}.dr-sb b{display:block;font-size:20px;line-height:1.1}.dr-sb span{font-size:11.5px;font-weight:700}
 .dr-sb.s0{background:#4C6EF5}.dr-sb.s1{background:#7048E8}.dr-sb.s2{background:#F08C00}.dr-sb.s3{background:#0CA678}
