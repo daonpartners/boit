@@ -3665,7 +3665,7 @@ $("#f-pw").addEventListener("submit",e=>{e.preventDefault(); const m=$("#pw-msg"
   if($("#pw1").value!==$("#pw2").value) return m.textContent="새 비밀번호가 서로 다릅니다.";
   e.target.reset(); m.textContent="변경했습니다 (시범: 실제 저장 없음).";});
 /* 카카오 채널 문의 (2026-12-03) — 채널 URL을 받으면 KCH_URL에 넣는다 (예: https://pf.kakao.com/_xxxxx) */
-const KCH_URL="";
+const KCH_URL="https://pf.kakao.com/_xkxlBWX";
 { const g=$("#kq-go"); if(g){ g.href=KCH_URL?KCH_URL.replace(/\/$/,"")+"/chat":"https://pf.kakao.com"; g.onclick=e=>{ if(!KCH_URL){ e.preventDefault(); alert("카카오톡 검색창에 @boit 를 검색해 채널을 열고 [채팅]으로 문의해 주세요."); } }; } }
 
 /* 홈 통합검색 · 바로가기 */
