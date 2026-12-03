@@ -131,9 +131,12 @@ const DUTY_IT={multi:{n:"다중이용업소 화재배상책임",gl:"multi-use",d
 const COMMON_DOCS=["사업자등록증","현재 가입 증권 (있으면)","최근 사고·보험금 청구 이력"];
 
 const G={cust:null,name:"",boss:"",biz:"rest",addr:"",floor:"1",area:"",bfl:"",own:"rent",sales:"",staff:"",acc:"",fl:new Set(BIZ[0][3]),off:new Set(),lim:{},got:new Set(),
-  to:{ins:"",who:"",fax:""},from:"",till:"",memo:""};
+  to:{ins:"",who:"",fax:"",code:""},from:"",till:"",memo:""};
 const LS="boit_gi_fax";
 const loadFax=()=>{ try{ return JSON.parse(localStorage.getItem(LS)||"{}"); }catch(_){ return {}; } };
+/* 설계사 코드는 보험사마다 달라서 보험사별로 기억 (ME.fcodes, 2026-12-04 대표 지시: 마이페이지 한 칸 → 견적 요청서 보험사별) */
+function codeFill(){ const c=(typeof ME!=="undefined"&&ME.fcodes&&ME.fcodes[G.to.ins])||""; G.to.code=c; const x=$("#gi-tocode"); if(x) x.value=c; }
+if(typeof cloudSnap==="function"){ const o=cloudSnap; window.cloudSnap=cloudSnap=function(){ const r=o.apply(this,arguments); if(r&&r.me) r.me.fcodes=(typeof ME!=="undefined"&&ME.fcodes)||{}; return r; }; }
 const saveFax=(ins,fax)=>{ try{ const o=loadFax(); o[ins]=fax; localStorage.setItem(LS,JSON.stringify(o)); }catch(_){ } };
 
 function duty(){
@@ -261,6 +264,7 @@ function render(){
         <div class="field"><label for="gi-toins-s">받는 보험사</label>${insSel()}</div>
         <div class="field"><label>담당자 (부서)</label><input data-gito="who" value="${esc(G.to.who)}" placeholder="예: 일반보험 인수팀"></div>
         <div class="field"><label>받는 팩스번호</label><input id="gi-tofax" data-gito="fax" inputmode="tel" value="${esc(G.to.fax)}" placeholder="담당 부서 팩스"></div>
+        <div class="field"><label>내 설계사 코드 <small class="note">이 보험사에 등록된 코드 · 보험사별로 기억</small></label><input id="gi-tocode" data-gito="code" value="${esc(G.to.code||"")}" placeholder="예: 이 보험사 설계사 코드" autocomplete="off"></div>
       </div>
       <div class="fgrid">
         <div class="field"><label>보험 시작일</label><input data-gi="from" value="${esc(G.from)}" placeholder="2026-12-01"></div>
@@ -314,7 +318,7 @@ function sheet(){
   const got=docRows().filter(r=>r.kind==="doc"&&r.on).map(r=>r.d);
   $("#sheets-gq").innerHTML=`<div class="a4 gq"><div class="row between" style="align-items:flex-end"><div><div class="pz-k" style="font-size:11px;letter-spacing:.12em;color:var(--ink2)">QUOTATION REQUEST</div><h3>일반보험 견적 요청서</h3></div><span style="font-size:12px;color:var(--ink2)">요청일 ${td()}</span></div>
    <div class="gq-to"><div><span>받는 곳</span><b>${esc(G.to.ins||"보험사")}</b> ${esc(G.to.who||"")}<br><span style="display:inline">팩스</span> ${esc(G.to.fax||"–")}</div>
-    <div><span>보내는 사람</span><table class="gq-me"><tr><td>소속</td><td>${esc([me.company,me.branch].filter(Boolean).join(" ")||"–")}</td></tr><tr><td>이름</td><td><b>${esc(me.name||"–")}</b></td></tr><tr><td>코드</td><td>${esc(me.fcode||"–")}</td></tr><tr><td>전화</td><td>${esc(me.phone||"–")}</td></tr></table></div></div>
+    <div><span>보내는 사람</span><table class="gq-me"><tr><td>소속</td><td>${esc([me.company,me.branch].filter(Boolean).join(" ")||"–")}</td></tr><tr><td>이름</td><td><b>${esc(me.name||"–")}</b></td></tr>${G.to.code?`<tr><td>설계사 코드</td><td>${esc(G.to.code)}</td></tr>`:""}<tr><td>전화</td><td>${esc(me.phone||"–")}</td></tr></table></div></div>
    <div class="sec"><div class="st">사업장 정보</div><table class="pz-t"><tbody>${rows.map(r=>`<tr><td style="width:15%;color:var(--ink2)">${r[0]}</td><td style="width:35%">${esc(r[1])}</td><td style="width:15%;color:var(--ink2)">${r[2]}</td><td>${esc(r[3])}</td></tr>`).join("")}</tbody></table></div>
    <div class="sec"><div class="st">요청 담보 <span>${P.length}개</span></div><table class="pz-t"><thead><tr><th style="width:40%">종목·특약</th><th>희망 가입금액·한도</th><th style="width:18%">구분</th></tr></thead><tbody>${P.map(x=>{ const v=G.lim[x.k]!=null?G.lim[x.k]:(x.lim||""); return `<tr><td><b>${esc(x.n)}</b></td><td>${esc(v||"견적 시 제안 요청")}</td><td>${x.duty?(x.st==="y"?"의무보험":"의무 여부 확인"):"임의"}</td></tr>`; }).join("")||'<tr><td colspan="3">요청 담보를 고르세요</td></tr>'}</tbody></table></div>
    <div class="sec"><div class="st">첨부·준비 서류</div><div class="gq-docs">${got.map(d=>`<span>${G.got.has(d)?"☑":"☐"} ${esc(d)}</span>`).join("")}</div><p style="margin:2px 0 0;font-size:11.5px;color:var(--ink2)">☑ 첨부 · ☐ 요청 시 추가 제출 (질문서는 귀사 양식으로 보내 주시면 작성해 회신합니다)</p></div>
@@ -340,8 +344,8 @@ function need(){ if(!picked().length){ msg("요청할 보험을 1개 이상 고�
 document.addEventListener("input",e=>{ const t=e.target; if(!t.closest||!t.closest("#gi-root")) return;
   if(t.id==="gi-bq"){ const L=bizFind(t.value); $("#gi-bf").innerHTML=t.value.trim().length<2?"":L.length?L.slice(0,6).map(b=>`<button type="button" data-gibq="${b[0]}">${esc(b[1])}</button>`).join(""):'<span>맞는 업종이 없습니다 — 가장 비슷한 업종을 고르고 아래 해당 항목을 직접 체크하세요</span>'; return; }
   if(t.dataset.gi){ G[t.dataset.gi]=t.value; if(t.dataset.gi==="biz"){ const b=BIZ.find(x=>x[0]===t.value); G.fl=new Set(b?b[3]:[]); G.off=new Set(); render(); return; } if(["floor","area","bfl","own","sales","acc","addr"].includes(t.dataset.gi)) paint(); else sheet(); return; }
-  if(t.id==="gi-toins-s"){ const i=$("#gi-toins"); if(t.value==="__etc"){ if(i){ i.hidden=false; i.value=""; i.focus(); } G.to.ins=""; } else { if(i){ i.hidden=true; i.value=t.value; } G.to.ins=t.value; const f=loadFax()[t.value]; const x=$("#gi-tofax"); G.to.fax=f||""; if(x) x.value=G.to.fax; } sheet(); return; }
-  if(t.dataset.gito){ G.to[t.dataset.gito]=t.value; if(t.dataset.gito==="ins"){ const f=loadFax()[t.value]; if(f){ G.to.fax=f; const x=$("#gi-tofax"); if(x) x.value=f; } } sheet(); return; }
+  if(t.id==="gi-toins-s"){ const i=$("#gi-toins"); if(t.value==="__etc"){ if(i){ i.hidden=false; i.value=""; i.focus(); } G.to.ins=""; } else { if(i){ i.hidden=true; i.value=t.value; } G.to.ins=t.value; const f=loadFax()[t.value]; const x=$("#gi-tofax"); G.to.fax=f||""; if(x) x.value=G.to.fax; codeFill(); } sheet(); return; }
+  if(t.dataset.gito){ G.to[t.dataset.gito]=t.value; if(t.dataset.gito==="ins"){ const f=loadFax()[t.value]; if(f){ G.to.fax=f; const x=$("#gi-tofax"); if(x) x.value=f; } codeFill(); } if(t.dataset.gito==="code"&&G.to.ins&&typeof ME!=="undefined"){ (ME.fcodes=ME.fcodes||{})[G.to.ins]=t.value.trim(); try{ if(typeof cloudSave==="function") cloudSave(); }catch(_){} } sheet(); return; }
   if(t.dataset.gilim){ G.lim[t.dataset.gilim]=t.value; sheet(); return; }
 });
 document.addEventListener("change",e=>{ const t=e.target; if(!t.closest||!t.closest("#gi-root")) return;
