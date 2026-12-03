@@ -1583,7 +1583,7 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
         <label class="drop" for="imp-file">엑셀·CSV 파일 고르기</label>
         <input type="file" id="imp-file" accept=".xlsx,.xls,.csv" hidden>
         <div id="imp-prev"></div>
-        <div class="row"><button class="btn primary" id="imp-go" type="button" disabled>가져오기</button><button class="btn" type="button" data-close="imp">닫기</button><span class="note" id="imp-msg"></span></div>
+        <div class="row"><button class="btn primary" id="imp-go" type="button" disabled>저장하기</button><button class="btn" type="button" data-close="imp">닫기</button><span class="note" id="imp-msg"></span></div>
       </div>
 
       <div class="panel" style="margin-top:14px">
@@ -3501,7 +3501,7 @@ $("#imp-file").onchange=async e=>{
       if(o.rrn){ const g7=o.rrn[6], cen={"1":"19","2":"19","5":"19","6":"19","3":"20","4":"20","7":"20","8":"20","9":"18","0":"18"}[g7]; const b=`${cen}${o.rrn.slice(0,2)}-${o.rrn.slice(2,4)}-${o.rrn.slice(4,6)}`; o.birth=b; } /* 주민번호가 있으면 생년월일은 주민번호 기준 (같은 날짜를 4자리·2자리로 적은 차이로 막지 않음) */
       o.err=!o.name?"고객명 없음":!phoneOk(o.phone)?"휴대폰 형식 오류":rr&&rr.length!==13?"주민번호 13자리 아님":o.rrnErr||""; return o;});
     const bad=IMP.filter(x=>x.err).length, ok=IMP.length-bad;
-    $("#imp-prev").innerHTML=`<p class="note" style="margin:0 0 6px">${IMP.length}줄 읽음 · 가져올 수 있음 ${ok}줄 · 오류 ${bad}줄 (오류 줄은 건너뜁니다)</p><div class="tbl-wrap scrollbox"><table><thead><tr><th>줄</th><th>고객명</th><th>주민번호</th><th>휴대폰</th><th>주소</th><th>보종</th><th>보험사</th><th>상품명</th><th>계약일</th><th>확인</th></tr></thead><tbody>${IMP.slice(0,200).map(x=>`<tr><td class="num">${x.line}</td><td>${esc(x.name)}</td><td class="num">${x.rrn?x.rrn.slice(0,6)+"-"+x.rrn[6]+"******":""}</td><td class="num">${esc(x.phone)}</td><td>${esc(x.addr1)}</td><td>${esc(inferKind(x.kind,x.product)) }</td><td>${esc(x.insurer)}</td><td>${esc(x.product)}</td><td class="num">${x.start}</td><td>${x.err?`<span class="pill bad">${x.err}</span>`:'<span class="pill ok">정상</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+    $("#imp-prev").innerHTML=`<p class="note" style="margin:0 0 6px">${IMP.length}줄 읽음 · 저장할 수 있음 ${ok}줄 · 오류 ${bad}줄 (오류 줄은 건너뜁니다) · <b>아직 저장 전입니다. 확인 후 아래 [저장하기]를 누르세요.</b></p><div class="tbl-wrap scrollbox"><table><thead><tr><th>줄</th><th>고객명</th><th>주민번호</th><th>휴대폰</th><th>주소</th><th>보종</th><th>보험사</th><th>상품명</th><th>계약일</th><th>확인</th></tr></thead><tbody>${IMP.slice(0,200).map(x=>`<tr><td class="num">${x.line}</td><td>${esc(x.name)}</td><td class="num">${x.rrn?x.rrn.slice(0,6)+"-"+x.rrn[6]+"******":""}</td><td class="num">${esc(x.phone)}</td><td>${esc(x.addr1)}</td><td>${esc(inferKind(x.kind,x.product)) }</td><td>${esc(x.insurer)}</td><td>${esc(x.product)}</td><td class="num">${x.start}</td><td>${x.err?`<span class="pill bad">${x.err}</span>`:'<span class="pill ok">정상</span>'}</td></tr>`).join("")}</tbody></table></div>`;
     const nr=IMP.filter(x=>!x.err&&x.rrn).length;
     if(nr) $("#imp-prev").insertAdjacentHTML("beforeend",`<label class="row note" style="gap:8px;margin:10px 0 0;align-items:flex-start"><input type="checkbox" class="need" id="imp-rrnag"> 주민번호가 있는 ${nr}명 모두에게 보관 목적(보험 계약 관리·보험금 청구)과 기간을 알리고 동의를 받았으며, 보관 책임이 저에게 있음을 확인합니다. 뒷자리는 내 보안 비밀번호로 암호화해 저장됩니다.</label>`);
     $("#imp-go").disabled=ok===0; $("#imp-msg").textContent="";
