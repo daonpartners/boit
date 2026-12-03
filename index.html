@@ -2848,7 +2848,7 @@ CDOC.idcopy=["신분증 사본","신분증 정보를 입력하지 않으면 필�
 CDOC.famcert=["가족관계증명서 + 법정대리인 신분증 사본","미성년자 청구 · 친권자 확인 (법원 후견인은 판결문)","L"];
 CDOC.bank=["통장 사본","새 계좌로 받을 때 · 수익자 명의","L"];
 const allFiles=()=>Object.values(S.docs).flat();
-const digits=v=>(v||"").replace(/\D/g,"");
+const digits=v=>String(v??"").replace(/\D/g,""); /* 2026-12-03: 엑셀 숫자 칸(휴대폰·주민번호·보험료)도 읽게 */
 function rrnOk(v){const d=digits(v); if(d.length!==13) return false; const g=+d[6]; if(g<1||g>8) return false;
   const yy=+d.slice(0,2),mm=+d.slice(2,4),dd=+d.slice(4,6), cen=(g<=2||g===5||g===6)?1900:2000;
   const dt=new Date(cen+yy,mm-1,dd); return dt.getMonth()===mm-1&&dt.getDate()===dd;}
@@ -3496,8 +3496,8 @@ $("#imp-file").onchange=async e=>{
   try{
     const wb=XLSX.read(await f.arrayBuffer(),{type:"array"}); const ws=wb.Sheets[wb.SheetNames[0]];
     const rows=XLSX.utils.sheet_to_json(ws,{defval:"",raw:true});
-    IMP=rows.map((r,i)=>{const g=k=>String(r[k]??"").trim(); const o={line:i+2,name:g("고객명"),type:g("구분")==="가망"?"가망":"관리",birth:normDate(r["생년월일"]),phone:fmtPhone(g("휴대폰")),addr1:[g("주소"),g("상세주소")].filter(Boolean).join(" "),addr2:"",job:g("직업"),kind:g("보종"),carNo:g("차량번호"),bizName:g("사업장명"),bizType:g("업종"),insurer:g("보험사"),product:g("상품명"),policyNo:g("증권번호"),start:normDate(r["계약일"]),end:normDate(r["만기일"]),premium:digits(r["월보험료"])};
-      const rr=digits(r["주민등록번호"]); o.rrn=rr.length===13?rr:""; /* 주민번호: 원문은 이 화면 메모리에만, 저장 시 뒷자리 암호화 */
+    IMP=rows.map((r,i)=>{const g=k=>String(r[k]??"").trim(); const o={line:i+2,name:g("고객명"),type:g("구분")==="가망"?"가망":"관리",birth:normDate(r["생년월일"]),phone:fmtPhone((p=>/^1\d{8,9}$/.test(p)?"0"+p:p)(digits(r["휴대폰"]))) /* 엑셀이 숫자로 바꿔 앞 0이 빠진 번호 복구 */,addr1:[g("주소"),g("상세주소")].filter(Boolean).join(" "),addr2:"",job:g("직업"),kind:g("보종"),carNo:g("차량번호"),bizName:g("사업장명"),bizType:g("업종"),insurer:g("보험사"),product:g("상품명"),policyNo:g("증권번호"),start:normDate(r["계약일"]),end:normDate(r["만기일"]),premium:digits(r["월보험료"])};
+      let rr=digits(r["주민등록번호"]); if(typeof r["주민등록번호"]==="number"&&rr.length===12) rr="0"+rr; /* 2000년대생 앞 0 빠짐 */ o.rrn=rr.length===13?rr:""; /* 주민번호: 원문은 이 화면 메모리에만, 저장 시 뒷자리 암호화 */
       if(o.rrn){ const g7=o.rrn[6], cen={"1":"19","2":"19","5":"19","6":"19","3":"20","4":"20","7":"20","8":"20","9":"18","0":"18"}[g7]; const b=`${cen}${o.rrn.slice(0,2)}-${o.rrn.slice(2,4)}-${o.rrn.slice(4,6)}`; o.birth=b; } /* 주민번호가 있으면 생년월일은 주민번호 기준 (같은 날짜를 4자리·2자리로 적은 차이로 막지 않음) */
       o.err=!o.name?"고객명 없음":!phoneOk(o.phone)?"휴대폰 형식 오류":rr&&rr.length!==13?"주민번호 13자리 아님":o.rrnErr||""; return o;});
     const bad=IMP.filter(x=>x.err).length, ok=IMP.length-bad;
@@ -3505,7 +3505,7 @@ $("#imp-file").onchange=async e=>{
     const nr=IMP.filter(x=>!x.err&&x.rrn).length;
     if(nr) $("#imp-prev").insertAdjacentHTML("beforeend",`<label class="row note" style="gap:8px;margin:10px 0 0;align-items:flex-start"><input type="checkbox" class="need" id="imp-rrnag"> 주민번호가 있는 ${nr}명 모두에게 보관 목적(보험 계약 관리·보험금 청구)과 기간을 알리고 동의를 받았으며, 보관 책임이 저에게 있음을 확인합니다. 뒷자리는 내 보안 비밀번호로 암호화해 저장됩니다.</label>`);
     $("#imp-go").disabled=ok===0; $("#imp-msg").textContent="";
-  }catch(err){$("#imp-msg").textContent="파일을 읽지 못했습니다. 엑셀(.xlsx) 또는 CSV인지 확인하세요.";}
+  }catch(err){$("#imp-msg").textContent="파일을 읽지 못했습니다. 엑셀(.xlsx) 또는 CSV인지 확인하세요. ("+String(err&&err.message||err).slice(0,60)+")";}
 };
 $("#imp-go").onclick=async()=>{
   let nc=0,nk=0,nr=0,nskip=0; const hasR=IMP.some(x=>!x.err&&x.rrn);
