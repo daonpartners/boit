@@ -5629,6 +5629,7 @@ document.addEventListener("click",async e=>{
     if(!/^[a-z0-9][a-z0-9-]{3,29}$/.test(p.slug)){ m.textContent="링크 주소는 영문 소문자·숫자 4~30자로 적어 주세요."; return; }
     if(!ME.name||!ME.phone){ m.textContent="마이페이지에서 이름과 전화번호를 먼저 넣어 주세요."; return; }
     if(!window.BOIT_AD||!BOIT_AD.regOk(p.reg)){ m.textContent="보험설계사 등록번호를 넣어 주세요. 소속 등록된 설계사만 광고할 수 있습니다(금소법)."; const f=$("#hp-reg"); if(f) f.focus(); return; }
+    if(BOIT_AD.expired(p)){ m.textContent=`심의필 유효기간(1년, ${BOIT_AD.until(p)}까지)이 지났습니다. 다시 심의를 받아 새 번호를 넣어 주세요.`; const f=$("#hp-sim"); if(f) f.focus(); return; }
     if(BOIT_AD.changed(p,"hp")){ m.textContent="심의 받은 뒤 페이지 내용이 바뀌었습니다. [심의용 내려받기]로 다시 심의를 받아 새 번호를 넣어 주세요."; const f=$("#hp-sim"); if(f) f.focus(); return; }
     if(!BOIT_AD.simOk(p.sim)){ m.textContent="광고 심의필 번호를 넣어 주세요. 소속 대리점 준법감시인 심의를 받은 뒤 공개할 수 있습니다(금소법 제22조)."; const f=$("#hp-sim"); if(f) f.focus(); return; }
     if(ME.demo||typeof CLOUD==="undefined"||!CLOUD.user||!CLOUD.sb){ m.textContent="체험 모드에서는 공개할 수 없습니다. 회원가입 후 이용하세요."; return; }
@@ -6248,13 +6249,13 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 <script src="aidoc.js?v=16"></script>
 <script src="sokji.js?v=8"></script>
 <script src="kcd-search.js?v=1"></script>
-<script src="event.js?v=20"></script>
+<script src="event.js?v=21"></script>
 <script src="disclose2.js?v=12"></script>
 <script src="biz-open.js?v=22"></script>
 <script src="online.js?v=35"></script>
 <!-- 가설계 화면 삭제 (2026-11-25 대표 지시) -->
 <script src="autosend.js?v=3"></script>
-<script src="cardsend.js?v=34"></script><script src="msgplus.js?v=3"></script><script src="strategy.js?v=3"></script><script src="designreq.js?v=8"></script><script src="adcomply.js?v=4"></script><script src="landing-render.js?v=2"></script><script src="landing.js?v=3"></script><script src="custplus.js?v=1"></script><script src="custrel.js?v=1"></script>
+<script src="cardsend.js?v=34"></script><script src="msgplus.js?v=3"></script><script src="strategy.js?v=3"></script><script src="designreq.js?v=8"></script><script src="adcomply.js?v=5"></script><script src="landing-render.js?v=2"></script><script src="landing.js?v=4"></script><script src="custplus.js?v=1"></script><script src="custrel.js?v=1"></script>
 <script src="notify.js?v=6"></script><script src="lp-motion.js?v=1" defer></script><script src="app-motion.js?v=1" defer></script><script src="demo-guard.js?v=4" defer></script><script src="legal-inline.js?v=1" defer></script><script src="ai-consent.js?v=6"></script><script src="doc-vault.js?v=1" defer></script>
 <script>
 /* 앱 설치 (바탕화면·홈 화면 아이콘) */

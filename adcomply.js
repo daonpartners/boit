@@ -12,7 +12,12 @@ const regOk=r=>String(r||"").replace(/\D/g,"").length>=6;
 const KEYS={ev:["title","sub","body","gift","cta","imgs"],lp:["cat","tpl","img","title","sub","pts","faq","form","btn"],hp:["title","greet","kakao","email","office","tags","career","showClaim","showNews","showCheck"]};
 function hash(o,k){ const t=JSON.stringify((KEYS[k]||[]).map(x=>{ const v=o&&o[x]; return Array.isArray(v)?v.map(y=>typeof y==="string"&&y.length>200?y.length+":"+y.slice(-40):y):v; })); let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return (h>>>0).toString(36); }
 const changed=(o,k)=>!!(o&&o.sim&&o.simHash&&o.simHash!==hash(o,k));
-window.BOIT_AD={simOk,regOk,hash,changed,KEYS};
+/* 심의필 유효기간 1년 (2026-12-03 대표 확인: 보통 1년, 1년 안에 날짜만 바꾸는 것은 괜찮음) */
+const addY=d=>{ const t=new Date(d+"T00:00:00Z"); t.setUTCFullYear(t.getUTCFullYear()+1); t.setUTCDate(t.getUTCDate()-1); return t.toISOString().slice(0,10); };
+const until=o=>o&&o.simAt?addY(o.simAt):"";
+const expired=o=>{ const u=until(o); return !!u&&new Date(Date.now()+9*3600e3).toISOString().slice(0,10)>u; };
+const stamp=(o,k)=>{ if(!o) return; o.simHash=hash(o,k); o.simAt=new Date(Date.now()+9*3600e3).toISOString().slice(0,10); };
+window.BOIT_AD={simOk,regOk,hash,changed,KEYS,until,expired,stamp};
 /* ===== 심의용 내려받기 (2026-12-03 대표 지시) =====
    심의필이 없으면 공개가 안 되므로, 고객이 볼 화면 전체를 한 장 이미지로 저장해 준법감시인에게 보낼 수 있게 함.
    맨 위에 '광고 심의용 · 미공개'·종류·제목·게시기간·설계사·등록번호·작성일, 이벤트는 아래에 발송 문구까지 넣음 */
@@ -55,9 +60,9 @@ async function exportAd(kind,btn,fmt){ const I=info(kind), el=document.querySele
     const m=btn.parentElement&&btn.parentElement.querySelector(".adx-msg"); if(m) m.textContent="저장했습니다 → 소속 대리점 준법감시인에게 보내고, 받은 심의필 번호를 위 칸에 넣으세요.";
   }catch(e){ console.error("adx",e); alert("이미지를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요."); }
   finally{ keep.reverse().forEach(([n,st])=>{ if(st==null) n.removeAttribute("style"); else n.setAttribute("style",st); }); btn.disabled=false; btn.textContent=old; } }
-const BTN=k=>`<div class="adx"><b class="adx-t">📄 심의용 내려받기</b><button type="button" class="btn sm adx-btn" data-adx="${k}" data-fmt="png">PNG 이미지</button><button type="button" class="btn sm adx-btn" data-adx="${k}" data-fmt="pdf">PDF</button><span class="adx-msg">고객 화면 전체를 한 장으로 저장 → 준법감시인에게 보내세요. 심의 뒤 내용을 고치면 다시 심의가 필요합니다(날짜 변경은 소속 규정 확인).</span></div>`;
+const BTN=k=>`<div class="adx"><b class="adx-t">📄 심의용 내려받기</b><button type="button" class="btn sm adx-btn" data-adx="${k}" data-fmt="png">PNG 이미지</button><button type="button" class="btn sm adx-btn" data-adx="${k}" data-fmt="pdf">PDF</button><span class="adx-msg">고객 화면 전체를 한 장으로 저장 → 준법감시인에게 보내세요. 심의필은 넣은 날부터 1년 유효 · 그 안에 날짜만 바꾸는 것은 그대로 쓸 수 있고, 내용을 고치면 다시 심의가 필요합니다.</span></div>`;
 function putBtns(){ [["#hp-sim","hp"],['[data-evf="sim"]',"ev"],['[data-lpf="sim"]',"lp"]].forEach(([sel,k])=>{ const f=document.querySelector(sel); if(!f) return; const box=f.closest(".field")||f.parentElement; if(box&&!box.querySelector(".adx")) box.insertAdjacentHTML("beforeend",BTN(k)); }); }
-document.addEventListener("input",e=>{ if(e.target&&e.target.id==="hp-sim"&&typeof PGo==="function"){ const p=PGo(); p.sim=e.target.value; p.simHash=hash(p,"hp"); } });
+document.addEventListener("input",e=>{ if(e.target&&e.target.id==="hp-sim"&&typeof PGo==="function"){ const p=PGo(); p.sim=e.target.value; stamp(p,"hp"); } });
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-adx]"); if(!b) return; e.preventDefault(); exportAd(b.dataset.adx,b,b.dataset.fmt||"png"); });
 const CSS2=`.adx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.adx-btn{background:#FFF4E6!important;border-color:#FFC078!important;color:#D9480F!important;font-weight:800}.adx-msg{font-size:12px;color:#6B5B4B;flex-basis:100%}.adx-t{font-size:13px;color:#D9480F}`;
 
