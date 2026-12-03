@@ -23,7 +23,7 @@ const TPL=[
 /* 계약 조건 선물·고액 금품 문구 검사 */
 function warn(e){ const t=[e.title,e.sub,e.body,e.gift].join(" "), w=[];
   if(window.BOIT_AD&&BOIT_AD.block(e)) w.push(BOIT_AD.block(e)+(BOIT_AD.simOk(e.sim)?"":" (상담 신청을 받는 이벤트는 금소법상 업무광고 → 준법감시인 심의 필요)"));
-  if(window.BOIT_AD&&!BOIT_AD.regOk((typeof PGo==="function"?PGo():{}).reg)) w.push("개인페이지에 보험설계사 등록번호를 넣어 주세요");
+  if(window.BOIT_AD&&!BOIT_AD.regOk((typeof PGo==="function"?PGo():{}).reg)) w.push("보험설계사 등록번호를 등록해 주세요 (마이페이지 또는 아래 심의 칸)");
   if(/(계약|가입|체결|청약)\s*(하시면|하면|시|고객|완료|조건|만\s*해도)/.test(t)&&/(드림|드려|증정|선물|지급|사은|혜택|상품권|현금|쿠폰)/.test(t)) w.push("‘가입하면 선물’처럼 계약을 조건으로 한 혜택은 특별이익 제공(보험업법 제98조)이 될 수 있습니다.");
   const won=[...t.matchAll(/(\d[\d,]*)\s*(만\s*원|만원|원)/g)].map(m=>{ const n=+m[1].replace(/,/g,""); return /만/.test(m[2])?n*10000:n; });
   if(won.some(n=>n>30000)) w.push("3만원을 넘는 금품은 쓸 수 없습니다(보험업법 시행령 제46조: 최초 1년 보험료 10%와 3만원 중 적은 금액).");

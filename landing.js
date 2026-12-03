@@ -51,7 +51,7 @@ function render(){ const b=host(); if(!b) return; if(!$("#lp-css")){ const s=doc
   pv(); }
 function pv(){ const el=$("#lpb-pv"); if(el&&CUR) el.innerHTML=LP.html(d(),CUR); }
 async function publish(){ const e=CUR; if(!e) return;
-  if(needSim(e)&&!ready(e)){ pop({kind:"warn",title:"심의필·등록번호를 확인해 주세요",sub:(window.BOIT_AD&&BOIT_AD.block(e)?BOIT_AD.block(e)+"\n\n":"")+"① 광고 심의필 번호와 심의 받은 날(예: 준법감시인 심의필 제2026-123호)\n② 개인페이지의 보험설계사 등록번호\n둘 다 있어야 공개됩니다(금소법 제22조). 저장은 됩니다.",btns:[{t:"확인",primary:true}]}); return; }
+  if(needSim(e)&&!ready(e)){ pop({kind:"warn",title:"심의필·등록번호를 확인해 주세요",sub:(window.BOIT_AD&&BOIT_AD.block(e)?BOIT_AD.block(e)+"\n\n":"")+"① 광고 심의필 번호와 심의 받은 날(예: 준법감시인 심의필 제2026-123호)\n② 보험설계사 등록번호 (아래 심의 칸 또는 마이페이지에서 한 번만 등록)\n둘 다 있어야 공개됩니다(금소법 제22조). 저장은 됩니다.",btns:[{t:"확인",primary:true}]}); return; }
   const p=ME.page; if(!p||!p.slug||!p.published){ pop({kind:"warn",title:"개인페이지를 먼저 공개해 주세요",sub:"랜딩 주소는 개인페이지 주소 뒤에 붙습니다.",btns:[{t:"닫기"},{t:"개인페이지로",primary:true,act:()=>{ window.LPTAB="hp"; go("homepage"); }}]}); return; }
   e.on=true; keep(); pop({kind:"wait",title:"공개하는 중…"});
   let error=null; try{ ({error}=await CLOUD.sb.from("boit_pages").upsert({slug:p.slug,user_id:CLOUD.user.id,data:pgData(),updated_at:new Date().toISOString()},{onConflict:"user_id"})); }catch(err){ error=err||{message:"연결 오류"}; }

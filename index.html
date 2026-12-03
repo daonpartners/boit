@@ -1505,6 +1505,7 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
         <div class="fgrid"><div class="field"><label for="mp-name">이름</label><input id="mp-name"></div>
           <div class="field"><label for="mp-phone">휴대폰번호 (고객에게 보내는 자료에 표시)</label><div class="row" style="flex-wrap:nowrap"><input id="mp-phone" inputmode="tel" maxlength="13" style="flex:1;min-width:0"><button class="btn" type="button" id="mp-cert">인증</button></div></div></div>
         <div class="fgrid"><div class="field"><label for="mp-company">회사명</label><input id="mp-company"></div><div class="field"><label for="mp-branch">지점</label><input id="mp-branch"></div></div>
+        <div class="fgrid"><div class="field"><label for="mp-reg">보험설계사 등록번호</label><input id="mp-reg" inputmode="numeric" maxlength="20" placeholder="협회 등록번호 (숫자)"></div><div class="field"><label>&nbsp;</label><span class="note" style="padding-top:10px">한 번 넣으면 개인페이지·홍보 랜딩·이벤트 페이지에 자동으로 들어갑니다 (금소법상 광고 표시 사항)</span></div></div>
         <div class="row"><button class="btn primary" type="submit">저장</button><span class="note" id="mp-msg"></span></div>
       </form>
       <div class="panel" data-mpv="info" id="mp-tester" style="margin-top:14px;max-width:720px"><b>테스터 코드</b> <span class="note" id="mp-tst-st"></span>
@@ -3683,7 +3684,7 @@ function renderMypage(){
   if(ME.demo){ showPre("signup"); $("#su-msg").textContent="마이페이지는 회원가입 후 이용할 수 있습니다."; return; }
   document.querySelectorAll("#mp-tabs [data-mp]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mp===MP));
   document.querySelectorAll("[data-mpv]").forEach(v=>v.hidden=v.dataset.mpv!==MP);
-  $("#mp-email").textContent=ME.email||"–"; $("#mp-name").value=ME.name; $("#mp-phone").value=ME.phone; $("#mp-company").value=ME.company; $("#mp-branch").value=ME.branch; renderMe();
+  $("#mp-email").textContent=ME.email||"–"; $("#mp-name").value=ME.name; $("#mp-phone").value=ME.phone; $("#mp-company").value=ME.company; $("#mp-branch").value=ME.branch; $("#mp-reg").value=ME.reg||(ME.page&&ME.page.reg)||""; renderMe();
   $("#bl-plan").textContent=planName(ME.plan); $("#bl-days").textContent=daysLeft()+"일"; $("#bl-exp").textContent=ME.expires||"–";
   $("#bl-cash").textContent=(ME.cash||0).toLocaleString()+"원"; renderCash(); $("#bl-pb").textContent=pbSummary(); $("#bl-fax").textContent=`${monthUnits()} / ${quota()}건 (남은 ${Math.max(0,quota()-monthUnits())}건)`;
   $("#bl-body").innerHTML=ME.payments.length?ME.payments.map(p=>`<tr><td class="num">${p.at}</td><td>${p.plan}</td><td>${p.per}</td><td>${p.method}</td><td class="num">${p.amount.toLocaleString()}원</td><td><span class="pill ${p.st==="예시"?"ex":"ok"}">${p.st}</span></td></tr>`).join(""):'<tr><td colspan="6" class="empty">결제내역이 없습니다.</td></tr>';
@@ -3693,7 +3694,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("#mp-tabs [data-m
 $("#mp-phone").oninput=e=>{e.target.value=fmtPhone(e.target.value);};
 $("#mp-cert").onclick=()=>{$("#mp-msg").textContent=phoneOk($("#mp-phone").value)?"인증 완료 (시범)":"휴대폰번호 형식을 확인하세요.";};
 $("#mp-photo").onchange=e=>{const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ME.photo=rd.result; renderMe();}; rd.readAsDataURL(f);};
-$("#f-me").addEventListener("submit",e=>{e.preventDefault(); Object.assign(ME,{name:$("#mp-name").value.trim()||ME.name,phone:phoneOk($("#mp-phone").value)?fmtPhone($("#mp-phone").value):ME.phone,company:$("#mp-company").value.trim(),branch:$("#mp-branch").value.trim()}); renderMe(); $("#mp-msg").textContent="저장했습니다.";});
+$("#f-me").addEventListener("submit",e=>{e.preventDefault(); Object.assign(ME,{name:$("#mp-name").value.trim()||ME.name,phone:phoneOk($("#mp-phone").value)?fmtPhone($("#mp-phone").value):ME.phone,company:$("#mp-company").value.trim(),branch:$("#mp-branch").value.trim(),reg:$("#mp-reg").value.trim()}); if(ME.page) ME.page.reg=ME.reg; renderMe(); $("#mp-msg").textContent="저장했습니다.";});
 $("#f-pw").addEventListener("submit",e=>{e.preventDefault(); const m=$("#pw-msg");
   if(!$("#pw0").value) return m.textContent="현재 비밀번호를 입력하세요.";
   if($("#pw1").value.length<8) return m.textContent="새 비밀번호는 8자 이상입니다.";
@@ -4927,7 +4928,7 @@ function clearExamples(){ const ex=new Set(CUSTOMERS.filter(isExCust).map(c=>c.i
   const dl=$("#dl-cust"); if(dl) dl.innerHTML=""; if(typeof CUR!=="undefined"&&CUSTOMERS[0]) CUR=CUSTOMERS[0].id; return ex.size; }
 function nextCustId(){ return CUSTOMERS.reduce((m,c)=>Math.max(m,+c.id||0),0)+1; }
 function cloudSnap(){ return {v:1,customers:CUSTOMERS,leads:LEADS,contracts:CONTRACTS,consults:CONSULTS,acts:ACTS,history:S.history,keepDays:KEEP_DAYS,
-  me:{name:ME.name,phone:ME.phone,company:ME.company,branch:ME.branch,photo:ME.photo,plan:ME.plan,expires:ME.expires,payments:ME.payments,yearly:!!ME.yearly,qna:ME.qna,cash:ME.cash||0,cashLog:ME.cashLog||[],pb:ME.pb||null,sl:ME.sl?{...ME.sl,senders:[]}:null,bo:ME.bo||null,oa:ME.oa||null,page:ME.page||null,events:Array.isArray(ME.events)?ME.events:[],aiOk:ME.aiOk||null,aiOkLog:Array.isArray(ME.aiOkLog)?ME.aiOkLog:[],fresh:!!ME.fresh}}; }
+  me:{name:ME.name,phone:ME.phone,company:ME.company,branch:ME.branch,reg:ME.reg||"",photo:ME.photo,plan:ME.plan,expires:ME.expires,payments:ME.payments,yearly:!!ME.yearly,qna:ME.qna,cash:ME.cash||0,cashLog:ME.cashLog||[],pb:ME.pb||null,sl:ME.sl?{...ME.sl,senders:[]}:null,bo:ME.bo||null,oa:ME.oa||null,page:ME.page||null,events:Array.isArray(ME.events)?ME.events:[],aiOk:ME.aiOk||null,aiOkLog:Array.isArray(ME.aiOkLog)?ME.aiOkLog:[],fresh:!!ME.fresh}}; }
 function cloudApply(d){ const put=(a,v)=>{ if(Array.isArray(v)) a.splice(0,a.length,...v); };
   put(CUSTOMERS,d.customers); LEADS.splice(0,LEADS.length,...(Array.isArray(d.leads)?d.leads:[])); put(CONTRACTS,d.contracts); put(CONSULTS,d.consults); put(ACTS,d.acts); if(Array.isArray(d.history)) S.history=d.history;
   if(d.me) Object.assign(ME,d.me); applySrvPlan(); const dl=$("#dl-cust"); if(dl) dl.innerHTML=""; }
@@ -5539,7 +5540,7 @@ const PG_DEF={slug:"",title:"보험설계사",greet:"보험은 가입보다 관�
 const HP_SKINS=[["","기본","위 배너 + 왼쪽 정렬"],["center","가운데 정렬","진한 배경 · 가운데"],["photo","사진 크게","사진이 표지"],["card","명함 카드","명함처럼 한 장"]];
 const HP_SHAPES=[["","동그라미"],["round","둥근 네모"],["square","네모"]];
 const hpSkin=k=>HP_SKINS.some(x=>x[0]===(k||""))?(k||""):"";
-function PGo(){ if(!ME.page) ME.page=Object.assign({},PG_DEF); return ME.page; }
+function PGo(){ if(!ME.page) ME.page=Object.assign({},PG_DEF); const p=ME.page; /* 보험설계사 등록번호: ME.reg 하나로 관리(마이페이지·개인페이지·랜딩·이벤트 공통) */ if(ME.reg) p.reg=ME.reg; else if(p.reg) ME.reg=p.reg; return p; }
 window.PGo=PGo; window.hpUrl=()=>hpUrl(); window.pgData=()=>pgData();
 function hpUrl(){ const p=ME.page; if(!p||!p.slug||!p.published) return ""; return `${location.origin}${location.pathname.replace(/[^/]*$/,"")}p.html?u=${encodeURIComponent(p.slug)}`; }
 SCR.hpUrl=hpUrl;
@@ -5612,7 +5613,7 @@ function hpPrev(){ const el=$("#hp2-prev"); if(!el) return; const d=pgData();
     if(a) a.insertAdjacentHTML("afterend",bars); } }
 document.addEventListener("click",e=>{ if(e.target.closest("[data-hpev]")) HPVM="ev"; },true);
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-hpvm]"); if(!b||!b.closest("#hp2-seg,#hp2-prev")) return; e.preventDefault(); HPVM=b.dataset.hpvm; hpPrev(); });
-document.addEventListener("input",e=>{ const f=e.target.closest("[data-hp]"); if(!f) return; PGo()[f.dataset.hp]=f.value; hpPrev(); });
+document.addEventListener("input",e=>{ const f=e.target.closest("[data-hp]"); if(!f) return; PGo()[f.dataset.hp]=f.value; if(f.dataset.hp==="reg") ME.reg=f.value.trim(); hpPrev(); });
 document.addEventListener("change",e=>{ const f=e.target.closest("[data-hpb]"); if(!f) return; PGo()[f.dataset.hpb]=f.checked; hpPrev(); });
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-hpsk]"); if(!b) return;
   if(b.dataset.lock){ (window.csPop||((o)=>alert(o.title)))({kind:"warn",title:"디자인 선택은 이용권 회원 전용입니다",sub:"무료회원은 기본 디자인 1개를 쓸 수 있습니다.",btns:[{t:"확인",primary:true}]}); return; }
@@ -6247,13 +6248,13 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 <script src="aidoc.js?v=16"></script>
 <script src="sokji.js?v=8"></script>
 <script src="kcd-search.js?v=1"></script>
-<script src="event.js?v=22"></script>
+<script src="event.js?v=23"></script>
 <script src="disclose2.js?v=12"></script>
 <script src="biz-open.js?v=22"></script>
 <script src="online.js?v=35"></script>
 <!-- 가설계 화면 삭제 (2026-11-25 대표 지시) -->
 <script src="autosend.js?v=3"></script>
-<script src="cardsend.js?v=34"></script><script src="msgplus.js?v=3"></script><script src="strategy.js?v=3"></script><script src="designreq.js?v=8"></script><script src="adcomply.js?v=13"></script><script src="landing-render.js?v=7"></script><script src="landing.js?v=13"></script><script src="custplus.js?v=1"></script><script src="custrel.js?v=1"></script>
+<script src="cardsend.js?v=34"></script><script src="msgplus.js?v=3"></script><script src="strategy.js?v=3"></script><script src="designreq.js?v=8"></script><script src="adcomply.js?v=14"></script><script src="landing-render.js?v=7"></script><script src="landing.js?v=14"></script><script src="custplus.js?v=1"></script><script src="custrel.js?v=1"></script>
 <script src="notify.js?v=6"></script><script src="lp-motion.js?v=1" defer></script><script src="app-motion.js?v=1" defer></script><script src="demo-guard.js?v=4" defer></script><script src="legal-inline.js?v=1" defer></script><script src="ai-consent.js?v=6"></script><script src="doc-vault.js?v=1" defer></script>
 <script>
 /* 앱 설치 (바탕화면·홈 화면 아이콘) */
