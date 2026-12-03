@@ -29,7 +29,9 @@ const useOne=()=>{ try{ localStorage.setItem(dkey(),usedToday()+1); }catch(e){} 
 /* 관리자(boit_admin)는 횟수 제한 없음 (2026-11-26 대표 지시) */
 const isAdm=()=>!!(window.BOIT_ACCESS&&window.BOIT_ACCESS.admin);
 /* 2026-12-03 대표 지시: 관리자·유료회원(이용권)은 횟수 제한 없음, 무료회원만 월 3회 */
-function left(){ const el=document.getElementById("bt-left"); if(isAdm()){ if(el) el.textContent="관리자 · 제한 없음"; return Infinity; }
+/* 2026-12-03 대표 지적: 로그인 안 한 첫 화면에서 아무나 질문 가능했던 문제 → 로그인 회원만 */
+const authed=()=>typeof CLOUD!=="undefined"&&!!(CLOUD&&CLOUD.user);
+function left(){ const el=document.getElementById("bt-left"); if(!authed()){ if(el) el.textContent="로그인 후 사용"; return 0; } if(isAdm()){ if(el) el.textContent="관리자 · 제한 없음"; return Infinity; }
   if(!isFree()){ if(el) el.textContent="이용권 · 제한 없음"; return Infinity; }
   const n=Math.max(0,DAY_MAX-usedToday()); if(el) el.textContent=(isFree()?"무료회원 이번 달 ":"오늘 ")+n+"/"+DAY_MAX+"회 남음"; return n; }
 /* 오늘 날씨 (2026-12-03 대표 지시): 날씨·음식·옷 관련 질문일 때만 Open-Meteo(무료·키 없음)에서 가져와 함께 보낸다. 위치는 브라우저 위치 허용 시 현재 위치, 아니면 충남 아산 */
@@ -42,6 +44,7 @@ async function weather(){ try{ const p=await myPos(), lat=p?p.lat:36.79, lon=p?p
   const d=await r.json(), c=d.current||{}, y=d.daily||{};
   return `${where} · 지금 ${c.temperature_2m}℃(체감 ${c.apparent_temperature}℃) ${WMO[c.weather_code]||"날씨 코드 "+c.weather_code} · 오늘 최저 ${(y.temperature_2m_min||[])[0]}℃ 최고 ${(y.temperature_2m_max||[])[0]}℃ · 강수확률 ${(y.precipitation_probability_max||[])[0]}% · 바람 ${c.wind_speed_10m}km/h (Open-Meteo)`; }catch(e){ return ""; } }
 async function ask(q0){ if(busy) return; const q=mask(q0).trim().slice(0,500); if(!q) return;
+  if(!authed()){ add("b","AI 보잇비서는 <b>보잇 회원 전용</b>입니다. 로그인하거나 무료 회원가입 후 이용해 주세요."); return; }
   if(left()<=0){ add("b",isFree()?"무료회원 이번 달 질문 "+DAY_MAX+"회를 모두 쓰셨습니다. 이용권을 결제하면 횟수 제한 없이 쓸 수 있습니다.":"오늘 질문 "+DAY_MAX+"회를 모두 쓰셨습니다. 내일 다시 물어봐 주세요."); return; }
   if(typeof ME!=="undefined"&&ME.demo){ add("b","둘러보기에서는 질문할 수 없습니다. 회원가입하면 7일 동안 무료로 쓸 수 있습니다."); return; }
   const hi=$("#bt-body .bt-hi"); if(hi) hi.remove();
@@ -124,7 +127,8 @@ const st=document.createElement("style"); st.textContent=`
 @keyframes btp{50%{box-shadow:0 0 0 6px rgba(229,72,77,.18)}}
 .bt-say{margin-top:6px}.bt-tts{border:1px solid #B7E1CF;background:#fff;border-radius:99px;padding:3px 10px;font:inherit;font-size:12.5px;color:#0E7A5F;cursor:pointer}
 @media(max-width:700px){#bt-fab b{display:none}#bt-fab{padding:8px;right:14px;bottom:14px}#bt-box{right:12px;bottom:64px}}
-@media print{#bt-fab,#bt-box{display:none!important}}`;
+@media print{#bt-fab,#bt-box{display:none!important}}
+body:has(#app[hidden]) #bt-fab,body:has(#app[hidden]) #bt-box{display:none!important}`;
 document.head.appendChild(st);
 if(document.readyState!=="loading") mount(); else document.addEventListener("DOMContentLoaded",mount);
 window.BOTI={open,ask};
