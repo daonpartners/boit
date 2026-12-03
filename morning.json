@@ -1,85 +1,85 @@
 {
-  "date": "2026-12-03",
-  "dateLabel": "2026.12.03(목)",
+  "date": "2026-12-04",
+  "dateLabel": "2026.12.04(금)",
   "weather": [
     {
       "city": "서울",
-      "min": 3,
+      "min": 0,
       "max": 10,
-      "code": 63
+      "code": 1
     },
     {
       "city": "부산",
-      "min": 9,
-      "max": 20,
-      "code": 63
+      "min": 7,
+      "max": 16,
+      "code": 1
     },
     {
       "city": "대구",
-      "min": 6,
-      "max": 19,
-      "code": 51
+      "min": 3,
+      "max": 14,
+      "code": 1
     },
     {
       "city": "인천",
-      "min": 2,
+      "min": 0,
       "max": 10,
-      "code": 61
+      "code": 3
     },
     {
       "city": "광주",
-      "min": 6,
-      "max": 16,
-      "code": 53
+      "min": 0,
+      "max": 12,
+      "code": 2
     },
     {
       "city": "대전",
-      "min": 3,
-      "max": 14,
-      "code": 53
+      "min": -1,
+      "max": 11,
+      "code": 1
     },
     {
       "city": "강릉",
-      "min": 6,
-      "max": 10,
-      "code": 61
+      "min": 4,
+      "max": 13,
+      "code": 3
     },
     {
       "city": "제주",
-      "min": 11,
-      "max": 19,
-      "code": 61
+      "min": 7,
+      "max": 14,
+      "code": 1
     }
   ],
   "market": [
     {
       "label": "코스피",
-      "value": "5,348.86",
-      "diff": "+127.69",
+      "value": "5,518.27",
+      "diff": "+233.69",
       "dir": "up"
     },
     {
       "label": "코스닥",
-      "value": "732.20",
-      "diff": "-4.35",
-      "dir": "down"
+      "value": "756.13",
+      "diff": "+24.41",
+      "dir": "up"
     },
     {
       "label": "환율(USD)",
-      "value": "1,325.30",
-      "diff": "+1.32",
-      "dir": "up"
+      "value": "1,318.45",
+      "diff": "-9.03",
+      "dir": "down"
     },
     {
       "label": "국제유가($/배럴)",
-      "value": "87.4",
-      "diff": "+1.0",
-      "dir": "up"
+      "value": "84.2",
+      "diff": "-2.8",
+      "dir": "down"
     },
     {
       "label": "금(돈)",
-      "value": "589,064",
-      "diff": "+9,989",
+      "value": "598,577",
+      "diff": "+9,680",
       "dir": "up"
     }
   ],
@@ -87,79 +87,79 @@
   "news": [
     {
       "cat": "보험",
-      "title": "보험 AI 판단 근거 설명·재검토 기준 필요… 보험계약법 개편 제언",
+      "title": "美 주간 신규 실업보험 청구 18만1천건…시장 전망치 하회(상보) |",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFA4YmNHSlV2ZVdFT05UV0NmazlsVGs5WjhNSWVxT3JDTFZzZWd3TFZTYmxKWkw3NC1vUlFJMl9NdXJWNTJ6UkZ3UDNGeS1OYi1McS1USDNVRUxmbUNoS0lQSU1zYTY5Y25Ea21F0gFvQVVfeXFMT1VfYTZNay01VjZwVW52Qm5UaUI4MUswaFFlRlhnOGxWUXlfMERheV9sZ0dnVV9MQ3gwZWNXeTdvRDVza0pNLUt2eXpIbGp2WjhJNkFKdUVDWEpRYlAyMGZGa3QwY1NwcXY0M0VUVUJJ?oc=5",
-      "host": "한국보험신문"
+      "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE1FdTNfRFQ0TEtUSFVKZ3V3c3FqSktLOXZCX1pqNGttWVRLNWhzOF9XYnRWbmF2QUNyYVpZeFpyem5iZjRveFYtNnU1ZHAteXE5NWlSUFVtcVpGamhaYXJ6amZ6bDBVcDBQRzE5YTBvXzZlQTlO?oc=5",
+      "host": "연합인포맥스"
     },
     {
       "cat": "보험",
-      "title": "화재보험협회, 화재안전 및 비상방송설비 음향성능 개선 토론회 연다",
+      "title": "금융감독원·보험연구원, 실손의료보험 정책 토론회 진행",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE4wRVM5Z1FBdjFKbzRMYm9vU3NWbDNzWG5FY3dod05YMGp4dUpvenJLdlhYeFgtaks3cUlLNHB0NEs1bVJqOWljSWc0NUtCckViRTItNlBGdjJ5NXBQUFBBemtDTmlkaXY4MGR0bXV2bmJjdw?oc=5",
-      "host": "에너지데일리"
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5jWmF0akhyaEZIV1FsLVExLU96Q1E5RHotV2NoZG1PX20zdXhQVGNlblp0cDdlbVp0V3ZlRzBYTHdEMlczS21sS0duNmx2cjM1ZG5GLUNzLVk2VmdqYmw0UF9sNmprcTA5bnBR?oc=5",
+      "host": "보험신보"
     },
     {
       "cat": "보험",
-      "title": "의료 AI 기업 61곳, 건강보험 등재 평가·수가 보상 원칙 제안",
+      "title": "“실손보험, 의료 수요 커지는 노후에 필요한 보험”",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5iNHppZGFVMkFhX1l1OXhFR2twbUdLWld6Qjl2WER0U2FQOXBWZl9va3d0OWhRWlNnZG5WQ09OTm1qWmlXcDliejJDRWQ3UHEwZXV1ZHRCRUlZd1pMVlVSZHRDTWk?oc=5",
-      "host": "메디포뉴스"
+      "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9LNFNRNzlrQW9TalFtcHhkelJsYW5HNVFXQzBwY1lTUG1ueWIzVXlZMXZFSXNueUdHU3RNZFdHaHlfQ09mZVp6YU85QllXbGhXYlp6bEpaSTRPUQ?oc=5",
+      "host": "이투데이"
     },
     {
       "cat": "보험",
-      "title": "오스템, ‘원클릭’ 보험 치석제거 이력 조회 기능 추가",
+      "title": "\"실손보험 자기부담률 높이면 의료비 감소…4세대 연 59만원↓\"(종합)",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFAxZm1tZ1lCdFZUcm8zci01SGl2RUFMTXB2a0tFandRMVJ0N01jcUNNRU4teV9GYm5XZkl1bkc2ZTA5dk1NQkw3ZmdRZ2RnSGRxQXMxNGRWX0U2WXM3QmVmZzFuRW05eXZn?oc=5",
-      "host": "치의신보"
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFBrTGEyd0szdU4zSFFUc24xOFotR1VSSWRsUEJiNlpKYWNYQ0FsazBIcDZwTi0tRk0waU15c3JJS1pRMV9sN0tkbDBkaWZlUmw0RzZxUXdqNmZmOV94RlcybtIBYEFVX3lxTFBrTGEyd0szdU4zSFFUc24xOFotR1VSSWRsUEJiNlpKYWNYQ0FsazBIcDZwTi0tRk0waU15c3JJS1pRMV9sN0tkbDBkaWZlUmw0RzZxUXdqNmZmOV94Rlcybg?oc=5",
+      "host": "연합뉴스"
     },
     {
       "cat": "보험",
-      "title": "AI로 기업 규제 비용 줄인다…보험산업은 별도 계약법 추진",
+      "title": "'묻지마 공포'로 커진 안전 보장 수요…보험에 눈 돌리는 시민들",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE1JYWt4VFcybDZvX1BfS2p3MHRGSjlxZzY1NldrbUlvOXd5d1FEZjB5b0tkY29lei0walRKWHdZWHhSUFc1VVVXSDgtbHhzMFN2UVE?oc=5",
-      "host": "매일경제 마켓"
+      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE5weUxFTGExMG9Mby0tZGlBRmxwRWlIbDVqVEdOYS10Y09kUzMzWV8yX3kzTGpmd0JubGhyNmdMSGxlX21oYmx0cXRlM094a3lNWjVtY3poRUNYWXp5cHhWaTBfY2ZObEZWT2xaQ1hsVkMyN0HSAXNBVV95cUxOcHlMRUxhMTBvTG8tLWRpQUZscEVpSGw1alRHTmEtdGNPZFMzM1lfMl95M0xqZndCbmxocjZnTEhsZV9taGJsdHF0ZTNPeGt5TVo1bWN6aEVDWFl6eXB4VmkwX2NmTmxGVk9sWkNYbFZDMjdB?oc=5",
+      "host": "대전일보"
     },
     {
       "cat": "경제",
-      "title": "12월 3일 (木) 경제 캘린더",
+      "title": "강원특별자치도경제진흥원, 지역경제교육센터 운영기관 재선정",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFBTM3VpbzNQR0x6OUZmMTJOR2tpNG9hUXkyOUNNUWV6WXZKX3F1VXJwdjN0c0NHSmxfcllwQTM2cTA5VzNSSENIZkFDX1FQaUs0TDBSSmQxX3ZqLW1fR1E?oc=5",
-      "host": "YTN"
+      "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1yM252Tk1XY3NDZnEwR2hlM2tLS3o3dEdER2tJVDNReTlHNGU5X09ZQnNJeHVrWWkwZjc2aEpPWDNJaDhGcEl0MUZaRVlUb1o1WnhPbE50NVZJa2c?oc=5",
+      "host": "강원일보"
     },
     {
       "cat": "경제",
-      "title": "Expected inflation and saving in categories | 국외연구자료 | KDI 경제교육·정보센터",
+      "title": "여의도 밝히는 서울달이 방 안으로…야간경제 서울굿즈 출시",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTFA1QzBKc1Qyb0lqc0R5Y29va05QcnFtZ05oOWRGaFgwU21PRnhSdlNWcFhhbWVjSEMwV19Ha2RGWDZ3a2hna3NlUUItcnpUbGVVM1FjWkNqY0RxZkRHUEFlbHJ6c1VLNllIb2g4eGJwQVdhZw?oc=5",
-      "host": "KDI 경제교육정보센터"
+      "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE1CTE1UWHVlUTQ3a2syRGtjMFhneDVoY0RROHpHcmhDc19RRGNFX280RzA0QlJpSy13S0N3SkU1ZDJhTVRaY2ozWVhlTXJkRHc0TTBKRGJGbDFtUWxSTUZST1lrLXRDZkNzaEZqWkRoSVR4TFVuZ2c?oc=5",
+      "host": "연합뉴스"
     },
     {
       "cat": "경제",
-      "title": "박정수·정웅태 ‘서강경제대상’",
+      "title": "“北中 ‘동맹경제’ 발전 가능성… 지나친 의존은 서로 부담”",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPWm5qNi1jNVp5cElfUE54T0lBdFV3Ymp0TEdMRmhWZEE1R2t3UnVhSWV0NGdJczNqM2FWTXRaYU5VZVIyMEVwTU1reEVCNFNKXzNJR3hiODZicC1QT0xMZTcyUWlUalh5VTZBZnRWRkNxZXFnNmY4WlZiS3RsNGZQZG1LQXBHY0JEQi1DSVNPYmU?oc=5",
-      "host": "조선일보"
+      "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5fRWVEdlNPZmtFNkthd1VRQnpYdWlpM0NKMDR5RVN4MUpPQXZlRUFjZE0wV3pnczJXbzAtM1VOQVE0MW0zZnVNLU1keE9CYlZOOTJ1SDJKVDY2VnVGUGtlRURtTjJJSHpaUFVXck05NGYzZ21MdXFB0gFmQVVfeXFMUHBTUXV1NDNWSFFNVGZxSWRLOXY4eDVPUjJXV1Y2Wmx5aWVnRDJEeWNUX0YteHoyYi0xT3c4TFVVaTg3V1lSODUwdkR5YkFFS281RTU5Z1BDZkktQzZLSndyZ2xSWXJB?oc=5",
+      "host": "동아일보"
     },
     {
       "cat": "경제",
-      "title": "미 전문가들 \"북한, 러시아와 안보 밀착…중국에는 경제 지원 기대\"",
+      "title": "주형철 경기도 경제부지사, 내년 착공 앞둔 제3판교 테크노밸리 현장 점검",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNUG1iMTNiVGN4ZDk1enpEMGNpOXhadEk5bkpxVVVrRE5jYVVfRkxuRk9WU3hPSHB1TUVBcXdSZEJiVUxBWWJVaFQwU000NWswZDJ2Q3d2RXcxeEswOUJ6UDQyUTgxRk9HbzdBbWR6ek1jUU9vUmJWLUc0TkszS2ZiQkZsQ01QODVidDN4SnIzUlctZ9IBlAFBVV95cUxNZzEtazh0ZVVVLWJoRWhwbDJqMnA4RkROS1VBa3pXb0tyNHBOcmlhT2NjVnh5UDNTNlZXMHNrbmxEdUJQSWs5WHJGMElmeFFTeFVucHNVclpUdmpKY0NJX254VjlvREQzakVxQzZ5UFpub3ZxZGhKTE9EUGV2dlVXRmUtTWJnajZLejdKaWRBTVRseWtf?oc=5",
-      "host": "VOA 한국어 홈페이지"
+      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOT2FRU1NnTVR0em9LNFEwaVFHNXdSSUJWUUZQVVJPUVpvd2lMYWtFcFdGZEJ5aGZBUE9RdktGVGkybjlPaHJNVjlkYjdEVVlIQkU4RlRyd2dtU1lxY1FOX1paY0x6YmRGZ1lkYnBxMEtCWlhFRWw1TEllOG9YOEFnSnUtZUE?oc=5",
+      "host": "경기도뉴스포털"
     },
     {
       "cat": "경제",
-      "title": "[인사] 농협중앙회 및 농협경제지주, 상무·지역본부장(2027년 1.1일자)",
+      "title": "두 경제 석학의 통찰, AI는 증기기관인가 소와 쟁기인가",
       "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9FWlNucWNWblUyX3FtRnhOckhDc25xVFNDemF0a3BMVUF1eWlIZ3BlY19PV2wzQm1iclZqWHYtMVZGenVBSnFJWEJzTmZoR1ZxRmFyVm4yOG5NWFpN?oc=5",
-      "host": "영농자재신문"
+      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE1sc2pxXzFJaFg0dzlDRGpfWHY3ZzZ4em5TXzBlbzVPc1JXX3Z2RmJWeUMzVnEtcUZjUDdmT205ZHdZZjRqVlpPbjk1Q29DN3JsVWlEN0c4Tm5hNWh6R1FFX2tsQ0JORFc3elE?oc=5",
+      "host": "시사IN"
     }
   ],
   "quote": {
-    "text": "천 리 길도 한 걸음부터",
-    "author": "노자"
+    "text": "아는 것을 안다 하고 모르는 것을 모른다 하는 것, 이것이 아는 것이다",
+    "author": "공자"
   },
   "source": "auto",
-  "updatedAt": "2026-12-02T21:20:06.612Z"
+  "updatedAt": "2026-12-03T21:20:06.637Z"
 }
