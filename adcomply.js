@@ -81,6 +81,40 @@ document.addEventListener("input",e=>{ if(e.target&&e.target.id==="hp-sim"&&type
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-adx]"); if(!b) return; e.preventDefault(); exportAd(b.dataset.adx,b,b.dataset.fmt||"png"); });
 const CSS2=`.adx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.adx-btn{background:#FFF4E6!important;border-color:#FFC078!important;color:#D9480F!important;font-weight:800}.adx-msg{font-size:12px;color:#6B5B4B;flex-basis:100%}.adx-t{font-size:13px;color:#D9480F}.adx-d{display:flex;align-items:center;gap:8px;flex-basis:100%}.adx-d label{font-size:13px;font-weight:700;white-space:nowrap}.adx-d input{max-width:160px}.adx-st{flex-basis:100%;font-size:12.5px;font-weight:700;border-radius:8px;padding:0}.adx-st.ok{color:#0B7A57;background:#E6FCF5;padding:5px 9px}.adx-st.warn{color:#8A5A00;background:#FFF9DB;padding:5px 9px}.adx-st.bad{color:#C92A2A;background:#FFF0F0;padding:5px 9px}`;
 
+
+/* ===== 홈 대시보드: 광고 심의 현황 (2026-12-03 대표 지시) =====
+   개인페이지·홍보 랜딩·이벤트마다 심의 상태를 한 줄로: ⛔ 공개 안 됨 / ⏰ 30일 안에 만료 / ℹ️ 내용 바뀜 / ✅ 유효 */
+const dDay=u=>Math.round((new Date(u+"T00:00:00Z")-new Date(t8()+"T00:00:00Z"))/864e5);
+function adRows(){ if(typeof ME==="undefined") return []; const R=[], P=ME.page||{};
+  const row=(kind,lab,title,o,k,go)=>{ const b=block(o), u=until(o), d=u?dDay(u):null;
+    const lv=b?0:(d!=null&&d<=30)?1:changed(o,k)?2:3;
+    const st=b?(simOk(o.sim)?b.replace(/ \(.*$/,""):"심의필 없음 → 공개 안 됨"):(d!=null&&d<=30)?`${u}에 만료 · D-${d}`:changed(o,k)?"심의 뒤 내용 바뀜 · 큰 변경이면 재심의":`유효 · ${u}까지 (D-${d})`;
+    R.push({kind,lab,title:title||lab,lv,st,go}); };
+  if(P.published||P.slug) row("hp","개인페이지",P.title?`${ME.name||""} ${P.title}`:"내 개인페이지",P,"hp","hp");
+  (Array.isArray(ME.lands)?ME.lands:[]).forEach(e=>{ if(e.on!==false) row("lp","홍보 랜딩",e.title,e,"lp","lp"); });
+  const t=t8(); (Array.isArray(ME.events)?ME.events:[]).forEach(e=>{ if(e.on&&!(e.end&&t>e.end)) row("ev","이벤트",e.title,e,"ev","ev:"+e.id); });
+  return R.sort((a,b)=>a.lv-b.lv); }
+const IC=["⛔","⏰","ℹ️","✅"], CL=["bad","soon","chg","ok"];
+function homeCard(){ const home=document.querySelector('section[data-view="home"]'); if(!home||home.hidden) return; const lead=home.querySelector("#hb-lead"); if(!lead) return;
+  let c=home.querySelector("#hb-ad"); if(!c){ lead.insertAdjacentHTML("beforebegin",'<section class="panel hb-card" id="hb-ad" aria-label="광고 심의 현황"></section>'); c=home.querySelector("#hb-ad"); }
+  const R=adRows(), n=[0,1,2,3].map(i=>R.filter(r=>r.lv===i).length), sig=JSON.stringify(R);
+  if(c.dataset.sig===sig) return; c.dataset.sig=sig;
+  c.innerHTML=`<div class="had-h"><h2>🛡️ 광고 심의 현황</h2><span class="had-n">${n[0]?`<b class="bad">공개 안 됨 ${n[0]}</b>`:""}${n[1]?`<b class="soon">곧 만료 ${n[1]}</b>`:""}${n[2]?`<b class="chg">내용 바뀜 ${n[2]}</b>`:""}<b class="ok">유효 ${n[3]}</b></span><span class="note">심의필은 심의 받은 날부터 1년</span></div>
+  ${R.length?`<div class="had-l">${R.map(r=>`<button type="button" class="had-r ${CL[r.lv]}" data-adgo="${r.go}"><span class="had-k">${r.lab}</span><b>${String(r.title).replace(/[&<>"]/g,"")}</b><span class="had-s">${IC[r.lv]} ${r.st}</span><span class="had-go">›</span></button>`).join("")}</div>`
+  :`<p class="note" style="margin:6px 0 0">아직 만든 개인페이지·이벤트가 없습니다. <a href="#" data-adgo="hp">개인페이지 만들기 ›</a></p>`}`; }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-adgo]"); if(!b) return; e.preventDefault();
+  const g=b.dataset.adgo, tab=g.startsWith("ev")?"event":g; if(typeof go==="function") go("leads");
+  setTimeout(()=>{ const t=[...document.querySelectorAll(`[data-lptab="${tab}"]`)].find(x=>x.offsetParent); if(t) t.click();
+    if(g.startsWith("ev:")) setTimeout(()=>{ const s=document.querySelector(`[data-evsel="${g.slice(3)}"]`); if(s) s.click(); },150);
+    setTimeout(()=>{ const f=document.querySelector(".adx"); if(f) f.scrollIntoView({block:"center",behavior:"smooth"}); },400); },80); });
+const CSS3=`#hb-ad{margin-top:16px}.had-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.had-h h2{margin:0;font-size:20px}.had-n{display:flex;gap:6px}.had-n b{font-size:12.5px;border-radius:99px;padding:3px 10px}
+.had-n .bad,.had-r.bad .had-s{color:#C92A2A;background:#FFF0F0}.had-n .soon,.had-r.soon .had-s{color:#D9480F;background:#FFF4E6}.had-n .chg,.had-r.chg .had-s{color:#8A5A00;background:#FFF9DB}.had-n .ok,.had-r.ok .had-s{color:#0B7A57;background:#E6FCF5}
+.had-h .note{margin-left:auto;font-size:12px}.had-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;margin-top:12px}
+.had-r{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;gap:4px 10px;align-items:center;text-align:left;border:1px solid #E4E9E7;border-left:5px solid #12B886;background:#fff;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer}
+.had-r.bad{border-left-color:#E03131}.had-r.soon{border-left-color:#F76707}.had-r.chg{border-left-color:#F59F00}
+.had-k{font-size:11.5px;font-weight:800;color:#5C7A70;background:#F1F5F3;border-radius:6px;padding:2px 7px}.had-r b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.had-s{grid-column:1/3;font-size:12.5px;font-weight:700;border-radius:7px;padding:3px 8px;justify-self:start}.had-go{grid-row:1/3;grid-column:3;font-size:22px;color:#9AA9A4}`;
+
 const BAR=`<div class="adc-bar"><b>🛡️ 보잇 광고 안전장치</b>
   <span>✅ 심의필·등록번호 없으면 공개 안 됨 <small>금소법 제22조</small></span>
   <span>🎁 3만원 넘는 경품·‘가입하면 선물’ 문구 자동 차단 <small>보험업법 제98조</small></span>
@@ -89,7 +123,7 @@ const BAR=`<div class="adc-bar"><b>🛡️ 보잇 광고 안전장치</b>
 const CSS=`.adc-bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:linear-gradient(90deg,#E6FCF5,#EDF2FF);border:1px solid #B2F2DB;border-radius:12px;padding:9px 14px;margin:0 0 12px;font-size:13px;color:#1F3A33}
 .adc-bar>b{color:#0B7A57;font-size:13.5px}.adc-bar small{color:#5C7A70;font-size:11px;margin-left:3px}
 .ad-ok{background:#E6FCF5;border:1px solid #B2F2DB;border-radius:10px;padding:8px 12px;font-size:13px;color:#1F3A33;line-height:1.5}`;
-function put(){ putBtns(); if(!document.getElementById("adc-css")){ const s=document.createElement("style"); s.id="adc-css"; s.textContent=CSS+CSS2; document.head.appendChild(s); }
+function put(){ putBtns(); try{ homeCard(); }catch(_){ } if(!document.getElementById("adc-css")){ const s=document.createElement("style"); s.id="adc-css"; s.textContent=CSS+CSS2+CSS3; document.head.appendChild(s); }
   ["leads"].forEach(v=>{ const sec=document.querySelector(`section[data-view="${v}"]`); if(!sec||sec.hidden) return;
     if(sec.querySelector(".adc-bar")) return; const h=sec.querySelector("h1"); const host=h&&h.closest(".row")||h;
     if(host) host.insertAdjacentHTML("afterend",BAR); else sec.insertAdjacentHTML("afterbegin",BAR); }); }
