@@ -25,13 +25,13 @@ const vsum=(k,from)=>(VIEWS&&VIEWS[k]||[]).filter(r=>r.day>=from).reduce((a,r)=>
 function rows(from){
   const evs=(Array.isArray(ME.events)?ME.events:[]).map(e=>({k:"ev:"+e.id,id:e.id,kind:"이벤트",title:e.title||"(제목 없음)"}));
   const lps=(Array.isArray(ME.lands)?ME.lands:[]).map(e=>({k:"ev:"+e.id,id:e.id,kind:"홍보 랜딩",title:e.title||"(제목 없음)"}));
-  const R=[{k:"hp",kind:"개인페이지",title:"내 개인페이지"},{k:"apply",kind:"상담 신청 링크",title:"보장분석 상담 신청"},...evs,...lps];
+  const R=[{k:"hp",kind:"개인페이지",title:"내 개인페이지"},{k:"apply",kind:"고객 동의 링크",title:"보장분석 설계 동의"},...evs,...lps];
   R.forEach(r=>r.L=[]);
   const other={};
   LEADS.filter(x=>(x.date||"")>=from).forEach(x=>{ let r=null;
     if(x.ev) r=R.find(y=>y.id===x.ev);
     if(!r&&/^이벤트: /.test(x.src||"")){ const t=x.src.slice(5); r=R.find(y=>y.id&&y.title===t); }
-    if(!r&&(!x.src||x.src==="상담신청 링크"||x.src==="상담접수")) r=R[1];
+    if(!r&&(!x.src||x.src==="상담신청 링크"||x.src==="고객 동의 링크"||x.src==="상담접수")) r=R[1];
     if(!r){ const t=x.src||"기타"; r=other[t]=other[t]||{k:"",kind:t==="직접입력"?"직접 입력":"기타",title:t.replace(/^이벤트: /,""),L:[]}; }
     r.L.push(x); });
   const all=R.concat(Object.values(other));

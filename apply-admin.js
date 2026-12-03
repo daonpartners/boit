@@ -22,10 +22,10 @@
   const pn=document.createElement("div"); pn.className="panel"; pn.id="apl"; pn.style.cssText="margin-top:14px;display:flex;flex-direction:column;gap:12px";
   pn.innerHTML=`<style>.apl-2col{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}@media(max-width:900px){.apl-2col{grid-template-columns:1fr}}
     .apl-pvw{position:sticky;top:12px}.apl-phone{margin-top:6px;border:1px solid #E4E7EB;border-radius:22px;padding:14px 12px;background:#F4F6F8}.apl-bub{background:#fff;border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-all;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-    .apl-modes{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;margin-bottom:14px}.apl-mode{text-align:left;border:1.5px solid #D9DEE3;border-radius:12px;background:#fff;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:inherit;color:inherit}.apl-mode b{font-size:15px}.apl-mode span{font-size:12.5px;color:#6B7684}.apl-mode.on{border-color:#1B64DA;background:#EEF4FF;box-shadow:0 0 0 2px rgba(27,100,218,.12)}@media(max-width:560px){.apl-modes{grid-template-columns:1fr}}
+    .apl-one{background:#EEF6FF;border:1px solid #C5DDF8;border-radius:12px;padding:10px 14px;font-size:13.5px;line-height:1.55;margin-bottom:14px}.apl-one a{font-weight:700}.apl-modes{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;margin-bottom:14px}.apl-mode{text-align:left;border:1.5px solid #D9DEE3;border-radius:12px;background:#fff;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:inherit;color:inherit}.apl-mode b{font-size:15px}.apl-mode span{font-size:12.5px;color:#6B7684}.apl-mode.on{border-color:#1B64DA;background:#EEF4FF;box-shadow:0 0 0 2px rgba(27,100,218,.12)}@media(max-width:560px){.apl-modes{grid-template-columns:1fr}}
     .apl-phone iframe{width:100%;height:560px;border:1px solid #E4E7EB;border-radius:14px;background:#fff}</style>
-    <h2>상담 신청 링크 <span class="note" style="font-weight:400">고객이 링크를 열어 이름·전화번호를 남기면 → 보장분석 동의 화면으로 이어집니다</span></h2>
-    <p class="note" style="margin:0">① 링크 종류 고르기 → ② 왼쪽에서 문구 고치기 → ③ 오른쪽에서 고객 화면 확인 → ④ 링크 복사해서 카톡·문자로 보내기. 고객이 신청하면 <b>신청 DB</b> 탭에 쌓입니다.</p>
+    <h2>고객 동의 링크 <span class="note" style="font-weight:400">설계를 원하거나 동의서를 요청한 고객에게 1:1로 보내는 보험사 보장분석 동의 링크 · 동의한 고객은 신청 DB에 기록됩니다</span></h2>
+    <p class="note" style="margin:0">① 보험사 고르기 → ② 문구 확인 → ③ 오른쪽에서 고객 화면 확인 → ④ 그 고객에게 1:1로 문자·카톡 보내기. 고객이 동의하면 <b>신청 DB</b>에 기록됩니다.</p>
     <div id="apl-body"><p class="note" style="margin:0">불러오는 중…</p></div>`;
   host.append(pn);
   let LOADED=false; const onShow=()=>{ if(sec&&!sec.hidden){ drawLeads(); if(!LOADED){ LOADED=true; load(); } } };
@@ -47,9 +47,9 @@
   // 보낼 수 있는 보험사: 메리츠(조직코드·링크), KB(LC 코드·링크)
   const usable=(k,v)=>{ v=String(v||"").trim(); if(!v) return false; if(k==="mi") return /^https:/i.test(v); return true; };
   /* 보낼 문구: 설계사가 고칠 수 있는 틀(이 기기에 저장). {고객}·{설계사}·{보험사}·{링크}는 자동으로 바뀜 (2026-11-22) */
-  const TPL={ins:["boit_apl_tpl_v1","{고객}안녕하세요. {설계사}입니다.\n보장분석 상담 신청 링크를 보내드립니다.\n이름·휴대폰 입력 후, 보장분석 동의는 {보험사} 공식 화면에서 본인인증으로 진행됩니다.\n{링크}"],
+  const TPL={ins:["boit_apl_tpl_v1","{고객}안녕하세요. {설계사}입니다.\n요청하신 보장분석(보험 설계) 동의 링크를 보내드립니다.\n이름·휴대폰 입력 후, 보장분석 동의는 {보험사} 공식 화면에서 본인인증으로 진행됩니다.\n{링크}"],
     lp:["boit_apl_ltpl_v1","{설계사}입니다.\n보험 상담이 필요하시면 아래 링크로 신청해 주세요. 확인 후 직접 연락드립니다.\n{링크}"]};
-  let MODE="ins"; try{ MODE=localStorage.getItem("boit_apl_mode")==="lp"?"lp":"ins"; }catch(e){}
+  let MODE="ins"; /* 2026-12-04 대표 결정: 이 화면은 1:1 고객 동의 전용(광고 아님 → 심의 불필요). 공개 상담 유입은 이벤트·홍보 랜딩으로 */
   const tplGet=()=>{ const [k,d]=TPL[MODE]; try{ return localStorage.getItem(k)||d; }catch(e){ return d; } };
   const tplSet=v=>{ const [k,d]=TPL[MODE]; try{ if(v&&v!==d) localStorage.setItem(k,v); else localStorage.removeItem(k); }catch(e){} };
   const curUrl=()=>MODE==="lp"?urlOf(""):urlOf(PICK);
@@ -86,7 +86,7 @@
     const tplBox=`<div class="field" style="margin-top:8px"><label for="apl-tpl">${lp?"홍보 문구 (블로그·인스타·문자 서명에 붙여넣기)":"고객에게 갈 문자 내용"} — 고칠 수 있음</label><textarea id="apl-tpl" rows="6" style="font-size:13.5px;line-height:1.55">${esc(tplGet())}</textarea>
           <p class="note" style="margin:4px 0 0">${lp?"":"<b>{고객}</b> 고객 이름 · "}<b>{설계사}</b> 소속·이름 · ${lp?"":"<b>{보험사}</b> 고른 보험사 · "}<b>{링크}</b> 신청 주소 — 자동으로 바뀝니다 · 이 기기에 저장 <button class="lnk" type="button" id="apl-tplreset">기본 문구로</button></p></div>`;
     q("#apl-body").innerHTML=`
-      <div class="apl-modes">${[["ins","보험사 동의 화면","원수사 고객인증 링크 발송"],["lp","랜딩페이지 · 상담 신청","블로그·인스타·명함 QR에 걸어 두는 내 상담 신청 페이지"]].map(([k,t,d])=>`<button type="button" class="apl-mode${MODE===k?" on":""}" data-apm="${k}" aria-pressed="${MODE===k}"><b>${t}</b><span>${d}</span></button>`).join("")}</div>
+      <div class="apl-one">🔒 <b>1:1 전용 링크</b> — 설계를 원하는 고객, 동의서를 보내 달라고 한 고객에게만 보내세요. 블로그·오픈채팅·단체문자에 올리면 광고가 되어 심의가 필요합니다. 여러 사람에게 알릴 때는 <a href="#" data-lptab="event">이벤트 페이지</a>·<a href="#" data-lptab="lp">홍보 랜딩</a>을 쓰세요.</div>
       <div class="apl-2col"><div style="display:flex;flex-direction:column;gap:10px">
       ${lp?`<div><b style="font-size:14px">1. 페이지에 보일 내 정보</b><div style="margin-top:8px">${nameOrg}</div>
           <div class="row" style="gap:8px;margin-top:8px;align-items:center"><button class="btn primary" type="button" id="apl-save">저장 (고객 화면에 반영)</button><span class="note">저장 전에는 오른쪽 미리보기에만 보입니다.</span></div></div>
@@ -175,7 +175,7 @@
       ${list.length?`<div class="tbl-wrap scrollbox"><table><thead><tr><th style="width:34px"><input type="checkbox" data-ld="all" aria-label="모두 선택" ${list.every(x=>LSEL.has(x.id))?"checked":""}></th><th>접수일</th><th>이름</th><th>휴대폰</th><th>출처</th><th>상담 상품</th><th>보험사</th><th>상태</th><th>메모</th><th></th></tr></thead>
         <tbody>${list.map(x=>`<tr class="${LSEL.has(x.id)?"sel":""}"><td><input type="checkbox" data-lsel="${x.id}" ${LSEL.has(x.id)?"checked":""} aria-label="${esc(x.name)} 선택"></td><td class="num">${esc(x.date)}</td><td><b>${esc(x.name)}</b></td><td class="num">${esc(x.phone)}</td><td>${/^이벤트/.test(x.src||"")?`<span class="tag" style="background:#FFF1E4;color:#b25a0e">${esc(x.src)}</span>`:`<span class="note">${esc(x.src||"직접 입력")}</span>`}</td><td>${esc((x.products||[]).join("·"))}</td><td>${esc(x.ins||"")}</td>
           <td><span class="tag">${esc(x.status)}</span></td><td style="max-width:220px;white-space:normal">${esc(x.memo||"")}</td><td style="white-space:nowrap"><button class="lnk" type="button" data-ledit="${x.id}">수정</button> · <button class="lnk" type="button" data-ldel="${x.id}">삭제</button></td></tr>`).join("")}</tbody></table></div>`
-      :`<p class="note" style="margin:0">${LEADS.length?"검색 결과가 없습니다.":"아직 들어온 신청이 없습니다. 위 [상담 신청 링크] 탭에서 링크를 만들어 고객에게 보내 보세요."}</p>`}
+      :`<p class="note" style="margin:0">${LEADS.length?"검색 결과가 없습니다.":"아직 들어온 신청이 없습니다. 위 [고객 동의 링크]·[이벤트 페이지]·[홍보 랜딩] 탭에서 링크를 만들어 고객에게 보내 보세요."}</p>`}
       <span class="note" id="ld-out"></span>`;
     const qi=q("#ld-q"); if(qi) qi.oninput=e=>{ LQ=e.target.value.trim(); const p=e.target.selectionStart; drawLeads(); const n2=q("#ld-q"); n2.focus(); try{ n2.setSelectionRange(p,p); }catch(_){} };
     const ph=q("#ld-phone"); if(ph) ph.oninput=e=>{ e.target.value=fmtPhone(e.target.value); };
@@ -220,7 +220,7 @@
       for(const L of data){
         if(LEADS.some(x=>x.srv===L.id)) continue;
         const day=new Date(new Date(L.created_at).getTime()+9*3600e3).toISOString().slice(0,10);
-        LEADS.unshift({id:nextLeadId(),srv:L.id,name:L.name,phone:fmtPhone(String(L.phone)),products:L.products||[],ins:L.ins||"",date:day,status:"신규",memo:L.ref?`소개 코드 ${L.ref}`:"",src:L.src||"상담신청 링크",ev:L.ev||""}); added++;
+        LEADS.unshift({id:nextLeadId(),srv:L.id,name:L.name,phone:fmtPhone(String(L.phone)),products:L.products||[],ins:L.ins||"",date:day,status:"신규",memo:L.ref?`소개 코드 ${L.ref}`:"",src:L.src||(L.ins?"고객 동의 링크":"상담신청 링크"),ev:L.ev||""}); added++;
       }
       if(added){ await cloudSave(true); if(CLOUD.last!==JSON.stringify(cloudSnap())) return; } // 저장 실패·대기 → 다음 번에 다시
       await CLOUD.sb.from("boit_leads").update({taken:true}).in("id",data.map(x=>x.id));
