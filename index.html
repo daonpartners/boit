@@ -860,10 +860,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ds-card.on{border-color:var(--warn);background:var(--warn-soft)}.ds-card.red b{color:var(--bad)}.ds-card.red{border-color:var(--bad);background:var(--bad-soft)}
 .ds-cost{background:var(--ink);color:var(--paper,#fff);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:13px}.ds-cost b{font-size:24px}
 .ct-list{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid var(--line)}.ct-it{border-bottom:1px solid var(--line)}.ct-it>summary{list-style:none;display:flex;gap:8px;align-items:center;padding:9px 2px;cursor:pointer;font-size:14px}.ct-it>summary::-webkit-details-marker{display:none}.ct-it[open]>summary{font-weight:600}.ct-ins{flex:0 0 auto;max-width:34%;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ct-p{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}.ct-r{flex:0 0 auto;font-weight:600}.ct-it[open]>summary .ct-p{white-space:normal}.ct-meta{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted);padding:0 2px}.ct-meta b{color:var(--ink);font-weight:600}.ct-memo{margin:6px 2px 0;font-size:13px;background:var(--warn-soft);border-radius:6px;padding:5px 8px;overflow-wrap:anywhere}.ct-act{display:flex;gap:6px;justify-content:flex-end;padding:6px 2px 10px}
-.cm-acts{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(max-width:760px){.cm-acts{grid-template-columns:1fr}}
+.cm-acts{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .slw{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.slw-s{display:flex;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)}.slw-s h3{margin:0 0 4px;font-size:15px}.slw-s .note{margin:0 0 8px}.slw-n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
-.cm-g{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}.cm-gt{font-size:13px;color:var(--muted)}
-.cm-gb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}.cm-gb .btn{width:100%;justify-content:center;padding:10px 6px;text-align:center}
+/* 2026-12-03 대표 지시: 고객등록·계약등록 버튼 한 줄, 작게, 색으로 구분 */
+.cm-g{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;border-radius:99px;padding:5px 6px 5px 12px;--g:#0E7A5F;background:color-mix(in srgb,var(--g) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--g) 30%,transparent)}
+.cm-g.c2{--g:#5B4BD6}.cm-gt{font-size:12.5px;color:var(--g);white-space:nowrap}
+.cm-gb{display:inline-flex;gap:5px;flex-wrap:wrap}.cm-gb .btn{padding:5px 11px;min-height:0;font-size:13px;border-radius:99px;background:var(--surface);border:1px solid color-mix(in srgb,var(--g) 35%,transparent);color:var(--ink);white-space:nowrap}
+.cm-gb .btn:hover{background:var(--g);color:#fff;border-color:var(--g)}
 .ds-how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}@media(max-width:640px){.ds-how{grid-template-columns:1fr}}
 .ds-m{text-align:left;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);cursor:pointer;font:inherit;color:var(--ink);display:flex;flex-direction:column;gap:4px}.ds-m b{font-size:15px}.ds-m span{font-size:12.5px;color:var(--muted)}.ds-m[aria-pressed="true"]{border-color:var(--accent,var(--ok));box-shadow:0 0 0 2px var(--accent-soft)}
 .ds-q{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
@@ -1545,8 +1548,8 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
       <div class="row between" style="flex-wrap:wrap;gap:10px">
         <div><h1>고객</h1></div>
         <div class="cm-acts">
-          <div class="cm-g"><b class="cm-gt">고객 등록</b><div class="cm-gb" id="cm-g1"><button class="btn" id="btn-addcust">직접 입력</button><button class="btn" id="btn-import">엑셀로 올리기</button><button class="btn" id="btn-tpl">엑셀 양식 받기</button></div></div>
-          <div class="cm-g"><b class="cm-gt">보험(계약) 등록</b><div class="cm-gb" id="cm-g2"><button class="btn" id="btn-bsc">보장분석 PDF</button></div><p class="note" style="margin:6px 0 0">보장분석 PDF를 올리거나 내보험다보여를 진행하시면 고객님의 계약이 자동으로 등록됩니다.</p></div>
+          <div class="cm-g c1"><b class="cm-gt">👤 고객 등록</b><div class="cm-gb" id="cm-g1"><button class="btn" id="btn-addcust">✏️ 직접 입력</button><button class="btn" id="btn-import">📊 엑셀 올리기</button><button class="btn" id="btn-tpl">⬇️ 엑셀 양식</button></div></div>
+          <div class="cm-g c2" title="보장분석 PDF를 올리거나 내보험다보여를 진행하면 고객의 계약이 자동으로 등록됩니다"><b class="cm-gt">📑 계약 자동등록</b><div class="cm-gb" id="cm-g2"><button class="btn" id="btn-bsc">📄 보장분석 PDF</button></div></div>
         </div>
       </div>
 
@@ -2863,6 +2866,7 @@ function matchCust(q){
 }
 let CUST_N=100; /* 2026-12-03: 50명 고정 → 100명씩 [더 보기]·[전체 보기] */
 function custTable(list,mode){
+  list=[...list].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ko",{numeric:true})); /* 2026-12-03 대표 지시: 가나다순 */
   const shown=list.slice(0,CUST_N), more=list.length>shown.length;
   return `<p class="note" style="margin:0 0 6px">전체 <span class="num">${CUSTOMERS.length}</span>명 중 <span class="num">${list.length}</span>명${more?` · 위 ${shown.length}명 표시 (아래 [더 보기])`:""}</p>
   <div class="tbl-wrap scrollbox"><table>
@@ -6182,7 +6186,7 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 <script src="custstatus.js?v=1"></script>
 <script src="core-ux.js?v=9"></script>
 <script src="onboard-hp.js?v=2"></script>
-<script src="myins-admin.js?v=10"></script>
+<script src="myins-admin.js?v=11"></script>
 <script src="rrn-lock.js?v=5"></script>
 <script src="/assets/datefix.js"></script>
 <script src="carcomp.js?v=6"></script>
