@@ -64,13 +64,13 @@
       return;
     }
     modal(`<h2 style="margin:0">보안 비밀번호</h2>
-      <div class="field"><label for="rl-p">주민번호 뒷자리를 열려면 보안 비밀번호를 넣으세요</label><input id="rl-p" type="password" autocomplete="current-password" maxlength="40"></div>
+      <div class="field"><label for="rl-p">주민번호 뒷자리를 열려면 보안 비밀번호를 넣으세요</label><span class="note" style="margin:0">처음 정한 날: ${esc(String(L.agreedAt||"").slice(0,10))} · 로그인 비밀번호와 다른 것입니다</span><input id="rl-p" type="password" autocomplete="current-password" maxlength="40"></div>
       <p class="note err" id="rl-msg" style="margin:0"></p>
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" id="rl-ok">확인</button><button class="btn" type="button" id="rl-x">취소</button><button class="lnk" type="button" id="rl-reset" style="margin-left:auto">비밀번호를 잊었어요</button></div>`);
     const inp=q("#rl-p"); inp.focus();
     const go=async()=>{ const m=q("#rl-msg"); m.textContent="확인 중…";
       try{ const k=await derive(inp.value,L.salt); if(await dec(k,L.chk)!==CHK) throw 0; KEY=k; KEY_AT=Date.now(); close(); res(k); }
-      catch(e){ m.textContent="보안 비밀번호가 맞지 않습니다."; } };
+      catch(e){ m.textContent="보안 비밀번호가 맞지 않습니다. 기억나지 않으면 오른쪽 아래 [비밀번호를 잊었어요]로 새로 정하세요."; } };
     q("#rl-ok").onclick=go; inp.onkeydown=e=>{ if(e.key==="Enter") go(); };
     q("#rl-x").onclick=()=>{ close(); res(null); };
     q("#rl-reset").onclick=()=>{ const n=CUSTOMERS.filter(c=>c.rrnB).length;
