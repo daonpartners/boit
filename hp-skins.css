@@ -70,3 +70,7 @@
 .hpv.sk-cta .acts a:first-child{background:var(--hpc,#0E7A5F);color:#fff;border-color:transparent}
 .hpv.sk-cta .cta{padding:14px;font-size:15px;border-radius:12px;box-shadow:0 6px 14px color-mix(in srgb,var(--hpc,#0E7A5F) 35%,transparent)}
 .hpv.sk-cta .blk h4::before{content:"✔ ";color:var(--hpc,#0E7A5F)}
+
+/* 사진 모양 (2026-12-03): 동그라미(기본) · 둥근 네모 · 네모. '사진 크게'에는 적용 안 함 */
+.hpv.ps-round:not(.sk-photo) .ph{border-radius:22%}
+.hpv.ps-square:not(.sk-photo) .ph{border-radius:4px}

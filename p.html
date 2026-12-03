@@ -60,7 +60,7 @@ body{font-family:var(--f-ui)}
 .evbar .n{flex:1;min-width:0;display:flex;flex-direction:column}.evbar .n b{font-size:14px;color:#18221F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.evbar .n small{font-size:11.5px;color:#5A6662;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .evbar .go{flex:none;font-size:22px;font-weight:700;line-height:1;color:color-mix(in srgb,var(--evc,#F2640F) 75%,#000)}
 </style>
-<link rel="stylesheet" href="hp-skins.css?v=1">
+<link rel="stylesheet" href="hp-skins.css?v=2">
 </head>
 <body>
 <div id="app"><p class="msg">불러오는 중…</p></div>
@@ -73,7 +73,7 @@ function hpHTML(d,news){ const tel=String(d.phone||"").replace(/[^\d]/g,"");
   const acts=[["📞","전화",tel?`tel:${tel}`:""],["💬","문자",tel?`sms:${tel}`:""],["🟡","카카오톡",d.kakao||""],["👤","연락처 저장","#vcard"]].filter(a=>a[2]);
   const tags=String(d.tags||"").split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
   const career=String(d.career||"").split("\n").map(s=>s.trim()).filter(Boolean);
-  return `<div class="hpv${/^[a-z]+$/.test(d.skin||"")?" sk-"+d.skin:""}" style="--hpc:${esc(d.color||"#0E7A5F")}"><div class="ban"></div><div class="pf">${d.photo?`<img class="ph" src="${esc(d.photo)}" alt="">`:`<div class="ph"></div>`}
+  return `<div class="hpv${/^[a-z]+$/.test(d.skin||"")?" sk-"+d.skin:""}${/^(round|square)$/.test(d.shape||"")?" ps-"+d.shape:""}" style="--hpc:${esc(d.color||"#0E7A5F")}"><div class="ban"></div><div class="pf">${d.photo?`<img class="ph" src="${esc(d.photo)}" alt="">`:`<div class="ph"></div>`}
     ${d.company?`<span class="org">${esc(d.company)}${d.branch?" · "+esc(d.branch):""}</span>`:""}<h3>안녕하세요.<br><em>${esc(d.name||"이름")} ${esc(d.title||"")}</em> 입니다.</h3><p style="margin:0;font-size:13px;color:#4A5753;line-height:1.6">${esc(d.greet||"")}</p></div>
     <div class="acts">${acts.map(a=>`<a href="${esc(a[2])}" ${a[2].startsWith("http")?'target="_blank" rel="noopener"':""} data-hpact="${a[1]}"><span>${a[0]}</span>${a[1]}</a>`).join("")}</div>
     ${tags.length?`<div class="blk"><h4>상담 분야</h4><div class="tags">${tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div></div>`:""}

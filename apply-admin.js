@@ -213,7 +213,8 @@
   async function pull(){
     if(pulling||ME.demo||!CLOUD.user||!CLOUD.sb) return; pulling=true;
     try{
-      const {data,error}=await CLOUD.sb.from("boit_leads").select("id,name,phone,products,ins,created_at,src,ref,ev").eq("taken",false).order("created_at").limit(100);
+      let {data,error}=await CLOUD.sb.from("boit_leads").select("id,name,phone,products,ins,created_at,src,ref,ev").eq("taken",false).order("created_at").limit(100);
+      if(error&&/ev/.test(error.message||"")) ({data,error}=await CLOUD.sb.from("boit_leads").select("id,name,phone,products,ins,created_at,src,ref").eq("taken",false).order("created_at").limit(100)); /* ev 칸 생기기 전 대비 */
       if(error||!data||!data.length) return;
       let added=0;
       for(const L of data){

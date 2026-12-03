@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<link rel="stylesheet" href="hp-skins.css?v=1">
+<link rel="stylesheet" href="hp-skins.css?v=2">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E7A5F">
 <link rel="manifest" href="/manifest.webmanifest?v=2">
@@ -297,6 +297,7 @@ form.panel{margin:0}
 .cattabs .catn{font-style:normal;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--accent);color:#fff;font-size:12px;font-weight:700}
 .selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--bg)}
 .cattabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1.5px solid var(--accent);border-radius:8px;overflow:hidden}
+.cattabs.lptabs{grid-template-columns:repeat(6,minmax(0,1fr))}@media (max-width:640px){.cattabs.lptabs{grid-template-columns:repeat(3,1fr)}}
 .cattabs button{all:unset;cursor:pointer;text-align:center;padding:11px 6px;font-weight:600;border-right:1px solid var(--accent)}
 .cattabs button:last-child{border-right:0}
 .cattabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-fg)}
@@ -814,7 +815,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .a4 table.cgp .sumc{background:#F2F4F3;font-weight:700}
 .a4 table.cgp .prc{background:var(--pacc-soft);color:var(--pacc);font-weight:700}
 /* 개인페이지 미리보기 공통 (p.html과 같은 모양) */
-.hp-sks{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}
+.hp-sks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:1;min-width:0}
+.hp-dz{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding:12px;border-radius:14px;background:#F4F7F6}
+.hp-dr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hp-dr>b{flex:none;width:64px;font-size:13.5px}
+.hp-sk small{font-weight:500;color:var(--muted);font-size:11.5px}
+.hp-shs{display:flex;gap:6px}.hp-sh{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border:2px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.hp-sh.on{border-color:var(--accent,#0E7A5F);color:var(--accent,#0E7A5F)}.hp-sh:disabled{opacity:.4;cursor:not-allowed}
+.hp-sh i{width:20px;height:20px;background:#9AA9A4}.hp-sh i.s-circle{border-radius:50%}.hp-sh i.s-round{border-radius:6px}.hp-sh i.s-square{border-radius:1px}
+.hp-col{width:56px;height:40px;padding:3px;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.hp-act{position:sticky;bottom:0;z-index:5;margin:14px -16px -16px;padding:12px 16px;background:color-mix(in srgb,var(--surface,#fff) 94%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--line);border-radius:0 0 16px 16px}
+@media(max-width:760px){.hp-sks{grid-template-columns:repeat(2,minmax(0,1fr))}.hp-dr>b{width:auto}}
 .hp-sk{border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:5px;font:inherit;font-size:12px;font-weight:700}.hp-sk.on{border-color:var(--hpc);box-shadow:0 0 0 3px color-mix(in srgb,var(--hpc) 20%,transparent)}
 .hp-sk i{display:block;height:54px;border-radius:8px;background:linear-gradient(180deg,var(--hpc) 0 40%,#F2F4F3 40%)}
 .sk-t-photo i{background:linear-gradient(180deg,#9AA9A4 0 70%,#fff 70%)}.sk-t-center i{background:radial-gradient(circle at 50% 35%,#fff 0 9px,transparent 10px),color-mix(in srgb,var(--hpc) 82%,#000)}.sk-t-clean i{background:linear-gradient(180deg,var(--hpc) 0 4px,#fff 4px);border:1px solid #E5E9E7}
@@ -5502,18 +5511,21 @@ document.addEventListener("change",e=>{
 
 /* ================= 개인페이지 ================= */
 const PG_DEF={slug:"",title:"보험설계사",greet:"보험은 가입보다 관리가 중요합니다. 보장 점검부터 보험금 청구까지 끝까지 챙겨드리겠습니다.",kakao:"",email:"",office:"",tags:"보장분석, 보험금 청구, 실손보험, 자동차보험",career:"",reg:"",color:"#0E7A5F",showClaim:true,showNews:true,showCheck:true,published:""};
-const HP_SKINS=[["","기본"],["photo","사진 크게"],["center","가운데·진한 배경"],["clean","깔끔한 흰색"],["card","명함 카드"],["time","경력 타임라인"],["warm","따뜻한 베이지"],["noir","블랙 프리미엄"],["cta","상담 신청 강조"]];
+/* 2026-12-03 대표 지시: 색만 다른 디자인은 빼고 구조 4가지 + 사진 모양 3가지만 (색은 대표 색으로) */
+const HP_SKINS=[["","기본","위 배너 + 왼쪽 정렬"],["center","가운데 정렬","진한 배경 · 가운데"],["photo","사진 크게","사진이 표지"],["card","명함 카드","명함처럼 한 장"]];
+const HP_SHAPES=[["","동그라미"],["round","둥근 네모"],["square","네모"]];
+const hpSkin=k=>HP_SKINS.some(x=>x[0]===(k||""))?(k||""):"";
 function PGo(){ if(!ME.page) ME.page=Object.assign({},PG_DEF); return ME.page; }
 window.PGo=PGo; window.hpUrl=()=>hpUrl(); window.pgData=()=>pgData();
 function hpUrl(){ const p=ME.page; if(!p||!p.slug||!p.published) return ""; return `${location.origin}${location.pathname.replace(/[^/]*$/,"")}p.html?u=${encodeURIComponent(p.slug)}`; }
 SCR.hpUrl=hpUrl;
-function pgData(){ const p=PGo(); return {name:ME.name||"",phone:ME.phone||"",company:ME.company||"",branch:ME.branch||"",photo:ME.photo||"",title:p.title,greet:p.greet,kakao:p.kakao,email:p.email,office:p.office,tags:p.tags,career:p.career,reg:p.reg,color:p.color,skin:(window.BOIT_LOCKED===true&&!ME.demo)?"":(p.skin||""),showClaim:!!p.showClaim,showNews:!!p.showNews,showCheck:!!p.showCheck,events:(Array.isArray(ME.events)?ME.events:[]).filter(e=>e.on&&!(window.BOIT_EVENT&&BOIT_EVENT.warn(e).length)).map(e=>({id:e.id,title:e.title,sub:e.sub,body:e.body,imgs:(e.imgs||[]).slice(0,4),gift:e.gift,cta:e.cta,start:e.start,end:e.end,color:/^#[0-9a-f]{6}$/i.test(e.color||"")?e.color:""}))}; }
+function pgData(){ const p=PGo(); return {name:ME.name||"",phone:ME.phone||"",company:ME.company||"",branch:ME.branch||"",photo:ME.photo||"",title:p.title,greet:p.greet,kakao:p.kakao,email:p.email,office:p.office,tags:p.tags,career:p.career,reg:p.reg,color:p.color,skin:(window.BOIT_LOCKED===true&&!ME.demo)?"":hpSkin(p.skin),shape:/^(round|square)$/.test(p.shape||"")?p.shape:"",showClaim:!!p.showClaim,showNews:!!p.showNews,showCheck:!!p.showCheck,events:(Array.isArray(ME.events)?ME.events:[]).filter(e=>e.on&&!(window.BOIT_EVENT&&BOIT_EVENT.warn(e).length)).map(e=>({id:e.id,title:e.title,sub:e.sub,body:e.body,imgs:(e.imgs||[]).slice(0,4),gift:e.gift,cta:e.cta,start:e.start,end:e.end,color:/^#[0-9a-f]{6}$/i.test(e.color||"")?e.color:""}))}; }
 SCR.BOIT_HP_RENDER=hpHTML;
 function hpHTML(d,news){ const tel=String(d.phone||"").replace(/[^\d]/g,"");
   const acts=[["📞","전화",tel?`tel:${tel}`:""],["💬","문자",tel?`sms:${tel}`:""],["🟡","카카오톡",d.kakao||""],["👤","연락처 저장","#vcard"]].filter(a=>a[2]);
   const tags=String(d.tags||"").split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
   const career=String(d.career||"").split("\n").map(s=>s.trim()).filter(Boolean);
-  return `<div class="hpv${/^[a-z]+$/.test(d.skin||"")?" sk-"+d.skin:""}" style="--hpc:${esc(d.color||"#0E7A5F")}"><div class="ban"></div><div class="pf">${d.photo?`<img class="ph" src="${esc(d.photo)}" alt="">`:`<div class="ph"></div>`}
+  return `<div class="hpv${/^[a-z]+$/.test(d.skin||"")?" sk-"+d.skin:""}${/^(round|square)$/.test(d.shape||"")?" ps-"+d.shape:""}" style="--hpc:${esc(d.color||"#0E7A5F")}"><div class="ban"></div><div class="pf">${d.photo?`<img class="ph" src="${esc(d.photo)}" alt="">`:`<div class="ph"></div>`}
     ${d.company?`<span class="org">${esc(d.company)}${d.branch?" · "+esc(d.branch):""}</span>`:""}<h3>안녕하세요.<br><em>${esc(d.name||"이름")} ${esc(d.title||"")}</em> 입니다.</h3><p style="margin:0;font-size:13px;color:#4A5753;line-height:1.6">${esc(d.greet||"")}</p></div>
     <div class="acts">${acts.map(a=>`<a href="${esc(a[2])}" ${a[2].startsWith("http")?'target="_blank" rel="noopener"':""} data-hpact="${a[1]}"><span>${a[0]}</span>${a[1]}</a>`).join("")}</div>
     ${tags.length?`<div class="blk"><h4>상담 분야</h4><div class="tags">${tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div></div>`:""}
@@ -5536,10 +5548,18 @@ document.addEventListener("click",e=>{
     catch(_){ flash($("#hp-msg"),"사진을 불러오지 못했습니다."); } }; f.click(); });
 function renderHomepage(){ const p=PGo(); mnLoad();
   const st=$("#hp2-st"); st.className="pill "+(p.published?"ok":"ex"); st.textContent=p.published?`공개 중 · ${p.published}`:"아직 공개 전";
-  $("#hp2-form").innerHTML=`<h2>기본 정보 <span class="note" style="font-weight:400">이름·연락처·소속은 마이페이지 정보를 씁니다</span></h2>
+  $("#hp2-form").innerHTML=`<h2>디자인 <span class="note" style="font-weight:400">누르면 오른쪽 미리보기에 바로 적용</span></h2>
    <div class="row" style="gap:14px;align-items:center;margin-top:10px"><span class="av" style="width:84px;height:84px;font-size:28px;overflow:hidden;flex:none">${ME.photo?`<img src="${esc(ME.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc((ME.name||"?")[0])}</span>
     <div style="display:flex;flex-direction:column;gap:6px"><b>프로필 사진</b><span class="note">개인페이지·카드·신청서에 들어갑니다 · 정사각형 얼굴 사진 권장</span>
      <div class="row" style="gap:6px"><button class="btn primary" type="button" id="hp-photo-pick">${ME.photo?"사진 바꾸기":"사진 올리기"}</button>${ME.photo?'<button class="btn" type="button" id="hp-photo-del">사진 빼기</button>':""}</div></div></div>
+   <div class="hp-dz">
+    <div class="hp-dr"><b>구조</b><div class="hp-sks">${HP_SKINS.map(([k,n,sub])=>{ const lock=k&&window.BOIT_LOCKED===true&&!ME.demo; return `<button type="button" class="hp-sk sk-t-${k||"base"}${hpSkin(p.skin)===k?" on":""}" data-hpsk="${k}" ${lock?'data-lock="1"':""} style="--hpc:${esc(p.color||"#0E7A5F")}"><i></i><span>${n}${lock?" 🔒":""}</span><small>${sub}</small></button>`; }).join("")}</div></div>
+    <div class="hp-dr"><b>사진 모양</b><div class="hp-shs">${HP_SHAPES.map(([k,n])=>`<button type="button" class="hp-sh${(p.shape||"")===k?" on":""}" data-hpsh="${k}" ${hpSkin(p.skin)==="photo"?"disabled title='사진 크게 구조에서는 사진이 표지로 들어갑니다'":""}><i class="s-${k||"circle"}"></i>${n}</button>`).join("")}</div>
+     <b style="margin-left:14px">대표 색</b><input id="hp-color" data-hp="color" type="color" value="${esc(p.color)}" class="hp-col" aria-label="대표 색"></div>
+   </div>
+   <h2 style="margin-top:16px">페이지에 넣을 것</h2>
+   <div class="checks" style="margin-top:6px"><label><input type="checkbox" data-hpb="showClaim" ${p.showClaim?"checked":""}> 보험금 청구 접수 버튼 넣기 (고객이 사진·서명을 올리면 보상청구 접수 목록으로)</label><label><input type="checkbox" data-hpb="showCheck" ${p.showCheck?"checked":""}> 진료기록 직접 확인 안내 넣기 (심평원)</label><label><input type="checkbox" data-hpb="showNews" ${p.showNews?"checked":""}> 오늘의 뉴스 넣기</label></div>
+   <h2 style="margin-top:16px">기본 정보 <span class="note" style="font-weight:400">이름·연락처·소속은 마이페이지 정보를 씁니다</span></h2>
    <p class="note" style="margin:4px 0 0">${esc(ME.name||"(이름 없음)")} · ${esc(ME.phone||"(전화 없음)")} · ${esc([ME.company,ME.branch].filter(Boolean).join(" ")||"(소속 없음)")} <button class="lnk" type="button" data-go="mypage">마이페이지에서 고치기</button></p>
    <div class="grid3" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px">
     <div class="field"><label for="hp-slug">링크 주소 (비워두면 자동)</label><input id="hp-slug" data-hp="slug" value="${esc(p.slug)}" placeholder="자동 생성"></div>
@@ -5550,13 +5570,8 @@ function renderHomepage(){ const p=PGo(); mnLoad();
     <div class="field" style="grid-column:1/-1"><label for="hp-office">사무실 주소</label><input id="hp-office" data-hp="office" value="${esc(p.office)}"></div>
     <div class="field" style="grid-column:1/-1"><label for="hp-tags">상담 분야 (쉼표로 구분)</label><input id="hp-tags" data-hp="tags" value="${esc(p.tags)}"></div>
     <div class="field" style="grid-column:1/-1"><label for="hp-career">경력·자격 (한 줄에 하나)</label><textarea id="hp-career" data-hp="career" rows="3" style="border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit;background:var(--surface)">${esc(p.career)}</textarea></div>
-    <div class="field"><label for="hp-reg">보험설계사 등록번호 (선택)</label><input id="hp-reg" data-hp="reg" value="${esc(p.reg)}"></div>
-    <div class="field"><label for="hp-color">대표 색</label><input id="hp-color" data-hp="color" type="color" value="${esc(p.color)}" style="height:40px;padding:3px"></div></div>
-   <h2 style="margin-top:14px">디자인 <span class="note" style="font-weight:400">누르면 오른쪽 미리보기에 바로 적용</span></h2>
-   <div class="hp-sks">${HP_SKINS.map(([k,n])=>{ const lock=k&&window.BOIT_LOCKED===true&&!ME.demo; return `<button type="button" class="hp-sk sk-t-${k||"base"}${(p.skin||"")===k?" on":""}" data-hpsk="${k}" ${lock?'data-lock="1"':""} style="--hpc:${esc(p.color||"#0E7A5F")}"><i></i><span>${n}${lock?" 🔒":""}</span></button>`; }).join("")}</div>
-   <div class="checks" style="margin-top:10px"><label><input type="checkbox" data-hpb="showClaim" ${p.showClaim?"checked":""}> 보험금 청구 접수 버튼 넣기 (고객이 사진·서명을 올리면 보상청구 접수 목록으로)</label><label><input type="checkbox" data-hpb="showCheck" ${p.showCheck?"checked":""}> 진료기록 직접 확인 안내 넣기 (심평원)</label><label><input type="checkbox" data-hpb="showNews" ${p.showNews?"checked":""}> 오늘의 뉴스 넣기</label></div>
-   
-   <div class="row" style="margin-top:12px"><button class="btn" type="button" id="hp-save">저장</button><button class="btn primary" type="button" id="hp-pub">${p.published?"수정 내용 링크에 반영":"고객용 링크 만들기"}</button><button class="btn" type="button" id="hp-copy" ${p.published?"":"disabled"}>주소 복사</button><button class="btn" type="button" id="hp-share" ${p.published?"":"disabled"}>공유하기</button><button class="btn" type="button" id="hp-open" ${p.published?"":"disabled"}>새 창으로 보기</button></div>
+    <div class="field"><label for="hp-reg">보험설계사 등록번호 (선택)</label><input id="hp-reg" data-hp="reg" value="${esc(p.reg)}"></div></div>
+   <div class="row hp-act"><button class="btn" type="button" id="hp-save">저장</button><button class="btn primary" type="button" id="hp-pub">${p.published?"수정 내용 링크에 반영":"고객용 링크 만들기"}</button><button class="btn" type="button" id="hp-copy" ${p.published?"":"disabled"}>주소 복사</button><button class="btn" type="button" id="hp-share" ${p.published?"":"disabled"}>공유하기</button><button class="btn" type="button" id="hp-open" ${p.published?"":"disabled"}>새 창으로 보기</button></div>
    <p class="note" id="hp-msg" style="margin:8px 0 0">${p.published?esc(hpUrl()):""}</p>`;
   hpPrev(); }
 /* 개인페이지 미리보기: 기본 보기 / 이벤트 포함 보기 (2026-11-25 대표 지시) */
@@ -5575,7 +5590,8 @@ document.addEventListener("input",e=>{ const f=e.target.closest("[data-hp]"); if
 document.addEventListener("change",e=>{ const f=e.target.closest("[data-hpb]"); if(!f) return; PGo()[f.dataset.hpb]=f.checked; hpPrev(); });
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-hpsk]"); if(!b) return;
   if(b.dataset.lock){ (window.csPop||((o)=>alert(o.title)))({kind:"warn",title:"디자인 선택은 이용권 회원 전용입니다",sub:"무료회원은 기본 디자인 1개를 쓸 수 있습니다.",btns:[{t:"확인",primary:true}]}); return; }
-  PGo().skin=b.dataset.hpsk; document.querySelectorAll("[data-hpsk]").forEach(x=>x.classList.toggle("on",x===b)); hpPrev(); });
+  PGo().skin=b.dataset.hpsk; renderHomepage(); });
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-hpsh]"); if(!b||b.disabled) return; PGo().shape=b.dataset.hpsh; document.querySelectorAll("[data-hpsh]").forEach(x=>x.classList.toggle("on",x===b)); hpPrev(); });
 document.addEventListener("click",async e=>{
   if(e.target.closest("#hp2-prev [data-hpact]")){ e.preventDefault(); return; }
   if(e.target.closest("#hp-copy")){ copyText(hpUrl(),$("#hp-msg")); return; }
