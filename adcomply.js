@@ -9,7 +9,7 @@
 const simOk=s=>{ s=String(s||"").trim(); return s.length>=6&&/심의|준법감시|협회/.test(s)&&/\d/.test(s); };
 const regOk=r=>String(r||"").replace(/\D/g,"").length>=6;
 /* 심의 받은 내용 지문: 심의필 번호를 넣는 순간의 내용을 기억 → 그 뒤 내용이 바뀌면 재심의 필요로 공개 막음 (날짜는 제외) */
-const KEYS={ev:["title","sub","body","gift","cta","imgs"],lp:["cat","tpl","img","title","sub","pts","faq","form","btn"],hp:["title","greet","kakao","email","office","tags","career","showClaim","showNews","showCheck"]};
+const KEYS={ev:["title","sub","body","gift","cta","imgs"],lp:["cat","tpl","img","imgs","title","sub","pts","faq","form","btn"],hp:["title","greet","kakao","email","office","tags","career","showClaim","showNews","showCheck"]};
 function hash(o,k){ const t=JSON.stringify((KEYS[k]||[]).map(x=>{ const v=o&&o[x]; return Array.isArray(v)?v.map(y=>typeof y==="string"&&y.length>200?y.length+":"+y.slice(-40):y):v; })); let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return (h>>>0).toString(36); }
 const changed=(o,k)=>!!(o&&o.sim&&o.simHash&&o.simHash!==hash(o,k));
 /* 심의필 유효기간 1년 — 기준은 '심의 받은 날'(설계사가 입력). 넣은 날 아님 (2026-12-03 대표 지시)

@@ -17,7 +17,7 @@ const needSim=e=>true; /* 2026-12-03: 본인 소개도 상담 연락처가 있�
 const ready=e=>(window.BOIT_AD?!BOIT_AD.block(e):/심의필|준법감시|협회/.test(e.sim||""))&&(!window.BOIT_AD||BOIT_AD.regOk((typeof PGo==="function"?PGo():{}).reg));
 /* 공개 데이터에 랜딩을 함께 실음 */
 if(typeof pgData==="function"){ const o=pgData; window.pgData=pgData=function(){ const d=o.apply(this,arguments);
-  const L=lands().filter(e=>e.on&&ready(e)).map(e=>({id:e.id,kind:"lp",title:e.title||(LP.CATS[e.cat]||{}).title||"",sub:e.sub,cat:e.cat,tpl:e.tpl,img:e.img,pts:e.pts,faq:e.faq,form:e.form,btn:e.btn,sim:e.sim,color:e.color}));
+  const L=lands().filter(e=>e.on&&ready(e)).map(e=>({id:e.id,kind:"lp",title:e.title||(LP.CATS[e.cat]||{}).title||"",sub:e.sub,cat:e.cat,tpl:e.tpl,img:e.img,imgs:(e.imgs||[]).slice(0,4),pts:e.pts,faq:e.faq,form:e.form,btn:e.btn,sim:e.sim,color:e.color}));
   d.events=(d.events||[]).concat(L); return d; }; }
 let CUR=null, SHOW="list";
 function blank(){ return {id:"lp"+Date.now().toString(36),cat:"hidden",tpl:"basic",img:"icon",title:"",sub:"",pts:["","",""],faq:[],form:"1:1 상담 신청",btn:"무료 상담 신청하기",sim:"",color:"",on:false,at:new Date().toISOString().slice(0,10)}; }
@@ -35,7 +35,8 @@ function render(){ const b=host(); if(!b) return; if(!$("#lp-css")){ const s=doc
   <div class="lpb-ed"><div class="lpb-l">
    <div class="panel lpb-pick"><div class="lpb-row"><span class="lpb-rl"><i>1</i>카테고리</span><div class="lpb-cats">${Object.entries(LP.CATS).map(([k,c])=>`<button type="button" data-lpcat="${k}" class="${e.cat===k?"on":""}" style="--lpc:${c.c}"><span>${c.ic}</span>${esc(c.n)}</button>`).join("")}</div></div>
    <div class="lpb-row"><span class="lpb-rl"><i>2</i>템플릿</span><div class="lpb-tpls">${Object.entries(LP.TPLS).map(([k,t])=>`<button type="button" data-lptpl="${k}" class="${e.tpl===k?"on":""}" title="${esc(t[1])}"><b>${esc(t[0])}</b></button>`).join("")}<small class="lpb-tdesc">${esc((LP.TPLS[e.tpl]||[])[1]||"")}</small></div></div>
-   <div class="lpb-row"><span class="lpb-rl"><i>3</i>대표 이미지</span><div class="lpb-imgs">${[["icon",`${C.ic} 주제 아이콘`],["photo","🙂 내 프로필 사진"],["plain","글자만"]].map(([k,t])=>`<button type="button" data-lpimg="${k}" class="${e.img===k?"on":""}">${t}</button>`).join("")}<label class="lpb-col">색 <input type="color" data-lpf="color" value="${esc(e.color||C.c)}"></label></div>${e.img==="photo"&&!ME.photo?'<p class="note lpb-warn">프로필 사진이 없습니다. 개인페이지에서 사진을 올리세요.</p>':""}</div></div>
+   <div class="lpb-row"><span class="lpb-rl"><i>3</i>대표 이미지</span><div class="lpb-imgs">${[["icon",`${C.ic} 주제 아이콘`],["photo","🙂 내 프로필 사진"],["plain","글자만"]].map(([k,t])=>`<button type="button" data-lpimg="${k}" class="${e.img===k?"on":""}">${t}</button>`).join("")}<label class="lpb-col">색 <input type="color" data-lpf="color" value="${esc(e.color||C.c)}"></label></div>${e.img==="photo"&&!ME.photo?'<p class="note lpb-warn">프로필 사진이 없습니다. 개인페이지에서 사진을 올리세요.</p>':""}</div>
+   <div class="lpb-row" style="margin-top:-2px"><span class="lpb-rl"><i>+</i>사진·그림</span><div class="lpb-ims">${(e.imgs||[]).map((u,i)=>`<span class="lpb-th"><img src="${u}" alt=""><button type="button" data-lpimdel="${i}" aria-label="사진 빼기">✕</button></span>`).join("")}${(e.imgs||[]).length<4?`<label class="lpb-add">+ 사진 넣기<input type="file" accept="image/*" multiple data-lpimadd hidden></label>`:""}<small class="note">최대 4장 · 제목 아래에 들어갑니다 · 사람 얼굴·남의 사진은 동의를 받은 것만</small></div></div></div>
    <div class="panel"><h3><i>4</i>문구 <small class="note">비워 두면 기본 문구가 들어갑니다</small></h3>
     <div class="field"><label>대표 제목</label><input data-lpf="title" value="${esc(e.title)}" placeholder="${esc(C.title)}"></div>
     <div class="field"><label>대표 설명</label><textarea data-lpf="sub" rows="2" placeholder="${esc(C.sub)}">${esc(e.sub)}</textarea></div>
@@ -57,7 +58,10 @@ async function publish(){ const e=CUR; if(!e) return;
   const u=link(e); try{ await navigator.clipboard.writeText(u); }catch(_){}
   render(); okPop("공개했습니다 · 링크를 복사했습니다",u); }
 function keep(){ const L=lands(), i=L.findIndex(x=>x.id===CUR.id); if(i<0) L.unshift(CUR); else L[i]=CUR; save(); }
+function shrink(f){ return new Promise(ok=>{ const fr=new FileReader(); fr.onload=()=>{ const im=new Image(); im.onload=()=>{ const m=900, r=Math.min(1,m/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=Math.round(im.width*r); c.height=Math.round(im.height*r); c.getContext("2d").drawImage(im,0,0,c.width,c.height); ok(c.toDataURL("image/jpeg",0.8)); }; im.onerror=()=>ok(""); im.src=fr.result; }; fr.onerror=()=>ok(""); fr.readAsDataURL(f); }); }
+document.addEventListener("change",async ev=>{ const t=ev.target; if(!t||!t.matches||!t.matches("[data-lpimadd]")||!CUR) return; const fs=[...t.files].filter(f=>/^image\//.test(f.type)); t.value=""; CUR.imgs=CUR.imgs||[]; for(const f of fs){ if(CUR.imgs.length>=4) break; const u=await shrink(f); if(u) CUR.imgs.push(u); } render(); });
 document.addEventListener("click",async ev=>{ const t=ev.target; if(!t.closest) return;
+  const imd=t.closest("[data-lpimdel]"); if(imd&&CUR){ (CUR.imgs||[]).splice(+imd.dataset.lpimdel,1); render(); return; }
   if(t.closest("[data-lptab]")) setTimeout(sync,30);
   if(!t.closest("#lpb")) return;
   if(t.closest("[data-lpnew]")){ CUR=blank(); SHOW="ed"; render(); return; }
@@ -94,6 +98,7 @@ const CSS=`#lpb{margin-top:12px}.lpb-top{display:flex;gap:10px;align-items:cente
 .lpb-cats{display:flex!important;flex-wrap:wrap;gap:5px!important}.lpb-cats button{padding:5px 10px!important;border-radius:99px!important;font-size:13px!important;white-space:nowrap;gap:4px!important}
 .lpb-tpls{display:flex!important;flex-wrap:wrap;gap:5px!important;align-items:center}.lpb-tpls button{padding:5px 12px!important;border-radius:99px!important;flex-direction:row!important;font-size:13px}.lpb-tdesc{flex-basis:100%;font-size:12px;color:var(--muted)}
 .lpb-imgs button{padding:5px 12px!important;font-size:13px}.lpb-l>.panel{padding:12px 14px}.lpb-l h3{margin:0 0 6px!important}.lpb-l label{margin:8px 0 4px!important}
+.lpb-ims{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lpb-th{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}.lpb-th img{width:100%;height:100%;object-fit:cover}.lpb-th button{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:11px;cursor:pointer;line-height:20px;padding:0}.lpb-l label.lpb-add{display:inline-flex!important;align-items:center;margin:0!important;border:1.5px dashed #9BB5AB;border-radius:10px;padding:0 14px;height:64px;font-size:13px;font-weight:700;color:#0E7A5F;cursor:pointer}.lpb-ims .note{flex-basis:100%;font-size:11.5px}
 .lpb-l label.lpb-col{display:flex;margin:0 0 0 auto!important;font-size:13px}.lpb-l .lpb-col input{width:44px!important;height:32px!important;min-height:0!important;padding:0!important;border:0!important;border-radius:6px}.lpb-l input:not([type=color]):not([type=checkbox]){min-height:40px;padding:0 12px;border-radius:10px}
 @media(max-width:700px){.lpb-row{grid-template-columns:1fr}}
 @media(max-width:1000px){.lpb-ed{grid-template-columns:1fr}.lpb-r{position:static}}`;
