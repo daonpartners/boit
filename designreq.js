@@ -20,7 +20,7 @@ const d8=v=>{ const s=dg(v); return s.length===8?`${s.slice(0,4)}-${s.slice(4,6)
 const age=b=>{ const m=String(b||"").match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m) return ""; const n=new Date(Date.now()+9*3600e3); let a=n.getUTCFullYear()-m[1]; if(n.getUTCMonth()+1<+m[2]||(n.getUTCMonth()+1==+m[2]&&n.getUTCDate()<+m[3])) a--; return a; };
 const mgrs=()=>(ME.mgrs=ME.mgrs||[]);
 function text(){ const a=age(F.birth), m=mgrs().find(x=>x.id===F.mgr);
-  return [`[설계의뢰] ${m?m.name+" 매니저님, ":""}설계 부탁드립니다.`,
+  return [`[설계의뢰] 매니저님, 설계 부탁드립니다.`,
     `■ 고객: ${F.name||"(이름)"}${F.birth?` (${F.birth.replace(/-/g,".")}${a!==""?` · 만 ${a}세`:""})`:""}${F.sex?` · ${F.sex}`:""}`,
     F.job?`■ 직업: ${F.job}`:"", F.prods.length?`■ 원하는 보장: ${F.prods.join(", ")}`:"", F.budget?`■ 예산: 월 ${F.budget}`:"",
     `■ 병력·고지사항: ${F.hx.trim()?"\n"+F.hx.trim():"없음"}`, F.memo.trim()?`■ 요청사항: ${F.memo.trim()}`:"",
@@ -50,12 +50,10 @@ function render(){ const root=$("#dr-root"); if(!root) return; if(!$("#dr-css"))
     <textarea data-dr="hx" rows="6" placeholder="예) 2024.03 고혈압 진단·투약 중&#10;2023.08 대장용종 제거(내시경)">${esc(F.hx)}</textarea>
     <div class="field"><label>요청사항</label><textarea data-dr="memo" rows="2" placeholder="예: 간편보험도 같이 비교, 갱신형 제외">${esc(F.memo)}</textarea></div>
   </div><div class="dr-r">
-    <div class="panel"><div class="row between"><h2 style="margin:0">④ 보낼 매니저</h2><button type="button" class="btn sm" data-drmadd>+ 매니저 추가</button></div>
-      <div class="dr-mgrs">${mgrs().map(m=>`<label class="dr-m ${F.mgr===m.id?"on":""}"><input type="radio" name="dr-m" data-drm="${m.id}" ${F.mgr===m.id?"checked":""}><span><b>${esc(m.name)}</b>${m.def?' <em>기본</em>':""}<small>${esc([m.org,m.phone].filter(Boolean).join(" · "))}</small></span><button type="button" class="lnk" data-drmed="${m.id}">수정</button></label>`).join("")||'<p class="note dr-warn">매니저를 먼저 추가하세요. 바뀌면 언제든 수정·삭제할 수 있습니다.</p>'}</div></div>
-    <div class="panel"><h2 style="margin:0 0 6px">⑤ 보낼 글 <small class="note">고쳐 써도 됩니다</small></h2><textarea id="dr-out" rows="12">${esc(text())}</textarea>
-      <div class="dr-send"><button type="button" class="btn dr-kakao" data-drgo="kakao">💬 카톡으로 의뢰하기</button><button type="button" class="btn" data-drgo="sms">문자로</button></div>
+    <div class="panel"><h2 style="margin:0 0 6px">④ 보낼 글 <small class="note">고쳐 써도 됩니다</small></h2><textarea id="dr-out" rows="12">${esc(text())}</textarea>
+      <div class="dr-send"><button type="button" class="btn dr-kakao" data-drgo="kakao">💬 카톡으로 의뢰하기</button></div>
       <p class="note" style="margin:6px 0 0"><b>PC</b>: 누르면 글이 복사됩니다 → 카톡 PC에서 매니저 대화방에 붙여넣기(Ctrl+V) · <b>휴대폰</b>: 누르면 공유 창이 열립니다 → 카카오톡 → 매니저 선택</p>
-      <p class="note" style="margin:6px 0 0">보잇은 글만 만들어 줍니다. 전송은 내 카톡·문자로 하며, 의뢰 기록에는 병력 내용을 남기지 않습니다. 병력은 고객 동의를 받은 범위에서만 보내세요.</p></div>
+      <p class="note" style="margin:6px 0 0">보잇은 글만 만들어 줍니다. 전송은 내 카톡으로 하며, 의뢰 기록에는 병력 내용을 남기지 않습니다. 병력은 고객 동의를 받은 범위에서만 보내세요.</p></div>
     <div class="panel"><h2 style="margin:0 0 6px">의뢰 기록 <small class="note">${H.length}건</small></h2><div class="dr-hist">${H.slice(0,30).map((h,i)=>`<div class="dr-h"><span class="dr-d">${esc(h.at.slice(5).replace("-","."))}</span><b>${esc(h.name)}</b><span class="note">${esc(h.mgr||"")}${h.prods?" · "+esc(h.prods):""}</span><select data-drst="${i}">${ST.map(s=>`<option ${h.st===s?"selected":""}>${s}</option>`).join("")}</select></div>`).join("")||'<p class="note">아직 없습니다.</p>'}</div></div>
   </div></div>`; }
 function mgrEdit(id){ const m=mgrs().find(x=>x.id===id)||{};
@@ -67,14 +65,14 @@ function mgrEdit(id){ const m=mgrs().find(x=>x.id===id)||{};
     if(def) mgrs().forEach(x=>x.def=false); if(id){ Object.assign(m,{name:n,org:$("#drm-o").value.trim(),phone:$("#drm-p").value.trim(),def}); } else { const nm={id:Date.now(),name:n,org:$("#drm-o").value.trim(),phone:$("#drm-p").value.trim(),def}; mgrs().push(nm); F.mgr=nm.id; }
     save(); render(); okPop(id?"매니저를 수정했습니다":"매니저를 추가했습니다"); };
   if($("#drm-del")) $("#drm-del").onclick=()=>{ if(!confirm(`${m.name} 매니저를 삭제할까요?`)) return; ME.mgrs=mgrs().filter(x=>x.id!==id); if(F.mgr===id) F.mgr=null; save(); render(); okPop("삭제했습니다"); }; }
-function check(){ const p=[]; if(!F.name.trim()) p.push("고객 이름"); if(!/^\d{4}-\d{2}-\d{2}$/.test(F.birth)) p.push("생년월일(8자리)"); if(!F.mgr) p.push("보낼 매니저");
+function check(){ const p=[]; if(!F.name.trim()) p.push("고객 이름"); if(!/^\d{4}-\d{2}-\d{2}$/.test(F.birth)) p.push("생년월일(8자리)"); 
   if(p.length){ pop({kind:"warn",title:"빠진 것이 있습니다",sub:p.join(", ")+"을(를) 넣어 주세요.",btns:[{t:"확인",primary:true}]}); return false; } return true; }
-function log(){ const m=mgrs().find(x=>x.id===F.mgr); (ME.dreq=ME.dreq||[]).unshift({at:new Date(Date.now()+9*3600e3).toISOString().slice(0,16).replace("T"," "),name:F.name,birth:F.birth,cust:F.cust,mgr:m?m.name:"",prods:F.prods.join(","),st:"의뢰함"}); save(); }
+function log(){ const m=mgrs().find(x=>x.id===F.mgr); (ME.dreq=ME.dreq||[]).unshift({at:new Date(Date.now()+9*3600e3).toISOString().slice(0,16).replace("T"," "),name:F.name,birth:F.birth,cust:F.cust,mgr:"",prods:F.prods.join(","),st:"의뢰함"}); save(); }
 async function send(how){ if(!check()) return; const t=$("#dr-out").value; const m=mgrs().find(x=>x.id===F.mgr)||{};
   /* 2026-12-03 대표 지시: 매니저 의뢰는 보통 카톡 → 버튼 하나. 휴대폰(공유 기능 있음)은 공유 창, PC는 복사 */
   if(how==="kakao") how=(navigator.share&&/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))?"share":"copy";
   if(how==="copy"){ try{ await navigator.clipboard.writeText(t); }catch(e){ pop({kind:"warn",title:"복사하지 못했습니다",sub:"글을 직접 선택해 복사하세요.",btns:[{t:"확인",primary:true}]}); return; }
-    log(); render(); okPop("복사했습니다",`카카오톡에서 ${m.name||"매니저"} 대화방을 열고 붙여넣기(Ctrl+V) 하세요.\n의뢰 기록에 남겼습니다.`); return; }
+    log(); render(); okPop("복사했습니다","카카오톡에서 매니저 대화방을 열고 붙여넣기(Ctrl+V) 하세요.\n의뢰 기록에 남겼습니다."); return; }
   if(how==="share"){ if(!navigator.share){ pop({kind:"warn",title:"이 기기에서는 공유를 쓸 수 없습니다",sub:"PC에서는 [복사하기] 후 카톡 PC에 붙여넣으세요.",btns:[{t:"확인",primary:true}]}); return; }
     try{ await navigator.share({text:t}); log(); render(); okPop("공유 창을 열었습니다","카카오톡을 고르고 매니저 대화방으로 보내세요."); }catch(e){} return; }
   if(how==="sms"){ const ph=dg(m.phone); if(!ph){ pop({kind:"warn",title:"매니저 휴대폰 번호가 없습니다",sub:"매니저 [수정]에서 번호를 넣거나 [복사하기]를 쓰세요.",btns:[{t:"확인",primary:true}]}); return; }
