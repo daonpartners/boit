@@ -42,30 +42,20 @@ function wrap(ctx,t,w){ const out=[]; String(t).split("\n").forEach(line=>{ let 
 async function exportAd(kind,btn,fmt){ const I=info(kind), el=document.querySelector(I.el);
   if(!el){ alert("미리보기가 보이는 상태에서 눌러 주세요."); return; }
   const old=btn.textContent; btn.disabled=true; btn.textContent="만드는 중…";
-  const keep=[]; const open=x=>{ keep.push([x,x.getAttribute("style")]); x.style.maxHeight="none"; x.style.height="auto"; x.style.overflow="visible"; };
+  const keep=[]; el&&el.classList.remove("adx-cap"); const open=x=>{ keep.push([x,x.getAttribute("style")]); x.style.maxHeight="none"; x.style.height="auto"; x.style.overflow="visible"; };
   try{ await lib(); open(el); let pa=el.parentElement; for(let i=0;i<3&&pa;i++,pa=pa.parentElement){ const cs=getComputedStyle(pa); if(cs.overflow!=="visible"||cs.maxHeight!=="none") open(pa); }
-    const shot=await htmlToImage.toCanvas(el,{pixelRatio:2,backgroundColor:"#ffffff",cacheBust:true,width:el.scrollWidth,height:el.scrollHeight,filter:n=>!(n.classList&&(n.classList.contains("evp-n")||n.classList.contains("hpv-back")))});
-    const S=2, W=Math.max(shot.width+80*S,760*S), F='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo",sans-serif';
-    const c0=document.createElement("canvas").getContext("2d"); c0.font=`500 ${14*S}px ${F}`;
-    const SEC=(I.secs||[]).filter(z=>z[1]).map(([h,t])=>[h,wrap(c0,t,W-80*S)]), headH=170*S, msgH=SEC.reduce((a,z)=>a+(44+z[1].length*22)*S,0)+(SEC.length?20*S:0);
-    const cv=document.createElement("canvas"); cv.width=W; cv.height=headH+shot.height+40*S+msgH+50*S; const x=cv.getContext("2d");
-    x.fillStyle="#fff"; x.fillRect(0,0,cv.width,cv.height);
-    x.fillStyle="#FFF4E6"; x.fillRect(0,0,W,headH); x.fillStyle="#E8590C"; x.fillRect(0,headH-4*S,W,4*S);
-    x.fillStyle="#D9480F"; x.font=`900 ${26*S}px ${F}`; x.fillText("광고 심의용 · 미공개",40*S,48*S);
-    x.fillStyle="#1F2A27"; x.font=`700 ${17*S}px ${F}`; x.fillText(`${I.type} · ${I.title}`.slice(0,60),40*S,84*S);
-    x.font=`500 ${14*S}px ${F}`; x.fillStyle="#4A5753";
-    x.fillText(`게시 기간: ${I.period}   ·   사용 매체: 보잇 개인페이지 링크·QR, 문자·카카오톡 링크 전송`,40*S,114*S);
-    x.fillText(`설계사: ${I.who||"-"}   ·   보험설계사 등록번호: ${I.reg||"(미입력)"}   ·   작성일: ${today8()}`,40*S,140*S);
-    x.drawImage(shot,(W-shot.width)/2,headH+20*S); x.strokeStyle="#DDE3E0"; x.lineWidth=2; x.strokeRect((W-shot.width)/2,headH+20*S,shot.width,shot.height);
-    let y=headH+shot.height+60*S;
-    SEC.forEach(([h,L])=>{ x.fillStyle="#1F2A27"; x.font=`800 ${16*S}px ${F}`; x.fillText(h,40*S,y); y+=28*S; x.font=`500 ${14*S}px ${F}`; x.fillStyle="#333"; L.forEach(l=>{ x.fillText(l,40*S,y); y+=22*S; }); y+=16*S; });
-    x.fillStyle="#8A9792"; x.font=`500 ${12*S}px ${F}`; x.fillText("보잇 BOIT에서 만든 심의 신청용 화면입니다. 고객에게는 심의필 번호 입력 후 공개되며, 실제 화면과 같습니다.",40*S,cv.height-22*S);
+    /* 2026-12-03 대표 지시: 머리표 없이 고객 화면만. 웹글꼴이 그림 안에서 빠지면 글자가 넘치므로 캡처하는 동안만 컴퓨터 기본 한글 글꼴로 맞춘 뒤 찍음 */
+    el.classList.add("adx-cap"); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    const shot=await htmlToImage.toCanvas(el,{pixelRatio:2,backgroundColor:"#ffffff",cacheBust:true,skipFonts:true,width:el.scrollWidth,height:el.scrollHeight,filter:n=>!(n.classList&&(n.classList.contains("evp-n")||n.classList.contains("hpv-back")))});
+    el.classList.remove("adx-cap");
+    const S=2, PAD=16*S, cv=document.createElement("canvas"); cv.width=shot.width+PAD*2; cv.height=shot.height+PAD*2; const x=cv.getContext("2d");
+    x.fillStyle="#fff"; x.fillRect(0,0,cv.width,cv.height); x.drawImage(shot,PAD,PAD);
     const base=`심의용_${I.type.replace(/\s/g,"")}_${I.title.replace(/[\\/:*?"<>|\s]+/g,"_").slice(0,24)}_${today8()}`;
-    if(fmt==="pdf"){ await load(PDFLIB,"jspdf"); const {jsPDF}=window.jspdf; const pw=210, ph=Math.max(297,cv.height*pw/cv.width); const doc=new jsPDF({unit:"mm",format:[pw,ph]}); doc.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",0,0,pw,cv.height*pw/cv.width); doc.save(base+".pdf"); }
+    if(fmt==="pdf"){ await load(PDFLIB,"jspdf"); const {jsPDF}=window.jspdf; const pw=120, ph=cv.height*pw/cv.width; const doc=new jsPDF({unit:"mm",format:[pw,ph],orientation:ph>pw?"p":"l"}); doc.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",0,0,pw,cv.height*pw/cv.width); doc.save(base+".pdf"); }
     else { const a=document.createElement("a"); a.download=base+".png"; a.href=cv.toDataURL("image/png"); document.body.appendChild(a); a.click(); a.remove(); }
     const m=btn.parentElement&&btn.parentElement.querySelector(".adx-msg"); if(m) m.textContent="저장했습니다 → 소속 대리점 준법감시인에게 보내고, 받은 심의필 번호를 위 칸에 넣으세요.";
   }catch(e){ console.error("adx",e); alert("이미지를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요."); }
-  finally{ keep.reverse().forEach(([n,st])=>{ if(st==null) n.removeAttribute("style"); else n.setAttribute("style",st); }); btn.disabled=false; btn.textContent=old; } }
+  finally{ el.classList.remove("adx-cap"); keep.reverse().forEach(([n,st])=>{ if(st==null) n.removeAttribute("style"); else n.setAttribute("style",st); }); btn.disabled=false; btn.textContent=old; } }
 /* 심의 상태 안내 (유효기간·내용 변경) */
 function objOf(k){ try{ if(k==="hp") return typeof PGo==="function"?PGo():null; if(k==="ev") return window.BOIT_EVENT&&BOIT_EVENT.cur&&BOIT_EVENT.cur(); if(k==="lp") return window.BOIT_LPB&&BOIT_LPB.cur(); }catch(_){ } return null; }
 function note(){ document.querySelectorAll(".adx[data-k]").forEach(box=>{ const k=box.dataset.k, o=objOf(k), n=box.querySelector(".adx-st"); if(!n) return;
@@ -79,7 +69,7 @@ document.addEventListener("input",e=>{ if(e.target&&e.target.id==="hp-sim"&&type
   if(e.target&&e.target.id==="hp-simd"&&typeof PGo==="function"){ const d=String(e.target.value).replace(/\D/g,""); if(d.length===8) e.target.value=`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`; PGo().simDate=e.target.value; }
   setTimeout(note,0); });
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-adx]"); if(!b) return; e.preventDefault(); exportAd(b.dataset.adx,b,b.dataset.fmt||"png"); });
-const CSS2=`.adx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.adx-btn{background:#FFF4E6!important;border-color:#FFC078!important;color:#D9480F!important;font-weight:800}.adx-msg{font-size:12px;color:#6B5B4B;flex-basis:100%}.adx-t{font-size:13px;color:#D9480F}.adx-d{display:flex;align-items:center;gap:8px;flex-basis:100%}.adx-d label{font-size:13px;font-weight:700;white-space:nowrap}.adx-d input{max-width:160px}.adx-st{flex-basis:100%;font-size:12.5px;font-weight:700;border-radius:8px;padding:0}.adx-st.ok{color:#0B7A57;background:#E6FCF5;padding:5px 9px}.adx-st.warn{color:#8A5A00;background:#FFF9DB;padding:5px 9px}.adx-st.bad{color:#C92A2A;background:#FFF0F0;padding:5px 9px}`;
+const CSS2=`.adx-cap,.adx-cap *{font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif!important}.adx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.adx-btn{background:#FFF4E6!important;border-color:#FFC078!important;color:#D9480F!important;font-weight:800}.adx-msg{font-size:12px;color:#6B5B4B;flex-basis:100%}.adx-t{font-size:13px;color:#D9480F}.adx-d{display:flex;align-items:center;gap:8px;flex-basis:100%}.adx-d label{font-size:13px;font-weight:700;white-space:nowrap}.adx-d input{max-width:160px}.adx-st{flex-basis:100%;font-size:12.5px;font-weight:700;border-radius:8px;padding:0}.adx-st.ok{color:#0B7A57;background:#E6FCF5;padding:5px 9px}.adx-st.warn{color:#8A5A00;background:#FFF9DB;padding:5px 9px}.adx-st.bad{color:#C92A2A;background:#FFF0F0;padding:5px 9px}`;
 
 
 /* ===== 홈 대시보드: 광고 심의 현황 (2026-12-03 대표 지시) =====
