@@ -1621,7 +1621,7 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
         <div><button class="btn" data-go="customers">← 고객 목록</button></div>
         <div class="row"><button class="btn" type="button" data-cardcust="1">카드 보내기</button><button class="btn" data-newfor="consult">상담 등록</button><button class="btn" data-newfor="activity">활동 등록</button></div>
       </div>
-      <div class="panel" style="margin-top:14px">
+      <div class="panel cd-top" style="margin-top:14px">
         <div class="row between"><div style="min-width:0"><h1 id="cd-name"></h1><p class="sub num" id="cd-meta"></p><p class="sub" id="cd-addr" hidden></p></div><button class="btn" id="cd-edit-btn">정보 수정</button></div>
         <dl class="cinfo" id="cd-info"></dl>
         <form id="f-edit" hidden style="margin-top:14px;display:flex;flex-direction:column;gap:12px">
@@ -1646,16 +1646,8 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
         </div>
       </div>
 
-      <div class="panel" style="margin-top:14px">
-        <div class="row between"><div><h2>전체 이력</h2><p class="note" style="margin:2px 0 0">상담·활동·계약·청구를 날짜순으로 한 줄에 모아 봅니다 (최근 것이 위)</p></div>
-          <div class="row" id="cd-filter" role="group" aria-label="이력 종류">
-            <button class="btn" data-f="all" aria-pressed="true">전체</button><button class="btn" data-f="계약">계약</button><button class="btn" data-f="상담">상담</button><button class="btn" data-f="활동">활동</button><button class="btn" data-f="청구">청구</button>
-          </div></div>
-        <div id="cd-timeline" class="list" style="margin-top:8px;max-height:440px;overflow:auto"></div>
-      </div>
-
-      <div class="panel" style="margin-top:14px;display:flex;flex-direction:column;gap:12px">
-        <div class="row between"><h2>보험계약 <span class="num" id="ct-n"></span></h2>
+      <div class="panel sec sec-ct" style="margin-top:14px;display:flex;flex-direction:column;gap:12px">
+        <div class="row between sec-h"><h2><span class="sec-ic">📑</span>보험계약 <span class="num" id="ct-n"></span></h2>
           <div class="row"><button class="btn primary" id="ct-bulk">보장분석 PDF로 계약 등록</button><button class="btn" id="ct-manual">직접 입력</button><button class="btn" id="ct-photo" hidden>증권 사진·PDF로 입력</button><button class="btn" id="ct-midel" hidden style="color:#c92a2a;border-color:#f1b5b5">내보험다보여 계약 지우기</button><button class="btn" id="ct-alldel" hidden style="color:#c92a2a;border-color:#f1b5b5">계약 모두 지우기</button></div></div>
 
         <div id="bs-box" hidden class="ocrbox">
@@ -1696,6 +1688,13 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
         <div id="ct-body" class="ct-list"></div>
       </div>
 
+      <div class="panel sec sec-tl" style="margin-top:14px">
+        <div class="row between sec-h"><div><h2><span class="sec-ic">🕘</span>상담·활동 이력</h2><p class="note" style="margin:2px 0 0">상담·활동·계약·청구 기록 · 최근 것이 위</p></div>
+          <div class="row" id="cd-filter" role="group" aria-label="이력 종류">
+            <button class="btn" data-f="all" aria-pressed="true">전체</button><button class="btn" data-f="계약">계약</button><button class="btn" data-f="상담">상담</button><button class="btn" data-f="활동">활동</button><button class="btn" data-f="청구">청구</button>
+          </div></div>
+        <div id="cd-timeline" class="list" style="margin-top:8px;max-height:440px;overflow:auto"></div>
+      </div>
     </section>
 
     <!-- CONSULT -->
@@ -2320,7 +2319,7 @@ function renderCInfo(c){ const el=$("#cd-info"); if(!el) return; const ph=digits
     ["주소",c.addr1?esc(`${c.addr1} ${c.addr2||""}`.trim()):'<span class="note">미입력</span>'],
     ["직업",c.job?esc(c.job):'<span class="note">미입력</span>'],
     ["문자 수신",`<span class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><button class="btn sm${c.mkt?" primary":""}" type="button" data-mkt="1">광고 수신 동의</button><button class="btn sm${c.mkt?"":" primary"}" type="button" data-mkt="0">미동의</button><span class="note">${c.mkt?`동의일 ${esc(c.mktDate||"-")} · 광고 문자 가능`:"안부·청구 안내 등 정보성 문자만"}</span></span>`],
-    ["메모",`<div style="display:flex;flex-direction:column;gap:6px;width:100%"><textarea id="cd-memo" rows="${Math.min(6,Math.max(2,(c.memo||"").split("\n").length))}" style="font:inherit;width:100%" placeholder="메모를 적으세요">${esc(c.memo||"")}</textarea><span class="row" style="gap:6px"><button class="btn sm primary" type="button" id="cd-memo-save">메모 저장</button><button class="btn sm" type="button" id="cd-memo-clear">메모 지우기</button><span class="note" id="cd-memo-msg"></span></span></div>`]];
+    ["메모",`<div style="display:flex;gap:6px;width:100%;align-items:flex-start;flex-wrap:wrap"><textarea id="cd-memo" rows="${Math.min(4,Math.max(1,(c.memo||"").split("\n").length))}" style="font:inherit;flex:1;min-width:200px;padding:5px 8px" placeholder="메모를 적으세요">${esc(c.memo||"")}</textarea><span class="row" style="gap:6px"><button class="btn sm primary" type="button" id="cd-memo-save">메모 저장</button><button class="btn sm" type="button" id="cd-memo-clear">메모 지우기</button><span class="note" id="cd-memo-msg"></span></span></div>`]];
   el.innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join(""); }
 function custName(id){const c=CUSTOMERS.find(x=>x.id===id);return c?c.name:"";}
 function renderCust(){
@@ -6237,3 +6236,20 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
     m.textContent=data&&data.ok?"등록했습니다. 심평원·홈택스·내 보험 불러오기를 시험할 수 있습니다.":(data&&data.error)||"등록하지 못했습니다."; st(); });
 })();
 </script>
+<style>/* 2026-12-03 대표 지시: 고객 상세 — 기본정보 압축(2열), 보험계약 위·이력 아래, 색으로 구분 */
+.cd-top{padding:14px 18px}.cd-top h1{font-size:22px;margin:0}.cd-top .sub{margin:2px 0 0;font-size:12.5px}
+#cd-info{grid-template-columns:84px minmax(0,1fr) 84px minmax(0,1fr);margin-top:10px}
+#cd-info dt,#cd-info dd{padding:6px 10px;font-size:13.5px;border-top:0;border-bottom:1px solid var(--line);display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+#cd-info dt{font-size:12.5px;font-weight:600;color:#55625E}#cd-info dd{color:var(--ink)}
+#cd-info dd.w{grid-column:2/-1}#cd-info .btn.sm{padding:3px 9px;font-size:12.5px;min-height:0}
+@media(max-width:900px){#cd-info{grid-template-columns:84px minmax(0,1fr)}#cd-info dd.w{grid-column:auto}}
+.cd-top .kpis{margin-top:10px!important;gap:8px}.cd-top .kpi{padding:7px 12px;flex-direction:row;align-items:center;justify-content:space-between;box-shadow:none;border-left-width:3px}.cd-top .kpi span{font-size:12.5px}.cd-top .kpi b{font-size:18px!important}
+.sec{border-top:5px solid var(--sc);padding-top:12px}.sec-ct{--sc:#0E7A5F}.sec-tl{--sc:#7C5CFF}
+.sec-h{background:color-mix(in srgb,var(--sc) 9%,transparent);margin:-12px -18px 0;padding:10px 18px;border-bottom:1px solid color-mix(in srgb,var(--sc) 20%,transparent)}
+.sec-h h2{color:var(--sc);display:flex;align-items:center;gap:8px;font-size:19px;margin:0}.sec-ic{display:inline-flex;width:30px;height:30px;border-radius:9px;background:var(--sc);align-items:center;justify-content:center;font-size:16px}
+.sec-h .btn{padding:6px 12px;font-size:13px;min-height:0}.sec-tl .sec-h .note{color:#5E5A80}.sec-tl #cd-timeline{font-size:14px}.sec-tl #cd-timeline .note{color:#4E5A56}
+</style>
+<script>(function(){ if(typeof renderCInfo!=="function") return; const o=renderCInfo; window.renderCInfo=renderCInfo=function(c){ o.apply(this,arguments); const el=document.getElementById("cd-info"); if(!el) return;
+  el.querySelectorAll("dt").forEach(dt=>{ if(/^(메모|자동 문자|문자 수신)$/.test(dt.textContent.trim())){ const dd=dt.nextElementSibling; if(dd&&dd.tagName==="DD") dd.classList.add("w"); } });
+  /* 넓은 줄 앞에 짝이 안 맞는 좁은 칸이 오면 그 칸도 넓게 */
+  let col=0; [...el.children].forEach(n=>{ if(n.tagName!=="DD") return; if(n.classList.contains("w")){ col=0; return; } col++; const nx=n.nextElementSibling&&n.nextElementSibling.nextElementSibling; if(col%2===1&&(!nx||nx.classList.contains("w"))) n.classList.add("w"), col=0; }); }; })();</script>
