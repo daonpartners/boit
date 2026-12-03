@@ -1,0 +1,119 @@
+/* 보잇 · 홈 대시보드 'AI 사무실형' (2026-12-03 대표 승인 시안 적용)
+   위에서부터: AI 보잇비서 아침 브리핑 → 고객 검색 → 핵심 3버튼(core-ux.js) → 오늘 할 일 체크리스트 | 이번 주 일정 → 보험금 청구 진행판
+   - 데이터: CUSTOMERS(생일) · CONTRACTS(만기) · ACTS(연락 예정) · S.history(청구) · ME.todos(직접 추가한 할 일)
+   - 할 일 체크 상태: ME.todoDone {키: 날짜} — 클라우드 저장에 함께 실림
+   - PC 홈만 바꿈. 모바일 홈(#mhome)은 그대로 */
+(function(){
+"use strict";
+if(typeof renderHome!=="function") return;
+const q=s=>document.querySelector(s);
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dayMs=864e5, kd=d=>{ const x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
+const diff=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/dayMs);
+const save=()=>{ try{ if(typeof cloudSave==="function") cloudSave(); }catch(e){} };
+let SEL=null, WX=null, WXT=0;
+
+/* 클라우드 저장에 할 일 포함 */
+if(typeof cloudSnap==="function"){ const o=cloudSnap; window.cloudSnap=cloudSnap=function(){ const s=o.apply(this,arguments); if(s&&s.me){ s.me.todos=(ME.todos||[]).slice(-200); s.me.todoDone=ME.todoDone||{}; } return s; }; }
+
+/* ---- 화면 틀 ---- */
+function mount(){ const sec=q('section[data-view="home"]'); if(!sec||q("#hb-brief")) return;
+  const head=sec.querySelector(".hm-head"); if(head){ head.insertAdjacentHTML("beforebegin",'<div id="hb-brief"></div>'); head.hidden=true; }
+  const st=sec.querySelector(".hstat"), gr=sec.querySelector(".hgrid"); if(st) st.classList.add("hb-off"); if(gr) gr.classList.add("hb-off");
+  const old=q("#h-todo")&&q("#h-todo").closest(".cols"); if(old){ old.classList.add("hb-off");
+    old.insertAdjacentHTML("beforebegin",'<div class="hb-two"><section class="panel hb-card" id="hb-todo" aria-label="오늘 할 일"></section><section class="panel hb-card" id="hb-week" aria-label="이번 주 일정"></section></div><section class="panel hb-card" id="hb-flow" aria-label="보험금 청구 진행판"></section>'); } }
+
+/* ---- 데이터 모으기 ---- */
+function bdayOn(c,d){ return c.birth&&String(c.birth).slice(5,10)===d.slice(5); }
+function dayItems(d){ const t=today(), L=[];
+  CUSTOMERS.forEach(c=>{ if(bdayOn(c,d)) L.push({k:"bday",key:"b"+c.id+d,c:c.id,t:"생일"}); });
+  CONTRACTS.forEach(k=>{ if(k.end===d) L.push({k:"exp",key:"e"+(k.id||k.cust+k.end),c:k.cust,t:`${k.kind||"보험"} 만기${k.insurer?" · "+k.insurer:""}`}); });
+  ACTS.forEach(a=>{ if(a.type==="연락 예정"&&!a.done&&(a.date===d||(d===t&&a.date<t))) L.push({k:"call",key:"a"+a.cust+a.date+a.memo,c:a.cust,t:`연락 예정 · ${a.memo||""}`,late:a.date<t}); });
+  (ME.todos||[]).forEach(x=>{ if(x.date===d||(d===t&&x.date<t&&!x.done)) L.push({k:"mine",key:"m"+x.id,id:x.id,t:x.text,mine:true}); });
+  return L; }
+function expSoon(){ const t=today(); return CONTRACTS.filter(k=>k.end&&diff(t,k.end)>=0&&diff(t,k.end)<=30); }
+function badClaims(){ const lim=Date.now()-30*dayMs; return S.history.filter(h=>h.res==="bad"&&(h.ts||0)>=lim); }
+const isDone=x=>x.mine?!!((ME.todos||[]).find(y=>y.id===x.id)||{}).done:!!(ME.todoDone||{})[x.key];
+
+/* ---- 날씨 (기본 충남 아산, 30분 보관) ---- */
+const WMO={0:"맑음",1:"대체로 맑음",2:"구름 조금",3:"흐림",45:"안개",48:"안개",51:"이슬비",53:"이슬비",55:"이슬비",61:"비",63:"비",65:"강한 비",71:"눈",73:"눈",75:"많은 눈",80:"소나기",81:"소나기",82:"소나기",95:"뇌우"};
+async function wx(){ if(WX&&Date.now()-WXT<1800e3) return WX; try{ const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude=36.79&longitude=127.0&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1"); const d=await r.json(), c=d.current||{}, y=d.daily||{};
+  const rain=(y.precipitation_probability_max||[])[0]||0, tmp=Math.round(c.temperature_2m);
+  WX=`충남 아산 ${tmp}℃ ${WMO[c.weather_code]||""} · 최저 ${Math.round((y.temperature_2m_min||[])[0])}℃ 최고 ${Math.round((y.temperature_2m_max||[])[0])}℃${rain>=50?" · 우산 챙기세요":tmp<=5?" · 외근 시 따뜻하게":""}`; WXT=Date.now(); }catch(e){ WX=""; } return WX; }
+
+/* ---- 그리기 ---- */
+const ROBOT='<svg width="72" height="72" viewBox="0 0 40 40" aria-hidden="true" class="hb-robot"><line x1="20" y1="4" x2="20" y2="9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="4" r="2.6" fill="#FFD43B"/><rect x="6" y="9" width="28" height="23" rx="8" fill="#fff"/><rect x="2.5" y="16" width="4" height="9" rx="2" fill="#fff"/><rect x="33.5" y="16" width="4" height="9" rx="2" fill="#fff"/><rect x="10" y="14" width="20" height="11" rx="5.5" fill="#0B4F5C"/><circle cx="15.5" cy="19.5" r="2.4" fill="#5CF2C2"/><circle cx="24.5" cy="19.5" r="2.4" fill="#5CF2C2"/><path d="M15 28.2q5 2.8 10 0" fill="none" stroke="#FF6B4A" stroke-width="2" stroke-linecap="round"/></svg>';
+function brief(){ const el=q("#hb-brief"); if(!el) return; const t=today(), d=new Date();
+  const bd=CUSTOMERS.filter(c=>bdayOn(c,t)), ex=expSoon(), bad=badClaims(), calls=ACTS.filter(a=>a.type==="연락 예정"&&!a.done&&a.date<=t);
+  const parts=[]; if(bd.length) parts.push(`<em class="y">생일 고객 ${bd.length}명</em>`); if(ex.length) parts.push(`<em class="o">만기 30일 이내 ${ex.length}건</em>`); if(calls.length) parts.push(`<em class="b">연락 예정 ${calls.length}건</em>`); if(bad.length) parts.push(`<em class="r">전송 실패 청구 ${bad.length}건</em>`);
+  const msg=parts.length?`오늘은 ${parts.join(", ")}이 있어요.`:"오늘은 급한 일이 없어요. 고객 안부 문자로 하루를 시작해 보세요.";
+  const btn=[]; if(bd.length) btn.push(`<button type="button" class="hb-b y" data-hbbday="1">생일 카드 보내기 ${bd.length}</button>`); if(ex.length) btn.push(`<button type="button" class="hb-b o" data-hbexp="1">만기 고객 보기 ${ex.length}</button>`); if(calls.length) btn.push(`<button type="button" class="hb-b b" data-go="activity">연락할 고객 ${calls.length}</button>`); if(bad.length) btn.push(`<button type="button" class="hb-b r" data-go="history">실패 청구 다시 보내기 ${bad.length}</button>`);
+  el.innerHTML=`<div class="hb-hero">${ROBOT}<div class="hb-txt"><small>${d.getMonth()+1}월 ${d.getDate()}일 ${"일월화수목금토"[d.getDay()]}요일 · AI 보잇비서 아침 브리핑</small><h1>${E(ME.name||"설계사")}님, ${msg}</h1><p class="hb-wx" id="hb-wx">${WX?E(WX):""}</p>${btn.length?`<div class="hb-bs">${btn.join("")}</div>`:""}</div></div>`;
+  if(!WX) wx().then(w=>{ const p=q("#hb-wx"); if(p) p.textContent=w; }); }
+const KL={bday:["생일","#FFF4CC","#7A5A00"],exp:["만기","#FFE8D9","#A33D00"],call:["연락","#E6F1FF","#1C4FA0"],mine:["할 일","#EEF2F0","#3C4A46"]};
+function todo(){ const el=q("#hb-todo"); if(!el) return; const t=today(), L=dayItems(t); const n=L.length, dn=L.filter(isDone).length, pct=n?Math.round(dn/n*100):0;
+  const who=x=>x.c!=null?`<button type="button" class="lnk" data-open="${x.c}">${E(typeof custName==="function"?custName(x.c):"")}</button> `:"";
+  el.innerHTML=`<div class="row between"><h2>오늘 할 일</h2><span class="hb-cnt">${n?`${n}개 중 ${dn}개 완료`:""}</span></div><div class="hb-bar"><i style="width:${pct}%"></i></div>
+  <div class="hb-list">${L.map(x=>{ const k=KL[x.k], dn=isDone(x); return `<div class="hb-it${dn?" done":""}"><input type="checkbox" aria-label="완료" data-hbtd="${E(x.key)}" ${dn?"checked":""}><span class="hb-t">${who(x)}${E(x.t)}${x.late?' <b class="hb-late">지남</b>':""}</span>${x.k==="bday"&&!dn?`<button type="button" class="btn sm" data-cardb="${x.c}">생일 카드</button>`:""}<span class="hb-tag" style="background:${k[1]};color:${k[2]}">${k[0]}</span>${x.mine?`<button type="button" class="hb-x" data-hbdel="${x.id}" aria-label="삭제">×</button>`:""}</div>`; }).join("")||'<p class="empty" style="margin:6px 0">오늘 할 일이 없습니다.</p>'}</div>
+  <form class="hb-add" id="hb-add"><label for="hb-new" class="sr">할 일 추가</label><input id="hb-new" maxlength="80" autocomplete="off" placeholder="+ 할 일 추가 (예: 김○○ 증권 전달)"><input id="hb-newd" type="date" aria-label="날짜" value="${SEL||t}"><button class="btn primary" type="submit">추가</button></form>`; }
+function week(){ const el=q("#hb-week"); if(!el) return; const t=today(), d0=new Date(t+"T00:00:00"); const mon=new Date(d0); mon.setDate(d0.getDate()-((d0.getDay()+6)%7));
+  const days=[...Array(7)].map((_,i)=>{ const x=new Date(mon); x.setDate(mon.getDate()+i); return kd(x); }); if(!SEL||!days.includes(SEL)) SEL=t;
+  const cell=d=>{ const L=dayItems(d), c={}; L.forEach(x=>c[x.k]=(c[x.k]||0)+1); const dt=new Date(d+"T00:00:00");
+    return `<button type="button" class="hb-day${d===SEL?" sel":""}${d===t?" now":""}" data-hbday="${d}" aria-pressed="${d===SEL}"><span class="dw">${"일월화수목금토"[dt.getDay()]}</span><b>${dt.getMonth()+1}/${dt.getDate()}</b><span class="dots">${["bday","exp","call","mine"].filter(k=>c[k]).map(k=>`<span class="dt ${k}">${KL[k][0].slice(0,1)}${c[k]}</span>`).join("")||'<span class="dt none">—</span>'}</span></button>`; };
+  const S2=dayItems(SEL), sd=new Date(SEL+"T00:00:00");
+  el.innerHTML=`<div class="row between"><h2>이번 주 일정</h2><span class="hb-cnt">생일 · 만기 · 연락 · 할 일</span></div><div class="hb-days">${days.map(cell).join("")}</div>
+  <div class="hb-sel"><b>${sd.getMonth()+1}월 ${sd.getDate()}일 (${"일월화수목금토"[sd.getDay()]})</b>${S2.length?S2.map(x=>`<div class="hb-si"><span class="hb-tag" style="background:${KL[x.k][1]};color:${KL[x.k][2]}">${KL[x.k][0]}</span>${x.c!=null?`<button type="button" class="lnk" data-open="${x.c}">${E(custName(x.c))}</button>`:""} <span class="hb-st">${E(x.t)}</span></div>`).join(""):'<p class="note" style="margin:4px 0 0">일정 없음</p>'}</div>`; }
+function flow(){ const el=q("#hb-flow"); if(!el) return; const lim=Date.now()-60*dayMs, H=S.history.filter(h=>!h.ex||true).filter(h=>(h.ts||Date.now())>=lim&&h.res!=="cancel");
+  const C=[["서명·입력 대기",h=>h.res==="signwait"||h.res==="wait"],["팩스 발송",h=>!["signwait","wait","ok","cancel"].includes(h.res)],["접수 완료",h=>h.res==="ok"&&!h.paid],["지급 확인",h=>h.res==="ok"&&h.paid]];
+  el.innerHTML=`<div class="row between"><h2>보험금 청구 진행판 <small class="note">최근 60일</small></h2><button class="lnk" type="button" data-go="history">청구내역 전체 보기 ›</button></div><div class="hb-cols">${C.map(([nm,f])=>{ const L=H.filter(f).sort((a,b)=>(b.res==="bad")-(a.res==="bad")||(b.ts||0)-(a.ts||0));
+    return `<div class="hb-col"><div class="hb-ch"><span>${nm}</span><span class="note">${L.length}건</span></div>${L.slice(0,4).map(h=>`<div class="hb-k${h.res==="bad"?" bad":""}"><b>${E(h.cust)}</b><span>${E(h.ins)}</span>${h.paid?`<span class="pill ok">지급 ${h.paidAmt?Number(h.paidAmt).toLocaleString()+"원":"확인"}</span>`:typeof pill==="function"?pill(h.res):""}</div>`).join("")||'<p class="note" style="margin:6px 2px">없음</p>'}${L.length>4?`<button type="button" class="lnk" data-go="history" style="font-size:12.5px">외 ${L.length-4}건 ›</button>`:""}</div>`; }).join("")}</div>`; }
+function draw(){ mount(); brief(); todo(); week(); flow(); }
+
+/* ---- 연결 ---- */
+const orig=renderHome; window.renderHome=renderHome=function(){ orig.apply(this,arguments); try{ draw(); }catch(e){ console.error("home2",e); } };
+document.addEventListener("change",e=>{ const c=e.target.closest&&e.target.closest("[data-hbtd]"); if(!c) return; const key=c.dataset.hbtd;
+  if(key[0]==="m"){ const it=(ME.todos||[]).find(x=>"m"+x.id===key); if(it) it.done=c.checked; }
+  else { ME.todoDone=ME.todoDone||{}; if(c.checked) ME.todoDone[key]=today(); else delete ME.todoDone[key];
+    const cut=kd(Date.now()-60*dayMs); Object.keys(ME.todoDone).forEach(k=>{ if(ME.todoDone[k]<cut) delete ME.todoDone[k]; }); }
+  save(); todo(); week(); });
+document.addEventListener("submit",e=>{ if(e.target.id!=="hb-add") return; e.preventDefault(); const v=q("#hb-new").value.trim(); if(!v) return;
+  (ME.todos=ME.todos||[]).push({id:Date.now(),text:v,date:q("#hb-newd").value||today(),done:false}); save(); todo(); week(); const n=q("#hb-new"); if(n) n.focus(); });
+document.addEventListener("click",e=>{ const t=e.target;
+  const dy=t.closest("[data-hbday]"); if(dy){ SEL=dy.dataset.hbday; week(); const nd=q("#hb-newd"); if(nd) nd.value=SEL; return; }
+  const dl=t.closest("[data-hbdel]"); if(dl){ ME.todos=(ME.todos||[]).filter(x=>x.id!==+dl.dataset.hbdel); save(); todo(); week(); return; }
+  if(t.closest("[data-hbbday]")){ const L=CUSTOMERS.filter(c=>bdayOn(c,today())).map(c=>({c})); if(L.length&&typeof openCard==="function") openCard("bday",L); return; }
+  if(t.closest("[data-hbexp]")){ const L=expSoon().sort((a,b)=>a.end.localeCompare(b.end)); if(typeof infoDlg==="function") infoDlg(`만기 30일 이내 ${L.length}건`,`<div class="list">${L.map(k=>`<div class="it"><span><button class="lnk" data-open="${k.cust}">${E(custName(k.cust))}</button> ${E(k.kind||"")} ${E(k.insurer||"")}</span><span class="pill warn">${k.end} · D-${diff(today(),k.end)}</span></div>`).join("")}</div>`); return; }
+});
+
+const css=document.createElement("style"); css.textContent=`
+.hb-off{display:none!important}.sr{position:absolute;left:-9999px}
+#hb-brief{margin-bottom:14px}
+.hb-hero{background:#0C3B33;color:#fff;border-radius:22px;padding:24px 28px;display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.hb-robot{flex:none}.hb-txt{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.hb-txt small{font-size:13px;color:#9FE3CC;font-weight:700}.hb-txt h1{margin:0;font-size:24px;line-height:1.4;font-weight:800;color:#fff;word-break:keep-all}
+.hb-txt em{font-style:normal}.hb-txt em.y{color:#FFD43B}.hb-txt em.o{color:#FFB08A}.hb-txt em.b{color:#9FD4FF}.hb-txt em.r{color:#FF9B9B}
+.hb-wx{margin:0;font-size:13.5px;color:#C5DDD6;min-height:1em}
+.hb-bs{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.hb-b{min-height:42px;padding:0 16px;border-radius:99px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;background:transparent}
+.hb-b.y{background:#FFD43B;border:0;color:#3A2E00}.hb-b.o{border:1.5px solid #FFB08A;color:#FFD8C7}.hb-b.b{border:1.5px solid #9FD4FF;color:#D6ECFF}.hb-b.r{border:1.5px solid #FF9B9B;color:#FFD6D6}
+.hb-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;margin-top:16px;align-items:start}
+.hb-card h2{margin:0;font-size:17px}.hb-card h2 small{font-weight:400}.hb-cnt{font-size:12.5px;color:var(--muted);font-weight:700}
+#hb-flow{margin-top:16px}
+.hb-bar{height:8px;border-radius:99px;background:#E4ECE9;overflow:hidden;margin:10px 0 6px}.hb-bar i{display:block;height:100%;background:#0E7A5F;border-radius:99px;transition:width .3s}
+.hb-list{display:flex;flex-direction:column;max-height:340px;overflow:auto}
+.hb-it{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 2px;border-bottom:1px solid #EEF2F0}.hb-it input[type=checkbox]{width:19px;height:19px;accent-color:#0E7A5F;flex:none;cursor:pointer}
+.hb-t{flex:1;min-width:0;font-size:14.5px;overflow-wrap:anywhere}.hb-it.done .hb-t{text-decoration:line-through;color:#8A9692}.hb-late{color:#C92A2A;font-size:12px}
+.hb-tag{flex:none;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}.hb-x{border:0;background:none;color:#98A2A0;font-size:18px;cursor:pointer;padding:0 4px}
+.hb-add{display:flex;gap:6px;margin-top:10px}.hb-add #hb-new{flex:1 1 120px;min-width:0;min-height:42px;padding:0 12px;border:1.5px solid #C9D8D2;border-radius:10px;font:inherit;font-size:14px}.hb-add #hb-newd{width:136px;flex:none;min-height:42px}.hb-add .btn{flex:none}
+.hb-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
+.hb-day{min-width:0;min-height:96px;border-radius:12px;border:1px solid #DCE5E1;background:#F4F7F6;color:#17211E;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;overflow:hidden}
+.hb-day .dw{font-size:12px;font-weight:700;opacity:.8}.hb-day b{font-size:16px}.hb-day.now{border:2px solid #0E7A5F;background:#fff}.hb-day.sel{background:#0E7A5F;color:#fff;border-color:#0E7A5F}
+.hb-day .dots{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;padding:0 3px;box-sizing:border-box;margin-top:2px}
+.hb-day .dt{font-size:10.5px;line-height:1.35;font-weight:700;border-radius:5px;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.dt.bday{background:#FFF4CC;color:#7A5A00}.dt.exp{background:#FFE8D9;color:#A33D00}.dt.call{background:#E6F1FF;color:#1C4FA0}.dt.mine{background:#EEF2F0;color:#3C4A46}.dt.none{color:inherit;opacity:.5}
+.hb-sel{margin-top:10px;padding:10px 12px;border-radius:12px;background:#F2F7F5;font-size:14px;display:flex;flex-direction:column;gap:6px;max-height:200px;overflow:auto}.hb-si{display:flex;align-items:baseline;gap:6px}.hb-si .hb-tag,.hb-si .lnk{flex:none}.hb-st{flex:1;min-width:0;overflow-wrap:anywhere}
+.hb-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.hb-col{background:#F4F7F6;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:7px;min-height:120px}.hb-ch{display:flex;justify-content:space-between;font-size:13.5px;font-weight:700}
+.hb-k{background:#fff;border:1px solid #DCE5E1;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px}.hb-k b{font-size:14px}.hb-k span{color:#4A5753}.hb-k .pill{align-self:flex-start;margin-top:2px}.hb-k.bad{border:1.5px solid #E03131}
+@media(max-width:1000px){.hb-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.hb-two{grid-template-columns:1fr}.hb-txt h1{font-size:19px}}`;
+document.head.appendChild(css);
+})();
