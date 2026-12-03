@@ -74,14 +74,14 @@ async function openReq(t){ if(window.notify) notify("고객 자료 불러오는 
       const cv=document.createElement("canvas"); cv.width=560; cv.height=160; cv.getContext("2d").drawImage(im,0,0,560,160); URL.revokeObjectURL(u);
       S.sign.mode="face"; S.sign.sig={ins:cv.toDataURL("image/png")}; }catch(e){} }
   go("claim"); renderStep(); if(files.length) await addAllFiles(files);
-  /* 보험사 자동 선택 (2026-12-04 대표 지시): 담보 분석으로 고른 곳이 없으면, 고객관리에 저장된 유지 중 계약의 보험사를 넣음(자동차 제외·최대 6곳) */
+  /* 보험사 자동 선택 (2026-12-04 대표 지시): 담보 분석으로 고른 곳이 없으면, 고객관리에 저장된 유지 중인 장기·실손 계약의 보험사만 넣음(자동차·화재·배상·운전자 제외, 최대 6곳) */
   let picked=[];
   if(c&&!(S.ins||[]).length&&typeof insIdByName==="function"){ const t0=today(), mx=typeof MAXINS!=="undefined"?MAXINS:6;
-    CONTRACTS.filter(k=>k.cust===c.id&&k.insurer&&!/자동차/.test(k.kind||"")&&!(k.end&&k.end<t0)&&!/해지|소멸|실효|만기/.test(k.status||k.state||"")).forEach(k=>{ const id=insIdByName(k.insurer); if(id&&!S.ins.includes(id)&&S.ins.length<mx){ S.ins.push(id); picked.push(k.insurer); } });
+    CONTRACTS.filter(k=>k.cust===c.id&&k.insurer&&/^(장기|실손|)$/.test(String(k.kind||"").trim())&&!(k.end&&k.end<t0)&&!/해지|소멸|실효|만기/.test(k.status||k.state||"")).forEach(k=>{ const id=insIdByName(k.insurer); if(id&&!S.ins.includes(id)&&S.ins.length<mx){ S.ins.push(id); picked.push(k.insurer); } });
     if(picked.length) renderStep(); }
   window.scrollTo(0,0);
   const nIns=(S.ins||[]).length;
-  if(window.notify) notify(`${S.cl.name}님 자료를 불러왔습니다 (서류 ${files.length}장${sign?" · 서명":""}). `+(nIns?`가입 보험사 ${nIns}곳을 자동으로 골랐습니다 — 확인 후 발송만 누르세요.`:c?"고객관리에 유지 중인 계약이 없어 보험사를 직접 골라 주세요.":"고객관리에 없는 고객이라 보험사를 직접 골라 주세요."),"ok");
+  if(window.notify) notify(`${S.cl.name}님 자료를 불러왔습니다 (서류 ${files.length}장${sign?" · 서명":""}). `+(nIns?`가입 보험사 ${nIns}곳(장기·실손)을 자동으로 골랐습니다 — 확인 후 발송만 누르세요.`:c?"고객관리에 유지 중인 장기·실손 계약이 없어 보험사를 직접 골라 주세요.":"고객관리에 없는 고객이라 보험사를 직접 골라 주세요."),"ok");
   load(true); }
 
 /* ④ 팩스 접수가 되면 서버 자료 삭제 */
