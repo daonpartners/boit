@@ -13,8 +13,8 @@ const okPop=(t,s)=>pop({kind:"ok",title:t,sub:s||"",btns:[{t:"확인",primary:tr
 const save=()=>{ try{ if(typeof cloudSave==="function") cloudSave(true); }catch(_){} };
 if(typeof cloudSnap==="function"){ const orig=cloudSnap; window.cloudSnap=cloudSnap=function(){ const s=orig.apply(this,arguments); if(s&&s.me) s.me.lands=ME.lands||[]; return s; }; }
 const lands=()=>(ME.lands=ME.lands||[]);
-const needSim=e=>e.cat!=="me";
-const ready=e=>!needSim(e)||/심의필|준법감시|협회/.test(e.sim||"");
+const needSim=e=>true; /* 2026-12-03: 본인 소개도 상담 연락처가 있으면 업무광고 → 모두 심의필 필요 */
+const ready=e=>(window.BOIT_AD?BOIT_AD.simOk(e.sim):/심의필|준법감시|협회/.test(e.sim||""))&&(!window.BOIT_AD||BOIT_AD.regOk((typeof PGo==="function"?PGo():{}).reg));
 /* 공개 데이터에 랜딩을 함께 실음 */
 if(typeof pgData==="function"){ const o=pgData; window.pgData=pgData=function(){ const d=o.apply(this,arguments);
   const L=lands().filter(e=>e.on&&ready(e)).map(e=>({id:e.id,kind:"lp",title:e.title||(LP.CATS[e.cat]||{}).title||"",sub:e.sub,cat:e.cat,tpl:e.tpl,img:e.img,pts:e.pts,faq:e.faq,form:e.form,btn:e.btn,sim:e.sim,color:e.color}));
@@ -49,7 +49,7 @@ function render(){ const b=host(); if(!b) return; if(!$("#lp-css")){ const s=doc
   pv(); }
 function pv(){ const el=$("#lpb-pv"); if(el&&CUR) el.innerHTML=LP.html(d(),CUR); }
 async function publish(){ const e=CUR; if(!e) return;
-  if(needSim(e)&&!ready(e)){ pop({kind:"warn",title:"광고 심의필 문구를 넣어 주세요",sub:"심의필 번호(예: ○○협회 심의필 제0000호)가 있어야 공개할 수 있습니다.\n저장은 됩니다.",btns:[{t:"확인",primary:true}]}); return; }
+  if(needSim(e)&&!ready(e)){ pop({kind:"warn",title:"심의필·등록번호를 넣어 주세요",sub:"① 광고 심의필 번호(예: 준법감시인 심의필 제2026-123호)\n② 개인페이지의 보험설계사 등록번호\n둘 다 있어야 공개됩니다(금소법 제22조). 저장은 됩니다.",btns:[{t:"확인",primary:true}]}); return; }
   const p=ME.page; if(!p||!p.slug||!p.published){ pop({kind:"warn",title:"개인페이지를 먼저 공개해 주세요",sub:"랜딩 주소는 개인페이지 주소 뒤에 붙습니다.",btns:[{t:"닫기"},{t:"개인페이지로",primary:true,act:()=>{ window.LPTAB="hp"; go("homepage"); }}]}); return; }
   e.on=true; keep(); pop({kind:"wait",title:"공개하는 중…"});
   let error=null; try{ ({error}=await CLOUD.sb.from("boit_pages").upsert({slug:p.slug,user_id:CLOUD.user.id,data:pgData(),updated_at:new Date().toISOString()},{onConflict:"user_id"})); }catch(err){ error=err||{message:"연결 오류"}; }

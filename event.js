@@ -22,6 +22,8 @@ const TPL=[
 ];
 /* 계약 조건 선물·고액 금품 문구 검사 */
 function warn(e){ const t=[e.title,e.sub,e.body,e.gift].join(" "), w=[];
+  if(window.BOIT_AD&&!BOIT_AD.simOk(e.sim)) w.push("광고 심의필 번호를 넣어 주세요 (상담 신청을 받는 이벤트는 금소법상 업무광고 → 준법감시인 심의 필요)");
+  if(window.BOIT_AD&&!BOIT_AD.regOk((typeof PGo==="function"?PGo():{}).reg)) w.push("개인페이지에 보험설계사 등록번호를 넣어 주세요");
   if(/(계약|가입|체결|청약)\s*(하시면|하면|시|고객|완료|조건|만\s*해도)/.test(t)&&/(드림|드려|증정|선물|지급|사은|혜택|상품권|현금|쿠폰)/.test(t)) w.push("‘가입하면 선물’처럼 계약을 조건으로 한 혜택은 특별이익 제공(보험업법 제98조)이 될 수 있습니다.");
   const won=[...t.matchAll(/(\d[\d,]*)\s*(만\s*원|만원|원)/g)].map(m=>{ const n=+m[1].replace(/,/g,""); return /만/.test(m[2])?n*10000:n; });
   if(won.some(n=>n>30000)) w.push("3만원을 넘는 금품은 쓸 수 없습니다(보험업법 시행령 제46조: 최초 1년 보험료 10%와 3만원 중 적은 금액).");
@@ -125,6 +127,7 @@ function editor(e){
       <div class="field"><label>시작일</label><input data-evf="start" value="${esc(e.start)}" placeholder="20261118" inputmode="numeric"></div>
       <div class="field"><label>종료일</label><input data-evf="end" value="${esc(e.end)}" placeholder="20261231" inputmode="numeric"></div>
       <div class="field" style="grid-column:1/-1"><label>신청해 주신 분께 드리는 것 (선택)</label><input data-evf="gift" value="${esc(e.gift)}" placeholder="예: 보장 정리표(PDF), 3만원 이하 소정의 감사 선물"></div>
+      <div class="field" style="grid-column:1/-1"><label>광고 심의필 번호 <b style="color:#E03131">*</b> <small class="note">소속 대리점 준법감시인 심의 후 받은 번호 · 고객 화면에 ✅ 표시</small></label><input data-evf="sim" value="${esc(e.sim||"")}" placeholder="예: 준법감시인 심의필 제2026-123호"></div>
       <div class="field" style="grid-column:1/-1"><label>신청 버튼 글자</label><input data-evf="cta" value="${esc(e.cta||"무료 점검 신청하기")}"></div>
     </div>
     <div id="ev-wb">${wbox(W)}</div>

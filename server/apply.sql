@@ -31,3 +31,14 @@ create policy "본인 표시" on public.boit_leads for update using ((select aut
 create policy "본인 삭제" on public.boit_leads for delete using ((select auth.uid())=user_id);
 -- 추가(insert)는 서버 기능(apply)만 함
 -- (인증번호 표 boit_apply_otp는 2026-10-25 문자 인증 제거로 삭제)
+
+-- 2026-12-03 관리자 통계: 고객정보 내용은 꺼내지 않고 설계사 이름·소속·요금제·고객 수만 (admin 함수가 사용)
+create or replace function public.boit_admin_members()
+returns table(user_id uuid, name text, company text, branch text, app_plan text, customers int, updated_at timestamptz)
+language sql security definer set search_path = public as $$
+  select s.user_id, s.data->'me'->>'name', s.data->'me'->>'company', s.data->'me'->>'branch', s.data->'me'->>'plan',
+         case when jsonb_typeof(s.data->'customers')='array' then jsonb_array_length(s.data->'customers') else 0 end, s.updated_at
+  from public.app_state s;
+$$;
+revoke all on function public.boit_admin_members() from public, anon, authenticated;
+grant execute on function public.boit_admin_members() to service_role;

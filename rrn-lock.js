@@ -39,7 +39,8 @@
     3. <b>보관 여부의 결정, 고객 동의, 처리 근거와 이용에 대한 책임은 저장한 설계사(및 소속 회사)에게 있습니다.</b> 다온파트너스는 암호화된 값을 보관만 하며 내용을 볼 수 없습니다.<br>
     4. 뒷자리는 설계사가 정한 보안 비밀번호로 설계사 기기에서 암호화(AES-256)된 뒤 저장됩니다. 보안 비밀번호는 어디에도 저장되지 않으며, 다른 사람에게 알려 주지 않습니다. 잊으면 저장된 뒷자리를 되살릴 수 없습니다.<br>
     5. 보기·저장·청구 자동입력·삭제는 열람 기록으로 남습니다.<br>
-    6. 관련 법령 해석·개정이나 감독기관 지도에 따라 이 기능은 변경되거나 중단될 수 있으며, 이 경우 미리 알리고 삭제 방법을 안내합니다.</div>`;
+    6. 관련 법령 해석·개정이나 감독기관 지도에 따라 이 기능은 변경되거나 중단될 수 있으며, 이 경우 미리 알리고 삭제 방법을 안내합니다.<br>
+    7. <b>주민등록번호는 고객 동의만으로는 처리 근거가 되지 않습니다</b>(개인정보 보호법 제24조의2). 소속 보험회사·대리점에서 위탁받은 업무(보험계약 관리·보험금 청구 등, 보험업법 시행령 제102조) 범위에서 소속 회사가 허용하는 경우에만 켜세요. 확실하지 않으면 켜지 말고 청구 때마다 입력하세요.</div>`;
 
   // 잠금 해제(없으면 처음 설정) → key
   function unlock(){ return new Promise(res=>{
@@ -48,6 +49,7 @@
     if(!L){ // 처음 설정
       modal(`<h2 style="margin:0">주민번호 뒷자리 보관 켜기</h2>${RULES}
         <label class="row note" style="gap:8px;margin:0"><input type="checkbox" id="rl-ag"> 위 이용 규정을 읽고 동의합니다</label>
+        <label class="row note" style="gap:8px;margin:0"><input type="checkbox" id="rl-ag2"> 소속 보험회사·대리점의 위탁업무 범위에서 허용된 경우에만 저장하며, 그 확인과 책임이 저에게 있음을 확인합니다</label>
         <div class="field"><label for="rl-p1">보안 비밀번호 (8자 이상, 영문+숫자)</label><input id="rl-p1" type="password" autocomplete="new-password" maxlength="40"></div>
         <div class="field"><label for="rl-p2">보안 비밀번호 확인</label><input id="rl-p2" type="password" autocomplete="new-password" maxlength="40"></div>
         <p class="note" style="margin:0">로그인 비밀번호와 다른 것으로 정하세요. 보잇·다온파트너스도 이 비밀번호를 모르며, 잊으면 저장한 뒷자리를 다시 볼 수 없습니다.</p>
@@ -55,11 +57,11 @@
         <div class="row" style="gap:8px"><button class="btn primary" type="button" id="rl-ok">켜기</button><button class="btn" type="button" id="rl-x">취소</button></div>`);
       q("#rl-x").onclick=()=>{ close(); res(null); };
       q("#rl-ok").onclick=async()=>{ const p1=q("#rl-p1").value, p2=q("#rl-p2").value, m=q("#rl-msg");
-        if(!q("#rl-ag").checked){ m.textContent="이용 규정에 동의해 주세요."; return; }
+        if(!q("#rl-ag").checked){ m.textContent="이용 규정에 동의해 주세요."; return; } if(!q("#rl-ag2").checked){ m.textContent="소속 회사 허용 범위 확인에 체크해 주세요."; return; }
         if(p1.length<8||!/[A-Za-z]/.test(p1)||!/\d/.test(p1)){ m.textContent="8자 이상, 영문과 숫자를 섞어 주세요."; return; }
         if(p1!==p2){ m.textContent="두 번 입력한 비밀번호가 다릅니다."; return; }
         m.textContent="설정 중…"; const salt=b64e(crypto.getRandomValues(new Uint8Array(16))); const k=await derive(p1,salt);
-        ME.rrnLock={v:1,salt,chk:await enc(k,CHK),agreedAt:new Date().toISOString()}; log(null,"보관 켜기·규정 동의"); save();
+        ME.rrnLock={v:2,salt,chk:await enc(k,CHK),agreedAt:new Date().toISOString(),orgOk:true}; log(null,"보관 켜기·규정 동의(소속 회사 허용 확인)"); save();
         KEY=k; KEY_AT=Date.now(); close(); res(k); };
       return;
     }

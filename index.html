@@ -170,6 +170,7 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .note{font-size:13px;color:var(--muted)}
 .sendrow{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 /* 2026-12-03 대표 지시: 어디어디 보냈는지 눈으로 바로 — 보험사 카드 + 위 요약 */
+.lp-safe{margin:26px 0 8px;padding:18px;border-radius:16px;background:linear-gradient(135deg,#E6FCF5,#EDF2FF);border:1px solid #B2F2DB}.lp-safe-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.lp-safe-g>div{background:#fff;border-radius:12px;padding:12px 14px}.lp-safe-g b{font-size:15px}.lp-safe-g p{margin:6px 0 0;font-size:13px;color:#4A5753;line-height:1.55}.lp-safe-g small{color:#0B7A57;font-weight:700}
 .nav-paren{font-size:.82em;font-weight:500;opacity:.75;margin-left:2px}.h1-paren{font-size:.55em;font-weight:600;color:var(--muted)}
 .open-sale{grid-column:1/-1;background:#FFF3BF;color:#5C4400;border-radius:12px;padding:10px 14px;font-size:14px}.open-sale b{color:#E8590C}.os-tag{font-style:normal;font-size:11.5px;font-weight:800;background:#E8590C;color:#fff;border-radius:99px;padding:2px 8px;margin-left:4px;vertical-align:middle}.os-next{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 .sendwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px}
@@ -1268,8 +1269,13 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
         <button class="panel feat-card c1 rv" type="button" data-demo="claim"><span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></span><h3>보상청구</h3><p>서류 한 번 올리면 보험사 여러 곳에 동시 청구</p><span class="fgo">둘러보기 →</span></button>
         <button class="panel feat-card c2 rv" type="button" data-demo="customers"><span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14c2 .8 3 2.8 3 6"/></svg></span><h3>고객관리</h3><p>계약·상담·활동·청구 이력을 한 화면에</p><span class="fgo">둘러보기 →</span></button>
         <button class="panel feat-card c3 rv" type="button" data-demo="hidden"><span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M11 8v6M8 11h6"/></svg></span><h3>숨은 보험금 찾기</h3><p>진료내역·의료비로 놓친 청구와 병력고지 확인</p><span class="fgo">둘러보기 →</span></button>
-        <button class="panel feat-card c4 rv" type="button" data-demo="homepage"><span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></span><h3>내 페이지·상담 링크</h3><p>상담 신청 고객이 내 가망고객으로 자동 등록</p><span class="fgo">둘러보기 →</span></button>
+        <button class="panel feat-card c4 rv" type="button" data-demo="homepage"><span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></span><h3>내 페이지·상담 링크</h3><p>상담 신청 고객이 내 가망고객으로 자동 등록 · <b>심의필 자동 표시</b></p><span class="fgo">둘러보기 →</span></button>
       </div>
+      <div class="lp-safe rv"><h2 class="lp-h2" style="margin:0 0 10px">법 지키며 쓰는 설계사 앱</h2>
+        <div class="lp-safe-g"><div><b>✅ 광고 심의 안전장치</b><p>심의필·등록번호가 없으면 내 페이지·이벤트가 공개되지 않습니다. 고객 화면엔 ‘광고심의필’이 표시됩니다. <small>금소법 제22조</small></p></div>
+        <div><b>🎁 특별이익 자동 차단</b><p>3만원 넘는 경품, ‘가입하면 선물’ 같은 문구는 저장 단계에서 막습니다. <small>보험업법 제98조</small></p></div>
+        <div><b>🔒 내 고객은 내 계정에서만</b><p>다른 설계사·관리자 화면에는 고객정보가 나오지 않습니다. 주민번호 뒷자리는 내 비밀번호로 암호화돼 운영사도 못 봅니다.</p></div>
+        <div><b>🗑️ 청구 서류 자동 파기</b><p>보험금 청구 서류는 암호화 보관 후 기간이 지나면 자동으로 지웁니다.</p></div></div></div>
       <div class="lp-end rv">
         <div><h2>지금 무료로 가입해 보세요</h2><p>가입은 이메일만 있으면 1분이면 끝납니다.</p></div>
         <button class="btn primary lp-big" data-pre="signup">무료 회원가입</button>
@@ -5537,7 +5543,7 @@ function PGo(){ if(!ME.page) ME.page=Object.assign({},PG_DEF); return ME.page; }
 window.PGo=PGo; window.hpUrl=()=>hpUrl(); window.pgData=()=>pgData();
 function hpUrl(){ const p=ME.page; if(!p||!p.slug||!p.published) return ""; return `${location.origin}${location.pathname.replace(/[^/]*$/,"")}p.html?u=${encodeURIComponent(p.slug)}`; }
 SCR.hpUrl=hpUrl;
-function pgData(){ const p=PGo(); return {name:ME.name||"",phone:ME.phone||"",company:ME.company||"",branch:ME.branch||"",photo:ME.photo||"",title:p.title,greet:p.greet,kakao:p.kakao,email:p.email,office:p.office,tags:p.tags,career:p.career,reg:p.reg,color:p.color,skin:(window.BOIT_LOCKED===true&&!ME.demo)?"":hpSkin(p.skin),shape:/^(round|square)$/.test(p.shape||"")?p.shape:"",showClaim:!!p.showClaim,showNews:!!p.showNews,showCheck:!!p.showCheck,events:(Array.isArray(ME.events)?ME.events:[]).filter(e=>e.on&&!(window.BOIT_EVENT&&BOIT_EVENT.warn(e).length)).map(e=>({id:e.id,title:e.title,sub:e.sub,body:e.body,imgs:(e.imgs||[]).slice(0,4),gift:e.gift,cta:e.cta,start:e.start,end:e.end,color:/^#[0-9a-f]{6}$/i.test(e.color||"")?e.color:""}))}; }
+function pgData(){ const p=PGo(); return {name:ME.name||"",phone:ME.phone||"",company:ME.company||"",branch:ME.branch||"",photo:ME.photo||"",title:p.title,greet:p.greet,kakao:p.kakao,email:p.email,office:p.office,tags:p.tags,career:p.career,reg:p.reg,sim:p.sim||"",color:p.color,skin:(window.BOIT_LOCKED===true&&!ME.demo)?"":hpSkin(p.skin),shape:/^(round|square)$/.test(p.shape||"")?p.shape:"",showClaim:!!p.showClaim,showNews:!!p.showNews,showCheck:!!p.showCheck,events:(Array.isArray(ME.events)?ME.events:[]).filter(e=>e.on&&!(window.BOIT_EVENT&&BOIT_EVENT.warn(e).length)).map(e=>({id:e.id,title:e.title,sub:e.sub,body:e.body,imgs:(e.imgs||[]).slice(0,4),gift:e.gift,cta:e.cta,start:e.start,end:e.end,sim:e.sim||"",color:/^#[0-9a-f]{6}$/i.test(e.color||"")?e.color:""}))}; }
 SCR.BOIT_HP_RENDER=hpHTML;
 function hpHTML(d,news){ const tel=String(d.phone||"").replace(/[^\d]/g,"");
   const acts=[["📞","전화",tel?`tel:${tel}`:""],["💬","문자",tel?`sms:${tel}`:""],["🟡","카카오톡",d.kakao||""],["👤","연락처 저장","#vcard"]].filter(a=>a[2]);
@@ -5588,7 +5594,9 @@ function renderHomepage(){ const p=PGo(); mnLoad();
     <div class="field" style="grid-column:1/-1"><label for="hp-office">사무실 주소</label><input id="hp-office" data-hp="office" value="${esc(p.office)}"></div>
     <div class="field" style="grid-column:1/-1"><label for="hp-tags">상담 분야 (쉼표로 구분)</label><input id="hp-tags" data-hp="tags" value="${esc(p.tags)}"></div>
     <div class="field" style="grid-column:1/-1"><label for="hp-career">경력·자격 (한 줄에 하나)</label><textarea id="hp-career" data-hp="career" rows="3" style="border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit;background:var(--surface)">${esc(p.career)}</textarea></div>
-    <div class="field"><label for="hp-reg">보험설계사 등록번호 (선택)</label><input id="hp-reg" data-hp="reg" value="${esc(p.reg)}"></div></div>
+    <div class="field"><label for="hp-reg">보험설계사 등록번호 <b style="color:#E03131">*</b></label><input id="hp-reg" data-hp="reg" value="${esc(p.reg)}" placeholder="협회 등록번호"></div>
+    <div class="field"><label for="hp-sim">광고 심의필 번호 <b style="color:#E03131">*</b></label><input id="hp-sim" data-hp="sim" value="${esc(p.sim||"")}" placeholder="예: 준법감시인 심의필 제2026-123호"></div>
+    <div class="ad-ok" style="grid-column:1/-1">✅ <b>심의필 받은 페이지만 공개됩니다.</b> 상담 연락처가 있는 페이지는 금소법상 업무광고라 소속 대리점 준법감시인 심의가 필요합니다. 보잇은 심의필·등록번호를 페이지 아래에 자동으로 표시해 드립니다.</div></div>
    <div class="row hp-act"><button class="btn" type="button" id="hp-save">저장</button><button class="btn primary" type="button" id="hp-pub">${p.published?"수정 내용 링크에 반영":"고객용 링크 만들기"}</button><button class="btn" type="button" id="hp-copy" ${p.published?"":"disabled"}>주소 복사</button><button class="btn" type="button" id="hp-share" ${p.published?"":"disabled"}>공유하기</button><button class="btn" type="button" id="hp-open" ${p.published?"":"disabled"}>새 창으로 보기</button></div>
    <p class="note" id="hp-msg" style="margin:8px 0 0">${p.published?esc(hpUrl()):""}</p>`;
   hpPrev(); }
@@ -5620,6 +5628,8 @@ document.addEventListener("click",async e=>{
     if(!p.slug){ let b=String(ME.email||"").split("@")[0].toLowerCase().replace(/[^a-z0-9-]/g,"").replace(/^-+/,"").slice(0,24); if(b.length<4) b="fc"+b; p.slug=b; const si=$("#hp-slug"); if(si) si.value=p.slug; }
     if(!/^[a-z0-9][a-z0-9-]{3,29}$/.test(p.slug)){ m.textContent="링크 주소는 영문 소문자·숫자 4~30자로 적어 주세요."; return; }
     if(!ME.name||!ME.phone){ m.textContent="마이페이지에서 이름과 전화번호를 먼저 넣어 주세요."; return; }
+    if(!window.BOIT_AD||!BOIT_AD.regOk(p.reg)){ m.textContent="보험설계사 등록번호를 넣어 주세요. 소속 등록된 설계사만 광고할 수 있습니다(금소법)."; const f=$("#hp-reg"); if(f) f.focus(); return; }
+    if(!BOIT_AD.simOk(p.sim)){ m.textContent="광고 심의필 번호를 넣어 주세요. 소속 대리점 준법감시인 심의를 받은 뒤 공개할 수 있습니다(금소법 제22조)."; const f=$("#hp-sim"); if(f) f.focus(); return; }
     if(ME.demo||typeof CLOUD==="undefined"||!CLOUD.user||!CLOUD.sb){ m.textContent="체험 모드에서는 공개할 수 없습니다. 회원가입 후 이용하세요."; return; }
     m.textContent="링크 만드는 중…";
     let error=null; try{ ({error}=await CLOUD.sb.from("boit_pages").upsert({slug:p.slug,user_id:CLOUD.user.id,data:pgData(),updated_at:new Date().toISOString()},{onConflict:"user_id"})); }catch(err){ error=err||{message:"연결 오류"}; }
@@ -6226,7 +6236,7 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 <script src="leadstat.js?v=1"></script>
 <script src="onboard-hp.js?v=2"></script>
 <script src="myins-admin.js?v=11"></script>
-<script src="rrn-lock.js?v=5"></script>
+<script src="rrn-lock.js?v=6"></script>
 <script src="/assets/datefix.js"></script>
 <script src="carcomp.js?v=6"></script>
 <script src="autocalc.js?v=2"></script>
@@ -6237,13 +6247,13 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 <script src="aidoc.js?v=16"></script>
 <script src="sokji.js?v=8"></script>
 <script src="kcd-search.js?v=1"></script>
-<script src="event.js?v=18"></script>
+<script src="event.js?v=19"></script>
 <script src="disclose2.js?v=12"></script>
 <script src="biz-open.js?v=22"></script>
 <script src="online.js?v=35"></script>
 <!-- 가설계 화면 삭제 (2026-11-25 대표 지시) -->
 <script src="autosend.js?v=3"></script>
-<script src="cardsend.js?v=34"></script><script src="msgplus.js?v=3"></script><script src="strategy.js?v=3"></script><script src="designreq.js?v=8"></script><script src="landing-render.js?v=1"></script><script src="landing.js?v=1"></script><script src="custplus.js?v=1"></script><script src="custrel.js?v=1"></script>
+<script src="cardsend.js?v=34"></script><script src="msgplus.js?v=3"></script><script src="strategy.js?v=3"></script><script src="designreq.js?v=8"></script><script src="adcomply.js?v=2"></script><script src="landing-render.js?v=2"></script><script src="landing.js?v=2"></script><script src="custplus.js?v=1"></script><script src="custrel.js?v=1"></script>
 <script src="notify.js?v=6"></script><script src="lp-motion.js?v=1" defer></script><script src="app-motion.js?v=1" defer></script><script src="demo-guard.js?v=4" defer></script><script src="legal-inline.js?v=1" defer></script><script src="ai-consent.js?v=6"></script><script src="doc-vault.js?v=1" defer></script>
 <script>
 /* 앱 설치 (바탕화면·홈 화면 아이콘) */

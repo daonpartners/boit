@@ -68,7 +68,8 @@ Deno.serve(async (req) => {
         // 회원
         const { data: lu } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
         const users = lu?.users || [];
-        const { data: states } = await db.from("app_state").select("user_id,data,updated_at");
+        // 2026-12-03: 고객정보는 읽지 않음. 설계사 이름·소속·요금제·고객 수만 (DB 함수 boit_admin_members)
+        const { data: states } = await db.rpc("boit_admin_members");
         const st = new Map((states || []).map((s: any) => [s.user_id, s]));
         const { data: plans } = await db.from("boit_plan").select("user_id,plan,yearly,expires,note,updated_at");
         const pl = new Map((plans || []).map((p: any) => [p.user_id, p]));
@@ -87,8 +88,8 @@ Deno.serve(async (req) => {
         const codes: Record<string, number> = {};
         F.filter((x: any) => x.state === "bad").forEach((x: any) => String(x.result_code || "?").split(",").forEach((c) => { codes[c] = (codes[c] || 0) + 1; }));
         const members = users.map((x: any) => {
-          const s: any = st.get(x.id), me = s?.data?.me || {}, mf = fm.filter((f: any) => f.user_id === x.id);
-          return { email: x.email, phone: !!x.phone, created: x.created_at, last: x.last_sign_in_at, name: me.name || "", company: me.company || "", branch: me.branch || "", id: x.id, plan: pl.get(x.id)?.plan || "", yearly: !!pl.get(x.id)?.yearly, expires: pl.get(x.id)?.expires || "", note: pl.get(x.id)?.note || "", appPlan: me.plan || "", cash: bal.get(x.id) || 0, customers: Array.isArray(s?.data?.customers) ? s.data.customers.length : 0, faxMonth: mf.length, pagesMonth: mf.reduce((t: number, f: any) => t + (f.pages || 0), 0), saved: s?.updated_at || null, admin: x.id === user.id };
+          const s: any = st.get(x.id), me = { name: s?.name, company: s?.company, branch: s?.branch, plan: s?.app_plan }, mf = fm.filter((f: any) => f.user_id === x.id);
+          return { email: x.email, phone: !!x.phone, created: x.created_at, last: x.last_sign_in_at, name: me.name || "", company: me.company || "", branch: me.branch || "", id: x.id, plan: pl.get(x.id)?.plan || "", yearly: !!pl.get(x.id)?.yearly, expires: pl.get(x.id)?.expires || "", note: pl.get(x.id)?.note || "", appPlan: me.plan || "", cash: bal.get(x.id) || 0, customers: s?.customers || 0, faxMonth: mf.length, pagesMonth: mf.reduce((t: number, f: any) => t + (f.pages || 0), 0), saved: s?.updated_at || null, admin: x.id === user.id };
         });
         const emailOf = new Map(users.map((x: any) => [x.id, x.email]));
         // 상담신청
