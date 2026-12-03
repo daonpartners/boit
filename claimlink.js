@@ -97,6 +97,7 @@ async function openReq(t){ if(window.notify) notify("고객 자료 불러오는 
 /* ④ 팩스 접수가 되면 서버 자료 삭제 */
 const origDone=window.sendDone;
 if(typeof origDone==="function") window.sendDone=function(R){ const r=origDone.apply(this,arguments);
+  try{ if(S.creq&&S.lastGid){ S.history.forEach(h=>{ if(h.gid===S.lastGid) h.by="cust"; }); } }catch(e){}
   try{ const t=S.creq; R=R||{}; if(t&&live()&&S.ins.some(id=>!R[id]||R[id].res!=="bad")){ S.creq=null; api({action:"done",t}).then(load); } }catch(e){}
   return r; };
 

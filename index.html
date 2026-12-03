@@ -1560,9 +1560,9 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
     <section data-view="history" hidden>
       <div class="row between"><div><h1>청구내역</h1></div>
         <span class="note">서류·주민등록번호는 발송 완료 후 파기 (대기·실패 건만 7일 임시 보관)</span></div>
-      <div class="cattabs" role="tablist" style="margin-top:12px"><button role="tab" data-htab="done" aria-selected="true">청구 진행 완료</button><button role="tab" data-htab="wait" aria-selected="false" class="dimtab" title="거의 쓰지 않는 메뉴">비대면 청구 대기 <span id="hs-waitn"></span></button><button role="tab" data-htab="diag" aria-selected="false">더 받을 보험금 점검 <span class="tag" style="font-size:10.5px">NEW</span></button></div>
+      <div class="cattabs" role="tablist" style="margin-top:12px"><button role="tab" data-htab="done" aria-selected="true">청구 진행 완료</button><button role="tab" data-htab="cust" aria-selected="false">고객 링크 청구 <span id="hs-custn"></span></button><button role="tab" data-htab="wait" aria-selected="false" class="dimtab" title="거의 쓰지 않는 메뉴">비대면 청구 대기 <span id="hs-waitn"></span></button><button role="tab" data-htab="diag" aria-selected="false">더 받을 보험금 점검 <span class="tag" style="font-size:10.5px">NEW</span></button></div>
       <div id="hs-diag" hidden></div>
-      <div class="row hs-tbl" style="margin-top:10px;gap:8px;flex-wrap:wrap"><select id="hs-ins"><option value="">전체 보험사</option></select><input id="hs-q" placeholder="이름 또는 전화번호" style="max-width:200px"><button class="btn" type="button" id="hs-xls">청구내역 엑셀</button><span class="note" id="hs-stat" style="margin-left:auto"></span></div>
+      <div class="row hs-tbl" style="margin-top:10px;gap:8px;flex-wrap:wrap"><select id="hs-ins" style="height:38px;width:200px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px"><option value="">전체 보험사</option></select><input id="hs-q" placeholder="이름 또는 전화번호" style="max-width:200px;height:38px;box-sizing:border-box;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:14px"><button class="btn" type="button" id="hs-xls">청구내역 엑셀</button><span class="note" id="hs-stat" style="margin-left:auto"></span></div>
       <div class="panel hs-tbl" style="margin-top:10px">
         <div class="tbl-wrap"><table>
           <thead><tr><th>발송일시</th><th>고객</th><th>보험사</th><th>수신 팩스</th><th>장수</th><th>결과</th><th>지급금액</th><th>관리</th></tr></thead>
@@ -2486,12 +2486,12 @@ document.addEventListener("input",e=>{ if(e.target.id==="mh-q"){ MH.q=e.target.v
 document.addEventListener("change",e=>{ if(e.target.id==="mh-sel"){ MH.sel=e.target.value; MH.n=30; renderMHome(); } });
 let HTAB="done";
 function histRows(){ const ins=($("#hs-ins")||{}).value||"", q=(($("#hs-q")||{}).value||"").trim(), qd=digits(q);
-  return S.history.map((h,i)=>({h,i})).filter(({h})=>(HTAB==="wait")===(h.res==="signwait")).filter(({h})=>!ins||h.ins===ins).filter(({h})=>!q||h.cust.includes(q)||(qd&&digits(h.phone||(VAULT[h.gid]&&VAULT[h.gid].cl&&VAULT[h.gid].cl.phone)||"").includes(qd))); }
+  return S.history.map((h,i)=>({h,i})).filter(({h})=>(HTAB==="wait")===(h.res==="signwait")).filter(({h})=>HTAB!=="cust"||h.by==="cust").filter(({h})=>!ins||h.ins===ins).filter(({h})=>!q||h.cust.includes(q)||(qd&&digits(h.phone||(VAULT[h.gid]&&VAULT[h.gid].cl&&VAULT[h.gid].cl.phone)||"").includes(qd))); }
 function renderHistory(){ purgeVault();
   const sel=$("#hs-ins"); if(sel&&sel.options.length<2) sel.innerHTML+=INSURERS.map(i=>`<option>${i.name}</option>`).join(""); const kp=$("#hs-keep"); if(kp) kp.value=String(KEEP_DAYS);
   const ym=today().slice(5,7), done=S.history.filter(h=>h.res!=="signwait"), claims=g=>new Set(g.map(h=>h.gid||h.at+h.cust)).size;
   $("#hs-stat").textContent=`당월 청구 ${claims(done.filter(h=>h.at.slice(0,2)===ym))}건 · 전체 ${claims(done)}건 · 총 지급금액 ${done.reduce((a,h)=>a+(h.paidAmt||0),0).toLocaleString()}원`;
-  const wn=S.history.filter(h=>h.res==="signwait").length; $("#hs-waitn").textContent=wn?`(${wn})`:"";
+  const wn=S.history.filter(h=>h.res==="signwait").length; $("#hs-waitn").textContent=wn?`(${wn})`:""; const cn=new Set(S.history.filter(h=>h.by==="cust").map(h=>h.gid||h.at+h.cust)).size; if($("#hs-custn")) $("#hs-custn").textContent=cn?`(${cn})`:"";
   document.querySelectorAll("[data-htab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.htab===HTAB));
   document.querySelectorAll(".hs-tbl").forEach(x=>x.hidden=HTAB==="diag"); $("#hs-diag").hidden=HTAB!=="diag"; if(HTAB==="diag"){ $("#hs-diag").innerHTML=claimDiag(); return; }
   const rows=histRows();
@@ -6229,7 +6229,7 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 <script src="apply-admin.js?v=27"></script>
 <script src="claimest.js?v=12"></script>
 <script src="claimpick.js?v=10"></script>
-<script src="claimlink.js?v=13"></script>
+<script src="claimlink.js?v=14"></script>
 <script src="claimkeep.js?v=2"></script>
 <script src="custstatus.js?v=1"></script>
 <script src="core-ux.js?v=10"></script>
