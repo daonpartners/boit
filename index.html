@@ -169,6 +169,16 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .ins-line:last-child{border-bottom:0}
 .note{font-size:13px;color:var(--muted)}
 .sendrow{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+/* 2026-12-03 대표 지시: 어디어디 보냈는지 눈으로 바로 — 보험사 카드 + 위 요약 */
+.sendwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px}
+.sendwrap .sendrow{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:14px 16px;border:2px solid #DCE5E1;border-radius:16px;background:#fff;transition:border-color .2s,background .2s}
+.sendwrap .sendrow>b{display:flex;align-items:center;justify-content:space-between;font-size:16px}
+.sendwrap .sendrow .sk{font-style:normal;font-size:11.5px;font-weight:800;color:#fff;border-radius:99px;padding:2px 9px;background:#12B886}.sendwrap .sendrow.life .sk{background:#4DABF7}
+.sendwrap .sendrow .fax{font-size:12.5px;color:var(--muted)}.sendwrap .sendrow .bar{height:10px}
+.sendwrap .sendrow>span{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.sendwrap .sendrow .pill{font-size:13px}
+.sendwrap .sendrow:has(.pill.ok){border-color:#12B886;background:#F0FBF6}.sendwrap .sendrow:has(.pill.bad){border-color:#E03131;background:#FFF5F5}.sendwrap .sendrow:has(.pill.bad) .bar i{background:#E03131}
+.sendsum{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.sendsum span{font-size:14px;font-weight:800;border-radius:99px;padding:6px 14px}
+.sendsum .t{background:#13231E;color:#fff}.sendsum .o{background:#D3F9D8;color:#0B6B4F}.sendsum .w{background:#FFF3BF;color:#7A5A00}.sendsum .b{background:#FFE3E3;color:#C92A2A}
 .bar{height:6px;background:var(--bg);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .5s}
 .empty{padding:28px;text-align:center;color:var(--muted)}
@@ -2173,7 +2183,7 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://grow.ai.kr/report/bosang.js?v=20261125b"></script>
-<script src="deco.js?v=22"></script>
+<script src="deco.js?v=23"></script>
 <script src="propsum.js?v=8"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -3088,7 +3098,7 @@ function renderStep(){
   if(S.sending||S.sent){ const pages=allFiles().length+2;
     B.innerHTML=`<h2>${S.sent?"발송 결과":"보내는 중"}</h2>
     <p class="note" style="margin:4px 0 6px">${esc(S.cl.name)} · <span class="num">${S.sent?esc(S.rrnMasked||"")+" (3개월 보관 후 파기)":maskRrn(S.cl.rrn)} · ${esc(S.cl.phone)}</span> · ${catLabel()} ${esc(S.acc.type)} · 보험사당 <span class="num">${pages}</span>장</p>
-    ${S.ins.map(id=>{const i=insBy(id);return `<div class="sendrow"><b>${i.name}</b><div><div class="fax">${esc(faxOf(id))}</div><div class="bar" style="margin-top:6px"><i id="bar-${id}"></i></div></div><span id="st-${id}">${S.sent?sentPill(id):'<span class="pill ex">대기</span>'}</span></div>`}).join("")}
+    <div class="sendsum" id="sendsum" aria-live="polite"></div><div class="sendwrap">${S.ins.map(id=>{const i=insBy(id);return `<div class="sendrow ${i.k}"><b>${i.name}<em class="sk">${i.k==="son"?"손보":i.k==="life"?"생보":""}</em></b><div><div class="fax">${faxOf(id)?"팩스 "+esc(faxOf(id)):"&nbsp;"}</div><div class="bar" style="margin-top:6px"><i id="bar-${id}"></i></div></div><span id="st-${id}">${S.sent?sentPill(id):'<span class="pill ex">대기</span>'}</span></div>`}).join("")}</div>
     <p class="note" id="donenote" style="margin:12px 0 0">${S.sent?doneText():""}</p>
     ${S.sent?`<div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="cl-alim">청구접수 알림톡 & 보상카드</button><button class="btn" type="button" id="cl-more">같은 고객으로 계속 청구 (다른 보험사)</button><button class="btn" type="button" data-go="history">청구내역 보기</button></div>`:""}`;
     if(S.sent) S.ins.forEach(id=>{const b=$("#bar-"+id); if(b) b.style.width="100%"});
@@ -6275,3 +6285,8 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
   el.querySelectorAll("dt").forEach(dt=>{ if(/^(메모|자동 문자|문자 수신|관계)$/.test(dt.textContent.trim())){ const dd=dt.nextElementSibling; if(dd&&dd.tagName==="DD") dd.classList.add("w"); } });
   /* 넓은 줄 앞에 짝이 안 맞는 좁은 칸이 오면 그 칸도 넓게 */
   let col=0; [...el.children].forEach(n=>{ if(n.tagName!=="DD") return; if(n.classList.contains("w")){ col=0; return; } col++; const nx=n.nextElementSibling&&n.nextElementSibling.nextElementSibling; if(col%2===1&&(!nx||nx.classList.contains("w"))) n.classList.add("w"), col=0; }); }; })();</script>
+<script>/* 발송 요약: 보험사 카드 상태를 세어 위에 표시 (2026-12-03) */
+(function(){ const run=()=>{ const el=document.getElementById("sendsum"); if(!el) return; const R=[...document.querySelectorAll(".sendwrap .sendrow")]; if(!R.length){ el.innerHTML=""; return; }
+  const ok=R.filter(r=>r.querySelector(".pill.ok")).length, bad=R.filter(r=>r.querySelector(".pill.bad")).length, w=R.length-ok-bad;
+  const h=`<span class="t">${R.length}곳에 보냄</span>${ok?`<span class="o">✓ 완료 ${ok}</span>`:""}${w?`<span class="w">⏳ 진행 중 ${w}</span>`:""}${bad?`<span class="b">✕ 실패 ${bad}</span>`:""}`; if(el.innerHTML!==h) el.innerHTML=h; };
+  new MutationObserver(run).observe(document.body,{subtree:true,childList:true,characterData:true}); })();</script>

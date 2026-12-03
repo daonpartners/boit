@@ -13,12 +13,16 @@
   const B = () => window.BOSANG;
   const TOUCH = matchMedia("(pointer:coarse)").matches;
   /* 휴대폰: 처음엔 '선택·이동'(손가락으로 화면 내리기 가능). 형광펜 등 그리기 도구를 고르면 그 동안은 화면이 안 내려감 (2026-11-24 대표: 내리다가 형광펜이 칠해짐) */
-  const S = { key: "bosang", ctx: {}, mini: matchMedia("(max-width:760px)").matches, docs: [], tool: TOUCH ? "move" : "hl", hl: "#ffe066", color: "#d6336c", size: 2.0, guide: false, undo: [], memo: "#fff3a8", shape: "rect", lw: 0.35, font: "" };
+  const S = { key: "bosang", ctx: {}, mini: matchMedia("(max-width:760px)").matches, docs: [], tool: TOUCH ? "move" : "hl", hl: "#ffe066", color: "#d6336c", size: 2.0, guide: false, undo: [], memo: "#fff3a8", shape: "rect", lw: 0.35, font: "", rot: 0, stk: "❤️", stks: 8 };
   const MEMOC = [["#fff3a8", "노랑"], ["#ffd6e7", "분홍"], ["#d3f9d8", "연두"], ["#d0ebff", "하늘"], ["#ffe8cc", "주황"], ["#e5dbff", "보라"]];
   const SHAPES = [["rowbox", "▤ 줄 감싸기"], ["rect", "▭ 네모"], ["rrect", "▢ 둥근 네모"], ["ell", "◯ 동그라미"], ["line", "╱ 선"], ["arrow", "→ 화살표"]];
   const LWS = [[0.2, "가늘게"], [0.35, "보통"], [0.6, "굵게"], [1, "아주 굵게"]];
-  const FONTS = [["", "기본"], ["'Gowun Batang'", "명조"], ["'Nanum Pen Script'", "손글씨"], ["'Black Han Sans'", "굵은 제목"], ["'Jua'", "둥근"], ["'Nanum Gothic Coding'", "타자체"]];
-  (function () { if (document.getElementById("dc-fonts")) return; const l = document.createElement("link"); l.id = "dc-fonts"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Black+Han+Sans&family=Jua&family=Nanum+Gothic+Coding&display=swap"; document.head.appendChild(l); })();
+  /* 2026-12-03 대표 지시: 예쁜 무료 글씨체 추가 (모두 Google Fonts · SIL 오픈폰트 라이선스, 상업적 사용 가능) */
+  const FONTS = [["", "기본"], ["'Nanum Pen Script'", "손글씨"], ["'Gaegu'", "개구쟁이"], ["'Hi Melody'", "하이멜로디"], ["'Gamja Flower'", "감자꽃"], ["'Single Day'", "싱글데이"], ["'Cute Font'", "귀여운"], ["'East Sea Dokdo'", "붓펜"], ["'Gowun Batang'", "명조"], ["'Jua'", "둥근"], ["'Black Han Sans'", "굵은 제목"], ["'Nanum Gothic Coding'", "타자체"]];
+  const STK = ["❤️", "💖", "💚", "💛", "💜", "🧡", "⭐", "✨", "🌟", "👍", "👏", "🎉", "🎁", "🌷", "🌸", "🍀", "😊", "🥰", "🙏", "💪", "✅", "💯", "🏆", "🔥", "📌", "💡"];
+  const STKS = [[5, "작게"], [8, "보통"], [12, "크게"], [18, "아주 크게"]];
+  const ROTS = [[-8, "↺ 왼쪽"], [-3, "살짝 왼쪽"], [0, "똑바로"], [3, "살짝 오른쪽"], [8, "오른쪽 ↻"]];
+  (function () { if (document.getElementById("dc-fonts")) return; const l = document.createElement("link"); l.id = "dc-fonts"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Black+Han+Sans&family=Jua&family=Nanum+Gothic+Coding&family=Gaegu:wght@400;700&family=Hi+Melody&family=Gamja+Flower&family=Single+Day&family=Cute+Font&family=East+Sea+Dokdo&display=swap"; document.head.appendChild(l); })();
   const HLC = [["#ffe066", "노랑"], ["#a9e34b", "연두"], ["#8ce99a", "초록"], ["#faa2c1", "분홍"], ["#74c0fc", "하늘"], ["#d0bfff", "보라"], ["#ffc078", "주황"]];
   const TXC = [["#d6336c", "빨강"], ["#1c7ed6", "파랑"], ["#2b8a3e", "초록"], ["#e8590c", "주황"], ["#7048e8", "보라"], ["#111111", "검정"]];
   const SIZES = [[1.5, "작게"], [2.0, "보통"], [2.8, "크게"], [3.8, "아주 크게"], [5.2, "제목"]];
@@ -44,12 +48,13 @@
   function bar() {
     const b = $("#dc-bar"); if (!b) return; b.hidden = false; b.classList.toggle("dc-empty", !S.docs.length); /* 2026-11-25: 처음부터 도구가 보이게 */
     /* 2026-11-25 대표 지시: 도구를 누르면 그 도구의 설정(색·크기·도형·굵기)이 바로 밑에 뜨게. 도구와 설정을 한 덩어리로 */
-    const T = [["move", "✋ 선택·이동"], ["hl", "🖍 형광펜"], ["text", "T 글자"], ["memo", "🗒 메모지"], ["bubble", "💬 말풍선"], ["shape", "⬜ 도형"], ["group", "❵ 묶음 설명"], ["pen", "✏ 펜"], ["erase", "⌫ 지우개"]];
+    const T = [["move", "✋ 선택·이동"], ["hl", "🖍 형광펜"], ["text", "T 글자"], ["memo", "🗒 메모지"], ["bubble", "💬 말풍선"], ["sticker", "💖 스티커"], ["shape", "⬜ 도형"], ["group", "❵ 묶음 설명"], ["pen", "✏ 펜"], ["erase", "⌫ 지우개"]];
     const NAME = Object.fromEntries(T.map(([k, t]) => [k, t.replace(/^\S+\s/, "")]));
     const sw = (list, attr, cur, sq) => list.map(([c, n]) => `<button type="button" class="dc-sw${sq ? " sq" : ""}${cur === c ? " on" : ""}" ${attr}="${c}" title="${n}" style="background:${c}"></button>`).join("");
     const row = (lb, inner) => `<div class="dc-opt"><span class="dc-lb">${lb}</span><div class="dc-ob">${inner}</div></div>`;
     const color = (lb) => row(lb || "색", sw(TXC, "data-dcc", S.color) + `<input type="color" id="dc-cpick" value="${S.color}" title="다른 색">`);
     const size = (lb) => row(lb || "글자 크기", SIZES.map(([v, n]) => `<button type="button" class="dc-t sm${S.size === v ? " on" : ""}" data-dcs="${v}">${n}</button>`).join(""));
+    const rot = () => row("기울기", ROTS.map(([v, n]) => `<button type="button" class="dc-t sm${S.rot === v ? " on" : ""}" data-dcrot="${v}">${n}</button>`).join(""));
     const font = () => row("글꼴", FONTS.map(([f, n]) => `<button type="button" class="dc-t sm${S.font === f ? " on" : ""}" data-dcf="${esc(f)}" style="${f ? `font-family:${esc(f)};font-size:14px` : ""}">${n}</button>`).join(""));
     const lw = () => row("선 굵기", LWS.map(([v, n]) => `<button type="button" class="dc-t sm${S.lw === v ? " on" : ""}" data-dclw="${v}">${n}</button>`).join(""));
     const fmt = () => row("모양", `<button type="button" class="dc-t sm" data-dcfmt="bold"><b>굵게</b></button><button type="button" class="dc-t sm" data-dcfmt="underline"><u>밑줄</u></button><button type="button" class="dc-t sm" data-dcfmt="strikeThrough"><s>취소선</s></button><button type="button" class="dc-t sm" data-dcbox="1">▭ 테두리</button>`);
@@ -57,9 +62,10 @@
     const OPT = {
       move: "",
       hl: row("형광펜 색", sw(HLC, "data-dch", S.hl)),
-      text: color("글자 색") + size() + fmt() + font() + sym(),
-      memo: row("메모지 색", sw(MEMOC, "data-dcm", S.memo, 1)) + size() + font() + sym(),
-      bubble: color("테두리 색") + size() + font() + sym(),
+      text: color("글자 색") + size() + fmt() + font() + rot() + sym(),
+      memo: row("메모지 색", sw(MEMOC, "data-dcm", S.memo, 1)) + size() + font() + rot() + sym(),
+      bubble: color("테두리 색") + size() + font() + rot() + sym(),
+      sticker: row("스티커", `<div class="dc-stk">${STK.map(c => `<button type="button" class="${S.stk === c ? "on" : ""}" data-dcstk="${c}">${c}</button>`).join("")}</div>`) + row("크기", STKS.map(([v, n]) => `<button type="button" class="dc-t sm${S.stks === v ? " on" : ""}" data-dcstks="${v}">${n}</button>`).join("")) + rot() + `<div class="dc-opt"><span class="dc-lb"></span><div class="dc-ob" style="font-size:12.5px;color:#5A6B66">고른 스티커를 설계서 위에 누르면 붙습니다 · ⠿로 옮기기</div></div>`,
       shape: row("도형", SHAPES.map(([k, n]) => `<button type="button" class="dc-t sm${S.shape === k ? " on" : ""}" data-dcsh="${k}">${n}</button>`).join("")) + color("선 색") + lw(),
       group: color("괄호·글자 색") + lw() + size("설명 글자 크기") + font(),
       pen: color("펜 색") + lw(),
@@ -72,7 +78,7 @@
     <div class="dc-foot"${S.key !== "bosang" ? " hidden" : ""}><details class="dc-more"><summary>담보 설명 넣기</summary><small class="note">담보를 누르면 그 줄 아래에 글상자가 생깁니다 (설계서에 세부 금액이 있으면 그 금액, 없으면 직접 입력)</small><div class="dc-cov">${covList()}</div></details>
     <div class="dc-row"><button type="button" class="dc-t sm" id="dc-ai">AI 꾸미기 해보기</button><button type="button" class="dc-t sm" id="dc-clear">꾸민 것 모두 지우기</button></div></div>`;
   }
-  const tip = () => (TOUCH && S.tool !== "move" ? "✋ 선택·이동을 누르면 손가락으로 화면을 내릴 수 있습니다. 지금은 그리기 상태라 화면이 안 내려갑니다. " : "") + ({ move: "글상자·형광펜의 ⠿ 손잡이를 끌어 옮기고, × 로 지웁니다. 그림·도형은 그대로 끌어 옮기고, 파란 모서리로 크기를 바꿉니다.", hl: "강조할 곳을 끌어서 칠하세요. 글줄 위에 대충 그어도 줄 높이에 맞춰집니다.", text: "글을 넣을 곳을 누르세요.", memo: "메모지를 붙일 곳을 누르고 글을 쓰세요. 파란 모서리로 폭을 바꿉니다.", bubble: "말풍선을 넣을 곳을 누르고 글을 쓰세요. 테두리 색은 '글자·펜 색'을 따릅니다.", shape: S.shape === "rowbox" ? "감쌀 줄들을 위에서 아래로 끌면 그 줄들에 딱 맞는 네모가 생깁니다." : "도형을 고르고 끌어서 그리세요. 색은 '글자·펜 색', 두께는 '선 굵기'.", pen: "손가락·마우스로 그리세요.", group: "묶을 줄들 오른쪽 빈 곳에서 위→아래로 끄세요. 그 줄 높이에 맞춘 괄호와 설명 칸이 생깁니다.", erase: "지울 형광펜·글자를 누르세요. 펜은 그은 곳을 문지르면 지워집니다." })[S.tool];
+  const tip = () => (TOUCH && S.tool !== "move" ? "✋ 선택·이동을 누르면 손가락으로 화면을 내릴 수 있습니다. 지금은 그리기 상태라 화면이 안 내려갑니다. " : "") + ({ move: "글상자·형광펜의 ⠿ 손잡이를 끌어 옮기고, × 로 지웁니다. 그림·도형은 그대로 끌어 옮기고, 파란 모서리로 크기를 바꿉니다.", hl: "강조할 곳을 끌어서 칠하세요. 글줄 위에 대충 그어도 줄 높이에 맞춰집니다.", text: "글을 넣을 곳을 누르세요.", sticker: "하트·별 같은 스티커를 고르고 설계서 위를 누르면 붙습니다. 기울기로 삐딱하게 붙일 수 있습니다.", memo: "메모지를 붙일 곳을 누르고 글을 쓰세요. 파란 모서리로 폭을 바꿉니다.", bubble: "말풍선을 넣을 곳을 누르고 글을 쓰세요. 테두리 색은 '글자·펜 색'을 따릅니다.", shape: S.shape === "rowbox" ? "감쌀 줄들을 위에서 아래로 끌면 그 줄들에 딱 맞는 네모가 생깁니다." : "도형을 고르고 끌어서 그리세요. 색은 '글자·펜 색', 두께는 '선 굵기'.", pen: "손가락·마우스로 그리세요.", group: "묶을 줄들 오른쪽 빈 곳에서 위→아래로 끄세요. 그 줄 높이에 맞춘 괄호와 설명 칸이 생깁니다.", erase: "지울 형광펜·글자를 누르세요. 펜은 그은 곳을 문지르면 지워집니다." })[S.tool];
   function covList() {
     return S.docs.map((d, di) => `<div><b>${esc(d.M.p.insured || "고객")} · ${esc(d.M.p.company)}</b><div class="dc-chips">${d.M.p.items.filter(i => !i.group).map((it, ii) => `<button type="button" data-dccov="${di}:${ii}">${esc(it.name)}${it.amt != null ? ` <small>${esc(B().fmt(it.amt))}</small>` : ""}</button>`).join("")}</div></div>`).join("");
   }
@@ -105,11 +111,11 @@
   const pct = v => (Math.round(v * 100) / 100) + "%";
   function annHtml(a, k) {
     const tools = `<span class="dc-h" data-dcmv="${k}" title="옮기기">⠿</span><span class="dc-x" data-dcx="${k}" title="지우기">×</span>`;
-    if (a.t === "im") return `<div class="dc-a dc-im" data-dck="${k}" style="left:${pct(a.x)};top:${pct(a.y)};width:${pct(a.w)}"><img src="${a.src}" alt="" draggable="false">${tools}<span class="dc-rs" data-dcrs="${k}" title="크기 조절"></span></div>`;
+    if (a.t === "im") return `<div class="dc-a dc-im" data-dck="${k}" style="${a.rot ? `transform:rotate(${a.rot}deg);` : ""}left:${pct(a.x)};top:${pct(a.y)};width:${pct(a.w)}"><img src="${a.src}" alt="" draggable="false">${tools}<span class="dc-rs" data-dcrs="${k}" title="크기 조절"></span></div>`;
     if (a.t === "sh") return shapeHtml(a, k, tools);
     if (a.t === "hl") return `<div class="dc-a dc-hl" data-dck="${k}" style="left:${pct(a.x)};top:${pct(a.y)};width:${pct(a.w)};height:${pct(a.h)};background:${a.c}">${tools}</div>`;
     const box = a.memo || a.bub;
-    return `<div class="dc-a dc-tx${a.ai ? " ai" : ""}${a.cov ? " cov" : ""}${a.memo ? " memo" : ""}${a.bub ? " bub" : ""}" data-dck="${k}" style="left:${pct(a.x)};top:${pct(a.y)};${a.r != null ? `right:${pct(a.r)};left:auto;` : ""}${a.w ? `width:${pct(a.w)};` : ""}color:${a.c};font-size:${a.s}cqw;${a.bg ? `background:${a.bg};` : ""}${a.f ? `font-family:${a.f};` : ""}${a.bc ? `border-color:${a.bc};--bc:${a.bc};` : ""}${a.bd ? `border:.28cqw solid ${a.bd};padding:.25em .5em;background:${a.bg || "#fff"};` : ""}"><div class="dc-ed" contenteditable="true" spellcheck="false">${a.html}</div>${tools}${box ? `<span class="dc-rs" data-dcrs="${k}" title="크기 조절"></span>` : ""}</div>`;
+    return `<div class="dc-a dc-tx${a.ai ? " ai" : ""}${a.cov ? " cov" : ""}${a.memo ? " memo" : ""}${a.bub ? " bub" : ""}${a.stk ? " stk" : ""}" data-dck="${k}" style="${a.rot ? `transform:rotate(${a.rot}deg);` : ""}left:${pct(a.x)};top:${pct(a.y)};${a.r != null ? `right:${pct(a.r)};left:auto;` : ""}${a.w ? `width:${pct(a.w)};` : ""}color:${a.c};font-size:${a.s}cqw;${a.bg ? `background:${a.bg};` : ""}${a.f ? `font-family:${a.f};` : ""}${a.bc ? `border-color:${a.bc};--bc:${a.bc};` : ""}${a.bd ? `border:.28cqw solid ${a.bd};padding:.25em .5em;background:${a.bg || "#fff"};` : ""}"><div class="dc-ed" contenteditable="true" spellcheck="false">${a.html}</div>${tools}${box ? `<span class="dc-rs" data-dcrs="${k}" title="크기 조절"></span>` : ""}</div>`;
   }
   /* 도형: 네모·동그라미는 상자, 선·화살표는 시작점(x,y)→끝점(x2,y2). 굵기 a.lw = 장 폭의 % (cqw) */
   function shapeHtml(a, k, tools) {
@@ -306,11 +312,12 @@
     if (a) return;
     const [px, py] = relPos(pg, e);
     if (S.tool === "hl") { e.preventDefault(); const el = document.createElement("div"); el.className = "dc-a dc-hl"; el.style.cssText = `left:${pct(px)};top:${pct(py)};width:0;height:0;background:${S.hl}`; pg.querySelector(".dc-ov").appendChild(el); ACT = { mode: "hl", pg, key, el, px, py }; return; }
-    if (S.tool === "memo") { e.preventDefault(); addAnn(key, { t: "tx", memo: 1, x: Math.min(px, 76), y: py, w: 22, c: "#222222", s: S.size, bg: S.memo, f: S.font, html: "" }, true); return; }
-    if (S.tool === "bubble") { e.preventDefault(); addAnn(key, { t: "tx", bub: 1, x: Math.min(px, 74), y: py, w: 24, c: "#222222", s: S.size, bg: "#ffffff", bc: S.color, f: S.font, html: "" }, true); return; }
+    if (S.tool === "memo") { e.preventDefault(); addAnn(key, { t: "tx", memo: 1, x: Math.min(px, 76), y: py, w: 22, c: "#222222", s: S.size, bg: S.memo, f: S.font, rot: S.rot, html: "" }, true); return; }
+    if (S.tool === "sticker") { e.preventDefault(); addAnn(key, { t: "tx", stk: 1, x: Math.max(0, px - S.stks * 0.45), y: Math.max(0, py - S.stks * 0.35), c: "#000000", s: S.stks, rot: S.rot, html: S.stk }, false); return; }
+    if (S.tool === "bubble") { e.preventDefault(); addAnn(key, { t: "tx", bub: 1, x: Math.min(px, 74), y: py, w: 24, c: "#222222", s: S.size, bg: "#ffffff", bc: S.color, f: S.font, rot: S.rot, html: "" }, true); return; }
     if (S.tool === "shape" || S.tool === "group") { e.preventDefault(); const tmp = document.createElement("div"); tmp.className = "dc-tmp"; pg.querySelector(".dc-ov").appendChild(tmp); ACT = { mode: "shape", pg, key, tmp, px, py }; return; }
     if (S.tool === "pen") { e.preventDefault(); const cv = pg.querySelector(".dc-pen"); const s = { c: S.color, w: S.lw * 10, pts: [[px, py]] }; pgOf(key).pen.push(s); S.undo.push({ key, kind: "pen" }); ACT = { mode: "pen", pg, key, cv, s }; return; }
-    if (S.tool === "text") { e.preventDefault(); addAnn(key, { t: "tx", x: px, y: Math.max(0, py - S.size * 0.8), c: S.color, s: S.size, f: S.font, html: "" }, true); return; }
+    if (S.tool === "text") { e.preventDefault(); addAnn(key, { t: "tx", x: px, y: Math.max(0, py - S.size * 0.8), c: S.color, s: S.size, f: S.font, rot: S.rot, html: "" }, true); return; }
   });
   document.addEventListener("pointermove", e => {
     if (!ACT) return; const [x, y] = relPos(ACT.pg, e);
@@ -367,6 +374,10 @@
     const c = t.closest("[data-dcc]"); if (c) { setColor(c.dataset.dcc); return; }
     const sz = t.closest("[data-dcs]"); if (sz) { S.size = +sz.dataset.dcs; $$("[data-dcs]").forEach(b => b.classList.toggle("on", b === sz)); if (LASTED && document.contains(LASTED)) { const a = LASTED.closest(".dc-a"); a.style.fontSize = S.size + "cqw"; const k = a.dataset.dck.split(":").map(Number), o = S.docs[k[0]].pages[k[1]].ann[k[2]]; if (o) o.s = S.size; } return; }
     if (t.closest("[data-dcmini]")) { S.mini = !S.mini; bar(); return; }
+    const sk = t.closest("[data-dcstk]"); if (sk) { S.stk = sk.dataset.dcstk; $$("[data-dcstk]").forEach(b => b.classList.toggle("on", b === sk)); return; }
+    const sks = t.closest("[data-dcstks]"); if (sks) { S.stks = +sks.dataset.dcstks; $$("[data-dcstks]").forEach(b => b.classList.toggle("on", b === sks)); const el = $(".dc-a.sel.stk") || (LASTED && document.contains(LASTED) && LASTED.closest(".dc-a.stk")); if (el) { el.style.fontSize = S.stks + "cqw"; const o = annOf(el); if (o) o.s = S.stks; } return; }
+    const ro = t.closest("[data-dcrot]"); if (ro) { S.rot = +ro.dataset.dcrot; $$("[data-dcrot]").forEach(b => b.classList.toggle("on", b === ro));
+      const el = $(".dc-a.sel") || (LASTED && document.contains(LASTED) && LASTED.closest(".dc-a")); if (el && el.matches(".dc-tx,.dc-im")) { el.style.transform = S.rot ? `rotate(${S.rot}deg)` : ""; const o = annOf(el); if (o) o.rot = S.rot; } return; }
     const fm = t.closest("[data-dcfmt]"); if (fm) { if (LASTED && document.contains(LASTED)) { const sel = window.getSelection(); if (!sel.rangeCount || sel.isCollapsed || !LASTED.contains(sel.anchorNode)) { const r = document.createRange(); r.selectNodeContents(LASTED); sel.removeAllRanges(); sel.addRange(r); } document.execCommand(fm.dataset.dcfmt); syncText(LASTED); } return; }
     if (t.closest("[data-dcbox]")) { if (!LASTED || !document.contains(LASTED)) { const tp = $("#dc-tip"); if (tp) tp.textContent = "테두리를 넣을 글상자를 먼저 누르세요."; return; } const a = LASTED.closest(".dc-a"), o = annOf(a); if (!o || o.memo || o.bub) return; if (o.bd) delete o.bd; else o.bd = S.color; const [di, pi] = a.dataset.dck.split(":"); redrawPage(di + ":" + pi); return; }
     const fo = t.closest("[data-dcf]"); if (fo) { setFont(fo.dataset.dcf); return; }
@@ -381,7 +392,7 @@
     if (t.closest("#dc-clear")) { if (!confirm("이 화면의 형광펜·글자·펜을 모두 지울까요? (AI 표시 포함)")) return; S.docs.forEach(d => d.pages.forEach(P => { P.ann = []; P.pen = []; })); S.undo = []; draw(); return; }
   });
   function annOf(el) { const k = el.dataset.dck.split(":").map(Number); return S.docs[k[0]] && S.docs[k[0]].pages[k[1]].ann[k[2]]; }
-  function pickTool(k) { S.tool = k; bar(); $$(".dc-ov").forEach(o => { o.className = "dc-ov tool-" + S.tool; }); }
+  function pickTool(k) { if (S.tool !== k) LASTED = null; S.tool = k; bar(); $$(".dc-ov").forEach(o => { o.className = "dc-ov tool-" + S.tool; }); }
   /* 글꼴: 글자를 골라 두었으면 그 부분만, 아니면 지금 글상자 전체 + 앞으로 만들 글상자 */
   function setFont(f) {
     if (f && document.fonts && document.fonts.load) document.fonts.load("20px " + f).catch(() => { });
@@ -475,6 +486,8 @@
 @media (max-width:760px){.dc-bar{padding:6px 8px;gap:4px;max-height:55vh;overflow-y:auto;top:56px}.dc-minib{display:inline-block;font-weight:700;order:-1;background:var(--accent-soft,#e6f4f1)}
 .dc-optbox.mini{display:none}.dc-row{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}.dc-row::-webkit-scrollbar{display:none}
 .dc-row>*{flex:none}.dc-more,.dc-more summary{white-space:normal}.dc-more{flex-wrap:wrap}.dc-sw{width:26px;height:26px}#dc-tip{white-space:normal;flex:1 0 100%}.dc-optbox .dc-row:last-child{flex-wrap:wrap}}
+.dc-tx.stk{background:none!important;padding:0;line-height:1;min-width:0;max-width:none}.dc-tx.stk .dc-ed{white-space:nowrap}
+.dc-stk{display:flex;flex-wrap:wrap;gap:4px}.dc-stk button{width:38px;height:38px;border:2px solid transparent;border-radius:10px;background:#F4F7F6;font-size:22px;cursor:pointer;line-height:1}.dc-stk button.on{border-color:#d6336c;background:#FFF0F6}
 .dc-tx.memo{padding:.5em .7em;border-radius:.3em;box-shadow:0 .25cqw .9cqw rgba(0,0,0,.18);max-width:none;min-height:2.2em}
 .dc-tx.bub{padding:.5em .8em;border-radius:1.1em;border:.3cqw solid #d6336c;max-width:none;--bc:#d6336c}
 .dc-tx.bub::after{content:"";position:absolute;left:1.4em;bottom:-.95em;border-style:solid;border-width:1em .55em 0 .25em;border-color:var(--bc) transparent transparent transparent}
