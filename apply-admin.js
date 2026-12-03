@@ -96,6 +96,7 @@
           <p class="note" style="margin:6px 0 0">이 페이지는 상담 신청만 받습니다 (보험사 인증 없음). 신청은 신청 DB 탭으로 들어옵니다. 상품 광고 문구를 넣으려면 소속 GA·협회 심의가 필요합니다.</p></div>`
       :`<div><b style="font-size:14px">1. 보낼 보험사 고르기</b>
         <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${INS.map(([k,n])=>`<button type="button" class="btn ${PICK===k?"primary":""}" data-apk="${k}" ${usable(k,L[k])?"":"disabled"}>${n}${usable(k,L[k])?"":L[k]?" (동의 화면 주소 확인 중)":" (미등록)"}</button>`).join("")}</div>
+        <p class="note" style="margin:6px 0 0;font-size:12.5px">✅ 내 보험사 코드를 넣어 두면 고객 동의가 <b>각 보험사에 내 담당으로 연결되어 저장</b>됩니다.</p>
         ${SETBOX}</div>
       ${PICK?`<div><b style="font-size:14px">2. 고객에게 보내기</b>
         <div class="fgrid2" style="margin-top:8px"><div class="field"><label for="apl-cnm">고객 이름 (선택)</label><input id="apl-cnm" maxlength="20" value="${esc(CNM)}" list="dl-cust" autocomplete="off"></div>
