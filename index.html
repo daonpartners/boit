@@ -2637,7 +2637,7 @@ function navSnap(){ const v=S.view, sec=document.querySelector(`[data-view="${v}
 const navKey=n=>n.v+"|"+n.tabs.join(",");
 /* 2026-12-03 대표 지시: 화면에 자체 '←' 버튼(예: ← 고객 목록)이 있으면 위쪽 [← 뒤로]는 숨김 (중복) */
 function navOwnBack(){ const sec=S.view&&document.querySelector(`[data-view="${S.view}"]`); return !!sec&&[...sec.querySelectorAll("button,a")].some(x=>x.id!=="nav-back"&&x.offsetParent!==null&&/^\s*←/.test(x.textContent)); }
-function navShow(){ const b=document.getElementById("nav-back"); if(b) b.hidden=!NAVSTK.length||!S.view||navOwnBack(); }
+function navShow(){ const b=document.getElementById("nav-back"); if(b) b.hidden=!NAVSTK.length||!S.view||S.view==="home"||navOwnBack(); }
 document.addEventListener("click",e=>{ if(NAV_BUSY||NAV_PEND||!S.view) return; const t=e.target.closest("button,a"); if(!t||t.id==="nav-back"||t.closest(".dlg,#msheet,#bt-box")) return;
   const nav=t.matches("[data-go],[data-lb],[data-giglo],[data-gitab]")||(t.getAttribute("aria-pressed")==="false"&&!!t.closest("[data-view]")&&!!navSel(t));
   if(!nav) return; const before=navSnap(); NAV_PEND=true;
