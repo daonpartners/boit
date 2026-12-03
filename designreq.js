@@ -52,7 +52,7 @@ function render(){ const root=$("#dr-root"); if(!root) return; if(!$("#dr-css"))
   </div><div class="dr-r">
     <div class="panel"><h2 style="margin:0 0 6px">④ 보낼 글 <small class="note">고쳐 써도 됩니다</small></h2><textarea id="dr-out" rows="12">${esc(text())}</textarea>
       <div class="dr-send"><button type="button" class="btn dr-kakao" data-drgo="kakao">💬 카톡으로 의뢰하기</button></div>
-      <p class="note" style="margin:6px 0 0"><b>PC</b>: 누르면 글이 복사됩니다 → 카톡 PC에서 매니저 대화방에 붙여넣기(Ctrl+V) · <b>휴대폰</b>: 누르면 공유 창이 열립니다 → 카카오톡 → 매니저 선택</p>
+      <ol class="dr-how"><li><b>위 노란 버튼</b>을 누르면 글이 <b>자동으로 복사</b>됩니다</li><li><b>카카오톡</b>에서 <b>매니저 대화방</b>을 엽니다</li><li>글 쓰는 칸에 <b>붙여넣기</b> 후 <b>전송</b><small>PC: 칸을 누르고 Ctrl+V · 휴대폰: 칸을 길게 눌러 [붙여넣기]</small></li></ol>
       <p class="note" style="margin:6px 0 0">보잇은 글만 만들어 줍니다. 전송은 내 카톡으로 하며, 의뢰 기록에는 병력 내용을 남기지 않습니다. 병력은 고객 동의를 받은 범위에서만 보내세요.</p></div>
     <div class="panel"><h2 style="margin:0 0 6px">의뢰 기록 <small class="note">${H.length}건</small></h2><div class="dr-hist">${H.slice(0,30).map((h,i)=>`<div class="dr-h"><span class="dr-d">${esc(h.at.slice(5).replace("-","."))}</span><b>${esc(h.name)}</b><span class="note">${esc(h.mgr||"")}${h.prods?" · "+esc(h.prods):""}</span><select data-drst="${i}">${ST.map(s=>`<option ${h.st===s?"selected":""}>${s}</option>`).join("")}</select></div>`).join("")||'<p class="note">아직 없습니다.</p>'}</div></div>
   </div></div>`; }
@@ -70,9 +70,9 @@ function check(){ const p=[]; if(!F.name.trim()) p.push("고객 이름"); if(!/^
 function log(){ const m=mgrs().find(x=>x.id===F.mgr); (ME.dreq=ME.dreq||[]).unshift({at:new Date(Date.now()+9*3600e3).toISOString().slice(0,16).replace("T"," "),name:F.name,birth:F.birth,cust:F.cust,mgr:"",prods:F.prods.join(","),st:"의뢰함"}); save(); }
 async function send(how){ if(!check()) return; const t=$("#dr-out").value; const m=mgrs().find(x=>x.id===F.mgr)||{};
   /* 2026-12-03 대표 지시: 매니저 의뢰는 보통 카톡 → 버튼 하나. 휴대폰(공유 기능 있음)은 공유 창, PC는 복사 */
-  if(how==="kakao") how=(navigator.share&&/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))?"share":"copy";
+  if(how==="kakao") how="copy"; /* 안내(복사 → 대화방 → 붙여넣기)와 똑같이 PC·휴대폰 모두 복사로 통일 */
   if(how==="copy"){ try{ await navigator.clipboard.writeText(t); }catch(e){ pop({kind:"warn",title:"복사하지 못했습니다",sub:"글을 직접 선택해 복사하세요.",btns:[{t:"확인",primary:true}]}); return; }
-    log(); render(); okPop("복사했습니다","카카오톡에서 매니저 대화방을 열고 붙여넣기(Ctrl+V) 하세요.\n의뢰 기록에 남겼습니다."); return; }
+    log(); render(); okPop("글을 복사했습니다 ✓","이제 카카오톡 → 매니저 대화방 → 글 쓰는 칸을 누르고 Ctrl+V(붙여넣기) → 전송하세요."); return; }
   if(how==="share"){ if(!navigator.share){ pop({kind:"warn",title:"이 기기에서는 공유를 쓸 수 없습니다",sub:"PC에서는 [복사하기] 후 카톡 PC에 붙여넣으세요.",btns:[{t:"확인",primary:true}]}); return; }
     try{ await navigator.share({text:t}); log(); render(); okPop("공유 창을 열었습니다","카카오톡을 고르고 매니저 대화방으로 보내세요."); }catch(e){} return; }
   if(how==="sms"){ const ph=dg(m.phone); if(!ph){ pop({kind:"warn",title:"매니저 휴대폰 번호가 없습니다",sub:"매니저 [수정]에서 번호를 넣거나 [복사하기]를 쓰세요.",btns:[{t:"확인",primary:true}]}); return; }
@@ -97,7 +97,7 @@ const CSS=`.dr-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr
 .dr-l textarea,#dr-out{width:100%;box-sizing:border-box;font:inherit;font-size:14px;line-height:1.6;padding:10px;border:1.5px solid #B7E1CF;border-radius:10px}#dr-out{background:#FBFFFD}
 #dr-hits{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.dr-hit{border:1px solid #9FD5BF;background:#F0FAF5;border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer}.dr-hit small{color:var(--muted)}
 .dr-mgrs{display:flex;flex-direction:column;gap:6px;margin-top:8px}.dr-m{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}.dr-m.on{border-color:#0E7A5F;background:#F0FAF5}.dr-m span{flex:1;display:flex;flex-direction:column}.dr-m small{color:var(--muted)}.dr-m em{align-self:flex-start;font-style:normal;font-size:11px;background:#0E7A5F;color:#fff;border-radius:6px;padding:1px 6px}
-.dr-warn{background:#FFF3BF;border-radius:8px;padding:8px 10px;margin:0}.dr-send{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.dr-send .btn.primary{flex:1}.dr-kakao{flex:1;background:#FEE500!important;border-color:#FEE500!important;color:#3A1D1D!important;font-weight:800;font-size:15px}
+.dr-warn{background:#FFF3BF;border-radius:8px;padding:8px 10px;margin:0}.dr-send{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.dr-send .btn.primary{flex:1}.dr-how{margin:10px 0 0;padding:10px 12px 10px 30px;background:#FFFBE0;border:1.5px solid #F5D90A;border-radius:12px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5}.dr-how li::marker{font-weight:800;color:#8A6D00}.dr-how small{display:block;color:#7A6A2A;font-size:12.5px}.dr-kakao{flex:1;background:#FEE500!important;border-color:#FEE500!important;color:#3A1D1D!important;font-weight:800;font-size:15px}
 .dr-hist{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}.dr-h{display:grid;grid-template-columns:70px 80px 1fr auto;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid #EEF2F0;font-size:13.5px}.dr-d{color:var(--muted)}
 .dr-mf{display:flex;flex-direction:column;gap:6px;text-align:left}
 @media(max-width:900px){.dr-two{grid-template-columns:1fr}.dr-g3{grid-template-columns:1fr 1fr}}`;
