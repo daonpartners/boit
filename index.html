@@ -1364,7 +1364,7 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
       <div class="grp" data-g="1" role="button" tabindex="0" aria-expanded="true">고객 관리</div>
       <button data-go="customers"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 15c2 .6 3.3 2.3 3.8 5"/></svg><span>고객</span></button>
       <button data-go="consult"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>상담·활동관리</span></button>
-      <button data-go="leads"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z"/><path d="M8 9h8M8 12.5h5"/></svg><span>랜딩페이지</span><span class="tag" id="nav-leadn" hidden></span></button>
+      <button data-go="leads"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z"/><path d="M8 9h8M8 12.5h5"/></svg><span>고객 모으기</span><span class="tag" id="nav-leadn" hidden></span></button>
       <button data-go="sms"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>문자·카드</span></button>
       <div class="grp" data-g="5" role="button" tabindex="0" aria-expanded="true">제안</div>
       <button data-go="report"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>보장분석 리포트</span></button>
@@ -1446,7 +1446,7 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
         <span hidden><b id="h-all">0</b><b id="k-pages">0</b><b id="k-ok">0</b></span>
       </div>
       <div class="hgrid">
-        <div class="hg" style="--c:var(--c2)"><div class="hg-h"><b>고객 관리</b><small>고객 · 상담 · 문자</small></div><div class="hg-l"><button type="button" data-go="customers">고객</button><button type="button" data-go="consult">상담·활동관리</button><button type="button" data-go="leads">랜딩페이지</button><button type="button" data-go="sms">문자·카드</button></div></div>
+        <div class="hg" style="--c:var(--c2)"><div class="hg-h"><b>고객 관리</b><small>고객 · 상담 · 문자</small></div><div class="hg-l"><button type="button" data-go="customers">고객</button><button type="button" data-go="consult">상담·활동관리</button><button type="button" data-go="leads">고객 모으기</button><button type="button" data-go="sms">문자·카드</button></div></div>
         <div class="hg" style="--c:var(--c1)"><div class="hg-h"><b>제안</b><small>리포트 · 제안서</small></div><div class="hg-l"><button type="button" data-go="report">보장분석리포트</button><button type="button" data-go="bosang">제안서 꾸미기</button><button type="button" data-go="aidoc">비교제안서</button><button type="button" data-go="materials">증권 속지</button><button type="button" data-go="vault">문서 보관함</button></div></div>
         <div class="hg" style="--c:var(--c5)"><div class="hg-h"><b>영업</b><small>고지 · 자동차 · 일반보험</small></div><div class="hg-l"><button type="button" data-go="disclose">병력고지 체크</button><button type="button" data-go="hidden">숨은보험금 찾기</button><button type="button" data-go="auto">자동차보험</button><button type="button" data-go="liab">일반보험</button></div></div>
         <div class="hg" style="--c:var(--c4)"><div class="hg-h"><b>보상청구</b><small>청구 · 사후관리</small></div><div class="hg-l"><button type="button" data-go="claim">보상청구</button><button type="button" data-go="history">청구내역</button><button type="button" data-go="aftercare">청구 후 관리</button><button type="button" data-go="silson">실손 계산기</button></div></div>
@@ -1599,14 +1599,15 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
 
     <!-- LEADS (상담신청) — 2026-11-22 고객관리에서 분리 -->
     <section data-view="leads" hidden>
-      <div class="row between"><div><h1>랜딩페이지</h1></div><span class="note">고객에게 보내는 내 페이지 3가지 · 들어온 신청 모아보기</span></div>
-      <div class="cattabs lptabs" role="tablist" style="margin-top:12px"><button role="tab" data-lptab="hp" aria-selected="false">개인페이지</button><button role="tab" data-lptab="apply" aria-selected="false">상담 신청 링크</button><button role="tab" data-lptab="lp" aria-selected="false">홍보 랜딩</button><button role="tab" data-lptab="event" aria-selected="false">이벤트 페이지</button><button role="tab" data-lptab="db" aria-selected="true">신청 DB <span class="tag lp-dbn" hidden></span></button></div>
+      <div class="row between"><div><h1>고객 모으기</h1></div><span class="note">페이지·이벤트로 신청 받고 → 상담 → 계약까지</span></div>
+      <div class="cattabs lptabs" role="tablist" style="margin-top:12px"><button role="tab" data-lptab="hp" aria-selected="false">개인페이지</button><button role="tab" data-lptab="apply" aria-selected="false">상담 신청 링크</button><button role="tab" data-lptab="lp" aria-selected="false">홍보 랜딩</button><button role="tab" data-lptab="event" aria-selected="false">이벤트 페이지</button><button role="tab" data-lptab="db" aria-selected="true">신청 DB <span class="tag lp-dbn" hidden></span></button><button role="tab" data-lptab="stat" aria-selected="false">📊 성과</button></div>
       <div class="lp-why"><b class="lpw-h">💡 언제 무엇을 보낼까요?</b><div class="lpw-g">
         <button type="button" data-lptab="hp"><span>처음 인사·소개</span><b>개인페이지</b></button>
         <button type="button" data-lptab="apply"><span>보장분석 상담</span><b>상담 신청 링크</b></button>
         <button type="button" data-lptab="lp"><span>상품·광고 홍보</span><b>홍보 랜딩</b></button>
         <button type="button" data-lptab="event"><span>행사·홍보</span><b>이벤트 페이지</b></button>
-        <button type="button" data-lptab="db"><span>들어온 신청</span><b>신청 DB</b></button></div></div>
+        <button type="button" data-lptab="db"><span>들어온 신청</span><b>신청 DB</b></button>
+        <button type="button" data-lptab="stat"><span>조회·신청·계약</span><b>성과</b></button></div></div>
       <div id="leads-host" style="margin-top:4px"></div>
       <section data-view="event" hidden></section>
     </section>
@@ -2079,13 +2080,14 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
 
     <!-- HOMEPAGE (개인페이지) -->
     <section data-view="homepage" hidden>
-      <div class="row between"><div><h1>랜딩페이지</h1></div><span class="pill" id="hp2-st"></span></div>
-      <div class="cattabs lptabs" role="tablist" style="margin-top:12px"><button role="tab" data-lptab="hp" aria-selected="true">개인페이지</button><button role="tab" data-lptab="apply" aria-selected="false">상담 신청 링크</button><button role="tab" data-lptab="lp" aria-selected="false">홍보 랜딩</button><button role="tab" data-lptab="event" aria-selected="false">이벤트 페이지</button><button role="tab" data-lptab="db" aria-selected="false">신청 DB <span class="tag lp-dbn" hidden></span></button></div>
+      <div class="row between"><div><h1>고객 모으기</h1></div><span class="pill" id="hp2-st"></span></div>
+      <div class="cattabs lptabs" role="tablist" style="margin-top:12px"><button role="tab" data-lptab="hp" aria-selected="true">개인페이지</button><button role="tab" data-lptab="apply" aria-selected="false">상담 신청 링크</button><button role="tab" data-lptab="lp" aria-selected="false">홍보 랜딩</button><button role="tab" data-lptab="event" aria-selected="false">이벤트 페이지</button><button role="tab" data-lptab="db" aria-selected="false">신청 DB <span class="tag lp-dbn" hidden></span></button><button role="tab" data-lptab="stat" aria-selected="false">📊 성과</button></div>
       <div class="lp-why"><b class="lpw-h">💡 언제 무엇을 보낼까요?</b><div class="lpw-g">
         <button type="button" data-lptab="hp"><span>처음 인사·소개</span><b>개인페이지</b></button>
         <button type="button" data-lptab="apply"><span>보장분석 상담</span><b>상담 신청 링크</b></button>
         <button type="button" data-lptab="event"><span>행사·홍보</span><b>이벤트 페이지</b></button>
-        <button type="button" data-lptab="db"><span>들어온 신청</span><b>신청 DB</b></button></div></div>
+        <button type="button" data-lptab="db"><span>들어온 신청</span><b>신청 DB</b></button>
+        <button type="button" data-lptab="stat"><span>조회·신청·계약</span><b>성과</b></button></div></div>
       <div class="hp2" style="margin-top:14px">
         <div class="panel" id="hp2-form"></div>
         <div style="display:flex;flex-direction:column;gap:10px;align-items:center"><div class="hpv-seg" id="hp2-seg"><button type="button" data-hpvm="base" class="on">기본 보기</button><button type="button" data-hpvm="ev">이벤트 포함 보기</button></div><div class="phone" style="width:340px"><div class="phone-in" id="hp2-prev" style="padding:0;gap:0;max-height:680px;overflow:auto"></div></div></div>
@@ -6179,14 +6181,15 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 (function(){ const M=["손해보험협회 과실비율 AI로 사고 상황을 입력하면 과실비율 기준을 바로 볼 수 있습니다.\nhttps://accident.knia.or.kr/myaccident", "자동차사고 과실비율 기준은 손해보험협회 과실비율정보포털에서 확인할 수 있습니다.\nhttps://accident.knia.or.kr/", "자동차보험 궁금한 점은 손해보험협회 소비자포털 자주하는 질문에서 확인할 수 있습니다.\nhttps://consumer.knia.or.kr/consumer/center/faq.do", "내 차의 보험 기준가액은 보험개발원 차량기준가액 조회에서 확인할 수 있습니다.\nhttps://www.kidi.or.kr/user/car/carprice.do"];
  document.addEventListener("click",async e=>{ const b=e.target.closest("[data-aucopy]"); if(!b) return; const t=M[+b.dataset.aucopy]+(window.ME&&ME.name?`\n- 담당 ${ME.name} ${ME.phone||""}`:""); const m=document.getElementById("au-links-msg"); try{ await navigator.clipboard.writeText(t); m.textContent="안내 문구를 복사했습니다. 문자·카카오톡에 붙여넣으세요."; }catch(_){ m.textContent=t; } }); })();
 </script>
-<script src="apply-admin.js?v=20"></script>
+<script src="apply-admin.js?v=21"></script>
 <script src="claimest.js?v=12"></script>
 <script src="claimpick.js?v=9"></script>
 <script src="claimlink.js?v=9"></script>
 <script src="claimkeep.js?v=2"></script>
 <script src="custstatus.js?v=1"></script>
 <script src="core-ux.js?v=9"></script>
-<script src="home2.js?v=1"></script>
+<script src="home2.js?v=2"></script>
+<script src="leadstat.js?v=1"></script>
 <script src="onboard-hp.js?v=2"></script>
 <script src="myins-admin.js?v=11"></script>
 <script src="rrn-lock.js?v=5"></script>

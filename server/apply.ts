@@ -75,7 +75,7 @@ async function eventApply(b: Record<string, unknown>, req: Request) {
   const src = ("이벤트: " + String(ev.title || "")).slice(0, 60), ref = String(b.ref || "").replace(/[^\w]/g, "").slice(0, 12) || null;
   const { data: dup } = await sb.from("boit_leads").select("id").eq("user_id", pg.user_id).eq("phone", fmt(phone)).eq("src", src).gte("created_at", since(1440)).limit(1).maybeSingle();
   if (dup) await sb.from("boit_leads").update({ name, taken: false }).eq("id", dup.id);
-  else { const { error } = await sb.from("boit_leads").insert({ user_id: pg.user_id, name, phone: fmt(phone), products: [], ins: "", src, ref, ip });
+  else { const { error } = await sb.from("boit_leads").insert({ user_id: pg.user_id, name, phone: fmt(phone), products: [], ins: "", src, ref, ip, ev: evId });
     if (error) { console.log("event_insert", error.message); return no("저장하지 못했습니다. 다시 시도해 주세요.", 500); }
     await notifyPlanner(sb, pg.user_id, "lead", `[보잇] ${nMask(name)} 고객 이벤트 신청. 보잇 앱에서 확인하세요`, { "#{고객명}": nMask(name), "#{내용}": "이벤트 신청" }); }
   return out({ ok: true });
@@ -105,12 +105,34 @@ async function notifyPlanner(db: any, uid: string, kind: "lead" | "claim", text:
     const { data: cfg } = await db.from("boit_config").select("k,v").in("k", ["kakao_pfid", "kakao_tpl_" + kind]);
     const m = Object.fromEntries((cfg || []).map((r: any) => [r.k, r.v]));
     const message: Record<string, unknown> = { to, from, text: nFit(text) };
-    if (m.kakao_pfid && m["kakao_tpl_" + kind]) message.kakaoOptions = { pfId: m.kakao_pfid, templateId: m["kakao_tpl_" + kind], variables: vars };
+    if (!m.kakao_pfid || !m["kakao_tpl_" + kind]) return; // 2026-12-03: 알림톡 템플릿 승인 전에는 보내지 않음(문자 대체 없음)
+    message.kakaoOptions = { pfId: m.kakao_pfid, templateId: m["kakao_tpl_" + kind], variables: vars, disableSms: true };
     const date = new Date().toISOString(), abc = "1234567890abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
     const salt = [...crypto.getRandomValues(new Uint8Array(32))].map((x) => abc[x % abc.length]).join("");
     const r = await fetch("https://api.solapi.com/messages/v4/send", { method: "POST", headers: { Authorization: `HMAC-SHA256 apiKey=${key}, date=${date}, salt=${salt}, signature=${await nHmac(sec, date + salt)}`, "Content-Type": "application/json" }, body: JSON.stringify({ message }) });
     if (!r.ok) console.log("notify_fail", r.status);
   } catch (e) { console.log("notify_err", String((e as Error)?.message || e).slice(0, 80)); }
+}
+
+// ── 조회수 (2026-12-03): 개인페이지·이벤트·홍보 랜딩·상담 신청 링크가 열린 횟수 → boit_views (하루 단위 합계, 개인정보 없음)
+// 같은 접속(ip)이 같은 페이지를 30분 안에 다시 열면 세지 않음
+const V_SEEN = new Map<string, number>();
+async function countView(uid: string, k: string, req: Request) {
+  try {
+    const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim().slice(0, 64), key = ip + "|" + uid + "|" + k, now = Date.now();
+    if ((V_SEEN.get(key) || 0) > now - 30 * 60e3) return; V_SEEN.set(key, now);
+    if (V_SEEN.size > 5000) for (const [a, t] of V_SEEN) if (t < now - 30 * 60e3) V_SEEN.delete(a);
+    await sb.rpc("boit_view_inc", { p_uid: uid, p_k: k });
+  } catch (_) { /* 무시 */ }
+}
+async function pageView(b: Record<string, unknown>, req: Request) {
+  const slug = String(b.u || "").toLowerCase(), evId = String(b.ev || "").slice(0, 20);
+  if (!/^[a-z0-9][a-z0-9-]{3,29}$/.test(slug)) return out({ ok: false });
+  const { data: pg } = await sb.from("boit_pages").select("user_id,data").eq("slug", slug).maybeSingle();
+  if (!pg) return out({ ok: false });
+  const has = evId && ((pg.data && (pg.data as any).events) || []).some((x: any) => x && x.id === evId);
+  await countView(pg.user_id, has ? "ev:" + evId : "hp", req);
+  return out({ ok: true });
 }
 
 Deno.serve(async (req) => {
@@ -119,13 +141,14 @@ Deno.serve(async (req) => {
   let b: Record<string, unknown> = {};
   try { b = await req.json(); } catch (_) { return no("잘못된 요청입니다."); }
   const act = String(b.act || "");
+  if (act === "view") return pageView(b, req); // 조회수 (2026-12-03)
   if (act === "event") return eventApply(b, req); // 개인페이지 이벤트 참여 신청 (2026-11-22)
   const ins = String(b.i || "");
   const adv = await advisor(String(b.a || ""));
   if (!adv) return no("신청 링크가 올바르지 않습니다. 담당 설계사에게 다시 받아 주세요.", 404);
 
   const pick = adv.links.filter((x) => x.k === ins); // 설계사가 고른 보험사 1곳
-  if (act === "info") return out({ ok: true, name: adv.name, org: adv.org, photo: await photoOf(adv.id), products: PRODUCTS, ins: pick[0] ? pick[0].label : (LABEL[ins] || "") });
+  if (act === "info") { await countView(adv.id, "apply", req); return out({ ok: true, name: adv.name, org: adv.org, photo: await photoOf(adv.id), products: PRODUCTS, ins: pick[0] ? pick[0].label : (LABEL[ins] || "") }); }
 
   const phone = String(b.phone || "").replace(/\D/g, "");
   if (!/^01\d{8,9}$/.test(phone)) return no("휴대폰번호를 확인해 주세요.");

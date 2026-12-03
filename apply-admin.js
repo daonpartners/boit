@@ -213,13 +213,13 @@
   async function pull(){
     if(pulling||ME.demo||!CLOUD.user||!CLOUD.sb) return; pulling=true;
     try{
-      const {data,error}=await CLOUD.sb.from("boit_leads").select("id,name,phone,products,ins,created_at,src,ref").eq("taken",false).order("created_at").limit(100);
+      const {data,error}=await CLOUD.sb.from("boit_leads").select("id,name,phone,products,ins,created_at,src,ref,ev").eq("taken",false).order("created_at").limit(100);
       if(error||!data||!data.length) return;
       let added=0;
       for(const L of data){
         if(LEADS.some(x=>x.srv===L.id)) continue;
         const day=new Date(new Date(L.created_at).getTime()+9*3600e3).toISOString().slice(0,10);
-        LEADS.unshift({id:nextLeadId(),srv:L.id,name:L.name,phone:fmtPhone(String(L.phone)),products:L.products||[],ins:L.ins||"",date:day,status:"신규",memo:L.ref?`소개 코드 ${L.ref}`:"",src:L.src||"상담신청 링크"}); added++;
+        LEADS.unshift({id:nextLeadId(),srv:L.id,name:L.name,phone:fmtPhone(String(L.phone)),products:L.products||[],ins:L.ins||"",date:day,status:"신규",memo:L.ref?`소개 코드 ${L.ref}`:"",src:L.src||"상담신청 링크",ev:L.ev||""}); added++;
       }
       if(added){ await cloudSave(true); if(CLOUD.last!==JSON.stringify(cloudSnap())) return; } // 저장 실패·대기 → 다음 번에 다시
       await CLOUD.sb.from("boit_leads").update({taken:true}).in("id",data.map(x=>x.id));

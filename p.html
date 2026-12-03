@@ -114,6 +114,8 @@ function vcard(d){ const tel=String(d.phone||"").replace(/[^\d+]/g,"");
   document.title=`${d.name||""} ${d.title||""}`.trim()||document.title;
   const ev=(Q.get("ev")||"").slice(0,20), ref=(Q.get("r")||"").replace(/[^\w]/g,"").slice(0,12);
   const evOne=ev&&(d.events||[]).some(x=>x.id===ev);
+  /* 조회수 (2026-12-03): 앱 안 미리보기(iframe)는 세지 않음 */
+  try{ if(window.top===window&&!Q.has("pv")) fetch(BOIT_CLOUD.url+"/functions/v1/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({act:"view",u,ev:evOne?ev:""}),keepalive:true}).catch(()=>{}); }catch(e){}
   if(evOne){ /* 이벤트 링크·QR: 개인페이지 없이 그 이벤트만 (2026-11-24 대표 지시) */
     const x=(d.events||[]).find(v=>v.id===ev); document.title=x.title||document.title;
     if(x.kind==="lp"&&window.BOIT_LP){ /* 홍보 랜딩페이지 (2026-12-01) */ const st=document.createElement("style"); st.textContent=BOIT_LP.CSS+"body{background:#F5F7F6}#app{max-width:560px;margin:0 auto}"; document.head.appendChild(st); app.innerHTML=BOIT_LP.html(d,x); }
