@@ -1,5 +1,5 @@
 // 보잇 · 공공데이터 조회 서버 기능 (Supabase Edge Function 'pubdata') — 2026-11-25
-// 지금 기능: 승강기(action elev) · 어린이놀이시설 목록(action pfc, 2026-12-02) · 재난배상책임보험 대상 사업장 (행정안전부_재난배상책임보험 사업장 정보, 공공데이터포털 15125655, Base URL apis.data.go.kr/1741000/ndms)
+// 지금 기능: 가게 자동 진단(action diag, 카카오) · 승강기(action elev) · 어린이놀이시설 목록(action pfc, 2026-12-02) · 재난배상책임보험 대상 사업장 (행정안전부_재난배상책임보험 사업장 정보, 공공데이터포털 15125655, Base URL apis.data.go.kr/1741000/ndms)
 //   mode "expire" = /insrInfo        가입시설물보험정보에서 만기(insrnc_end_ymd)가 오늘~N일 안인 곳
 //   mode "lapse"  = /closeBizStatus  미가입 시설물 중 폐업·휴업자 뺀 곳 (음식점·숙박은 영업상태 빈칸이 대부분)
 // 비밀값: DATA_GO_KR_KEY (공공데이터포털 일반 인증키 Decoding, 대표가 대시보드에서 직접 입력)
@@ -257,6 +257,51 @@ async function elev(b: Record<string, any>, uid: string) {
   }
 }
 
+// ---------- 가게 자동 진단 (2026-12-03) ----------
+// 카카오 로컬 공식 API(키워드 검색)만 사용: 가게 찾기 → 업종·전화·지도 주소, 가게 주변에서 키워드 검색 시 몇 번째인지(최대 45위), 근처 경쟁 가게.
+// 네이버 플레이스 순위·리뷰 수는 공식 API가 없어 자동으로 가져오지 않음(설계사 선택 입력).
+async function kk(q: Record<string, string>) {
+  const r = await fetch("https://dapi.kakao.com/v2/local/search/keyword.json?" + new URLSearchParams(q), { headers: { Authorization: "KakaoAK " + KAKAO } });
+  if (!r.ok) return { docs: [] as any[], end: true };
+  const j: any = await r.json().catch(() => null);
+  return { docs: (j?.documents || []) as any[], end: !!j?.meta?.is_end };
+}
+async function diag(b: Record<string, any>, uid: string) {
+  if (!KAKAO) return json({ error: "not_configured", message: "카카오 키가 설정되지 않았습니다." });
+  const name = clean(b.name, 40), area = clean(b.area, 80);
+  if (name.length < 1) return json({ error: "need_name", message: "상호를 넣어 주세요." }, 400);
+  const left = await useOne(uid);
+  if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 하세요.` });
+  const at = area.split(/\s+/).filter(Boolean);
+  const where = (at.length >= 3 ? at.slice(1, 3) : at.slice(0, 2)).join(" ");
+  let cand = (await kk({ query: `${where} ${name}`.trim(), size: "15" })).docs;
+  if (!cand.length && where) cand = (await kk({ query: name, size: "15" })).docs;
+  const nn = norm(name);
+  const self = cand.find((d) => { const p = norm(d.place_name || ""); return p.includes(nn) || nn.includes(p); }) || null;
+  if (!self) return json({ ok: true, found: false, left });
+  const path = String(self.category_name || "").split(">").map((x: string) => x.trim()).filter(Boolean);
+  const catLast = (path[path.length - 1] || "").split(",")[0], catParent = path[1] || catLast;
+  const jibun = String(self.address_name || "").split(/\s+/);
+  const city = (jibun[1] || "").replace(/(특별자치시|특별시|광역시|시|군|구)$/, ""), dong = jibun[2] || city;
+  const food = path[0] === "음식점";
+  let kws = (Array.isArray(b.kws) ? b.kws : []).map((x: unknown) => clean(x, 30)).filter(Boolean).slice(0, 3);
+  if (!kws.length) kws = [...new Set([`${dong} ${catLast}`, `${city} ${catLast}`, food ? `${dong} 맛집` : `${city} ${catParent}`])].slice(0, 3);
+  const kwOut: any[] = []; let comp: any[] = [];
+  for (const k of kws) {
+    let r: number | null = null, seen: any[] = [];
+    for (let pg = 1; pg <= 3 && r === null; pg++) {
+      const { docs, end } = await kk({ query: k, x: self.x, y: self.y, radius: "20000", sort: "accuracy", size: "15", page: String(pg) });
+      const i = docs.findIndex((d) => d.id === self.id);
+      if (i >= 0) r = seen.length + i + 1;
+      seen = seen.concat(docs);
+      if (end) break;
+    }
+    kwOut.push({ k, r });
+    if (!comp.length) comp = seen.filter((d) => d.id !== self.id).slice(0, 3).map((d) => ({ name: d.place_name, cat: String(d.category_name || "").split(">").pop()?.trim() || "", url: d.place_url }));
+  }
+  return json({ ok: true, found: true, left, place: { name: self.place_name, cat: self.category_name || "", phone: self.phone || "", url: self.place_url || "", addr: self.road_address_name || self.address_name || "" }, kw: kwOut, comp });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return json({ ok: true });
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -291,6 +336,7 @@ Deno.serve(async (req) => {
 
   if (b.action === "pfc") return await pfc(b, user.id);
   if (b.action === "elev") return await elev(b, user.id);
+  if (b.action === "diag") return await diag(b, user.id);
   if (b.action !== "ndms") return json({ error: "bad_action" }, 400);
   const sido = SIDO.includes(b.sido) ? b.sido : "";
   const gu = clean(b.gu, 20), road = clean(b.road, 30);
