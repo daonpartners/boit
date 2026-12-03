@@ -15,8 +15,8 @@ function mask(s){ s=String(s||"");
 const H=[]; let busy=false;
 function fmt(t){ return esc(String(t||"")).replace(/\*\*([^*\n]{1,200})\*\*/g,"<b>$1</b>").replace(/==([^=\n]{1,80})==/g,"<mark>$1</mark>").replace(/\n/g,"<br>"); }
 function add(role,html){ const b=$("#bt-body"); const d=document.createElement("div"); d.className="bt-m "+role; d.innerHTML=html; b.appendChild(d); b.scrollTop=b.scrollHeight; return d; }
-const EX=["교통사고처리지원금 6주 미만 보장하는 회사 알려줘","4세대 실손 도수치료 자기부담금은?","정육점은 일반보험 설계할 때 어떤 업종으로 봐야 해?","화재보험 급배수 누출 특약 보장개시일"];
-function hello(){ $("#bt-body").innerHTML=`<div class="bt-hi"><b>안녕하세요, AI 보잇비서입니다.</b><span>약관·상품·보상 질문에 등록된 약관과 자료를 근거로 답합니다.</span><div class="bt-ex">${EX.map(q=>`<button type="button" data-btq="${esc(q)}">${esc(q)}</button>`).join("")}</div><small>고객 이름·연락처·주민번호는 자동으로 지우고 보냅니다. 답은 참고용이며, 최종 판단은 약관·원수사 확인이 기준입니다.</small></div>`; }
+const EX=["오늘 날씨에 맞는 점심 메뉴 추천해줘","교통사고처리지원금 6주 미만 보장하는 회사 알려줘","4세대 실손 도수치료 자기부담금은?","정육점은 일반보험 설계할 때 어떤 업종으로 봐야 해?","화재보험 급배수 누출 특약 보장개시일"];
+function hello(){ $("#bt-body").innerHTML=`<div class="bt-hi"><b>안녕하세요, AI 보잇비서입니다.</b><span>보험 질문은 등록된 약관·자료를 근거로, 그 밖의 궁금한 것도 편하게 물어보세요.</span><div class="bt-ex">${EX.map(q=>`<button type="button" data-btq="${esc(q)}">${esc(q)}</button>`).join("")}</div><small>고객 이름·연락처·주민번호는 자동으로 지우고 보냅니다. 답은 참고용이며, 최종 판단은 약관·원수사 확인이 기준입니다.</small></div>`; }
 function open(){ $("#bt-box").hidden=false; left(); $("#bt-fab").classList.add("on"); { const r=$("#bt-rail"); if(r) r.classList.add("on"); } if(!$("#bt-body").children.length) hello(); setTimeout(()=>{ const i=$("#bt-in"); if(i) i.focus(); },30); }
 function close(){ $("#bt-box").hidden=true; $("#bt-fab").classList.remove("on"); { const r=$("#bt-rail"); if(r) r.classList.remove("on"); } }
 /* 하루 3회 (2026-11-25 대표 지시) — 이 기기·계정 기준, 자정에 초기화 */
@@ -28,7 +28,9 @@ const usedToday=()=>{ try{ return +localStorage.getItem(dkey())||0; }catch(e){ r
 const useOne=()=>{ try{ localStorage.setItem(dkey(),usedToday()+1); }catch(e){} };
 /* 관리자(boit_admin)는 횟수 제한 없음 (2026-11-26 대표 지시) */
 const isAdm=()=>!!(window.BOIT_ACCESS&&window.BOIT_ACCESS.admin);
+/* 2026-12-03 대표 지시: 관리자·유료회원(이용권)은 횟수 제한 없음, 무료회원만 월 3회 */
 function left(){ const el=document.getElementById("bt-left"); if(isAdm()){ if(el) el.textContent="관리자 · 제한 없음"; return Infinity; }
+  if(!isFree()){ if(el) el.textContent="이용권 · 제한 없음"; return Infinity; }
   const n=Math.max(0,DAY_MAX-usedToday()); if(el) el.textContent=(isFree()?"무료회원 이번 달 ":"오늘 ")+n+"/"+DAY_MAX+"회 남음"; return n; }
 /* 오늘 날씨 (2026-12-03 대표 지시): 날씨·음식·옷 관련 질문일 때만 Open-Meteo(무료·키 없음)에서 가져와 함께 보낸다. 위치는 브라우저 위치 허용 시 현재 위치, 아니면 충남 아산 */
 const WX_ASK=/날씨|기온|춥|추워|더워|덥|비\s*와|비\s*오|눈\s*와|눈\s*오|우산|미세먼지|옷|점심|저녁|아침|메뉴|먹을|뭐\s*먹|외출|나들이|산책/;
@@ -40,13 +42,13 @@ async function weather(){ try{ const p=await myPos(), lat=p?p.lat:36.79, lon=p?p
   const d=await r.json(), c=d.current||{}, y=d.daily||{};
   return `${where} · 지금 ${c.temperature_2m}℃(체감 ${c.apparent_temperature}℃) ${WMO[c.weather_code]||"날씨 코드 "+c.weather_code} · 오늘 최저 ${(y.temperature_2m_min||[])[0]}℃ 최고 ${(y.temperature_2m_max||[])[0]}℃ · 강수확률 ${(y.precipitation_probability_max||[])[0]}% · 바람 ${c.wind_speed_10m}km/h (Open-Meteo)`; }catch(e){ return ""; } }
 async function ask(q0){ if(busy) return; const q=mask(q0).trim().slice(0,500); if(!q) return;
-  if(left()<=0){ add("b",isFree()?"무료회원 이번 달 질문 "+DAY_MAX+"회를 모두 쓰셨습니다. 이용권을 결제하면 하루 3회씩 쓸 수 있습니다.":"오늘 질문 "+DAY_MAX+"회를 모두 쓰셨습니다. 내일 다시 물어봐 주세요."); return; }
+  if(left()<=0){ add("b",isFree()?"무료회원 이번 달 질문 "+DAY_MAX+"회를 모두 쓰셨습니다. 이용권을 결제하면 횟수 제한 없이 쓸 수 있습니다.":"오늘 질문 "+DAY_MAX+"회를 모두 쓰셨습니다. 내일 다시 물어봐 주세요."); return; }
   if(typeof ME!=="undefined"&&ME.demo){ add("b","둘러보기에서는 질문할 수 없습니다. 회원가입하면 7일 동안 무료로 쓸 수 있습니다."); return; }
   const hi=$("#bt-body .bt-hi"); if(hi) hi.remove();
   add("u",esc(q)); busy=true; $("#bt-in").disabled=true; $("#bt-send").disabled=true;
   const L=add("b wait","보잇이 답을 만드는 중… 0초"), t0=Date.now(), tk=setInterval(()=>{ L.textContent="보잇이 답을 만드는 중… "+Math.round((Date.now()-t0)/1000)+"초"; },1000);
   try{ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,history:H.slice(-2),app:"boit",weather:WX_ASK.test(q)?await weather():""})}); const d=await r.json().catch(()=>({}));
-    L.remove(); if(d.success&&d.answer){ if(!isAdm()) useOne(); left(); H.push({q,a:String(d.answer).slice(0,1500)}); if(H.length>4) H.shift(); const M=add("b",fmt(d.answer)+'<div class="bt-ai">AI가 만든 답변입니다 · 약관 원문으로 확인하세요</div>'+(TTS?`<div class="bt-say"><button type="button" class="bt-tts" data-bttts>🔊 읽어주기</button></div>`:"")); M._raw=String(d.answer); }
+    L.remove(); if(d.success&&d.answer){ if(isFree()) useOne(); left(); H.push({q,a:String(d.answer).slice(0,1500)}); if(H.length>4) H.shift(); const M=add("b",fmt(d.answer)+'<div class="bt-ai">AI가 만든 답변입니다 · 약관 원문으로 확인하세요</div>'+(TTS?`<div class="bt-say"><button type="button" class="bt-tts" data-bttts>🔊 읽어주기</button></div>`:"")); M._raw=String(d.answer); }
     else add("b",esc(d.answer||d.error||"답을 가져오지 못했습니다. 잠시 후 다시 물어봐 주세요.")); }
   catch(e){ L.remove(); add("b","인터넷 연결 문제로 답을 가져오지 못했습니다."); }
   finally{ clearInterval(tk); busy=false; $("#bt-in").disabled=false; $("#bt-send").disabled=false; $("#bt-in").focus(); } }
@@ -81,11 +83,11 @@ function say(btn){ if(!TTS) return; const was=SAY===btn; speechSynthesis.cancel(
 const ROBOT=`<svg class="bt-rb" viewBox="0 0 40 40" aria-hidden="true"><line x1="20" y1="4" x2="20" y2="9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="4" r="2.6" fill="#FFD43B"/><rect x="6" y="9" width="28" height="23" rx="8" fill="#fff"/><rect x="2.5" y="16" width="4" height="9" rx="2" fill="#fff"/><rect x="33.5" y="16" width="4" height="9" rx="2" fill="#fff"/><rect x="10" y="14" width="20" height="11" rx="5.5" fill="#0B4F5C"/><circle cx="15.5" cy="19.5" r="2.4" fill="#5CF2C2"/><circle cx="24.5" cy="19.5" r="2.4" fill="#5CF2C2"/><path d="M15 28.2q5 2.8 10 0" fill="none" stroke="#FF4D6D" stroke-width="2" stroke-linecap="round"/><rect x="13" y="32" width="14" height="5" rx="2.5" fill="#fff" opacity=".85"/></svg>`;
 function mount(){ if($("#bt-fab")) return;
   const w=document.createElement("div"); w.innerHTML=`<button type="button" id="bt-fab" aria-label="AI 보잇비서"><span class="bt-ic">${ROBOT}</span><b>AI 보잇비서</b></button>
-  <section id="bt-box" hidden role="dialog" aria-label="AI 비서 보잇"><header><span class="bt-ic">${ROBOT}</span><div><b>AI 보잇비서</b><small>약관·보상 질문 · <span id="bt-left">하루 3회</span></small></div><button type="button" id="bt-new" title="새 질문">새 질문</button><button type="button" id="bt-x" aria-label="닫기">✕</button></header>
+  <section id="bt-box" hidden role="dialog" aria-label="AI 비서 보잇"><header><span class="bt-ic">${ROBOT}</span><div><b>AI 보잇비서</b><small>무엇이든 편하게 물어보세요 · <span id="bt-left">하루 3회</span></small></div><button type="button" id="bt-new" title="새 질문">새 질문</button><button type="button" id="bt-x" aria-label="닫기">✕</button></header>
   <div id="bt-body"></div><form id="bt-f">${SR?`<button type="button" id="bt-mic" title="말로 묻기" aria-label="말로 묻기">🎤</button>`:""}<textarea id="bt-in" rows="2" placeholder="${SR?"🎤를 누르고 말하거나 적어 주세요":"예: KB 운전자보험 변호사선임비용 경찰조사 단계도 되나요?"}"></textarea><button type="submit" id="bt-send" class="btn primary">보내기</button></form></section>`;
   document.body.append(...w.children);
   /* 2026-12-03 대표 지시: 왼쪽 메뉴바에 'AI 보잇비서'(로봇) — PC는 메뉴바 버튼, 모바일(860px 이하)은 오른쪽 아래 둥근 버튼 */
-  const nav=document.querySelector(".rail #nav"); if(nav&&!$("#bt-rail")){ const b=document.createElement("button"); b.type="button"; b.id="bt-rail"; b.innerHTML=`<span class="bt-ic">${ROBOT}</span><span><b>AI 보잇비서</b><small>약관·보상·영업 질문</small></span>`; nav.parentNode.insertBefore(b,nav); } }
+  const nav=document.querySelector(".rail #nav"); if(nav&&!$("#bt-rail")){ const b=document.createElement("button"); b.type="button"; b.id="bt-rail"; b.innerHTML=`<span class="bt-ic">${ROBOT}</span><span><b>AI 보잇비서</b><small>보험부터 일상까지 편하게</small></span>`; nav.parentNode.insertBefore(b,nav); } }
 document.addEventListener("click",e=>{ const t=e.target;
   if(t.closest("#bt-fab")||t.closest("#bt-rail")){ $("#bt-box").hidden?open():close(); return; }
   if(t.closest("#bt-x")){ micStop(); if(TTS) speechSynthesis.cancel(); close(); return; }
