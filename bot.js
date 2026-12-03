@@ -30,14 +30,23 @@ const useOne=()=>{ try{ localStorage.setItem(dkey(),usedToday()+1); }catch(e){} 
 const isAdm=()=>!!(window.BOIT_ACCESS&&window.BOIT_ACCESS.admin);
 function left(){ const el=document.getElementById("bt-left"); if(isAdm()){ if(el) el.textContent="관리자 · 제한 없음"; return Infinity; }
   const n=Math.max(0,DAY_MAX-usedToday()); if(el) el.textContent=(isFree()?"무료회원 이번 달 ":"오늘 ")+n+"/"+DAY_MAX+"회 남음"; return n; }
+/* 오늘 날씨 (2026-12-03 대표 지시): 날씨·음식·옷 관련 질문일 때만 Open-Meteo(무료·키 없음)에서 가져와 함께 보낸다. 위치는 브라우저 위치 허용 시 현재 위치, 아니면 충남 아산 */
+const WX_ASK=/날씨|기온|춥|추워|더워|덥|비\s*와|비\s*오|눈\s*와|눈\s*오|우산|미세먼지|옷|점심|저녁|아침|메뉴|먹을|뭐\s*먹|외출|나들이|산책/;
+const WMO={0:"맑음",1:"대체로 맑음",2:"구름 조금",3:"흐림",45:"안개",48:"안개",51:"약한 이슬비",53:"이슬비",55:"강한 이슬비",61:"약한 비",63:"비",65:"강한 비",66:"어는 비",67:"어는 비",71:"약한 눈",73:"눈",75:"많은 눈",77:"싸락눈",80:"소나기",81:"소나기",82:"강한 소나기",85:"눈발",86:"많은 눈발",95:"뇌우",96:"뇌우·우박",99:"뇌우·우박"};
+function myPos(){ return new Promise(res=>{ if(!navigator.geolocation) return res(null); let done=false; const t=setTimeout(()=>{ if(!done){ done=true; res(null); } },4000);
+  try{ navigator.geolocation.getCurrentPosition(p=>{ if(done) return; done=true; clearTimeout(t); res({lat:p.coords.latitude,lon:p.coords.longitude}); },()=>{ if(done) return; done=true; clearTimeout(t); res(null); },{timeout:4000,maximumAge:1800000}); }catch(e){ res(null); } }); }
+async function weather(){ try{ const p=await myPos(), lat=p?p.lat:36.79, lon=p?p.lon:127.0, where=p?"현재 위치":"충남 아산";
+  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&current=temperature_2m,apparent_temperature,weather_code,precipitation,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1`);
+  const d=await r.json(), c=d.current||{}, y=d.daily||{};
+  return `${where} · 지금 ${c.temperature_2m}℃(체감 ${c.apparent_temperature}℃) ${WMO[c.weather_code]||"날씨 코드 "+c.weather_code} · 오늘 최저 ${(y.temperature_2m_min||[])[0]}℃ 최고 ${(y.temperature_2m_max||[])[0]}℃ · 강수확률 ${(y.precipitation_probability_max||[])[0]}% · 바람 ${c.wind_speed_10m}km/h (Open-Meteo)`; }catch(e){ return ""; } }
 async function ask(q0){ if(busy) return; const q=mask(q0).trim().slice(0,500); if(!q) return;
   if(left()<=0){ add("b",isFree()?"무료회원 이번 달 질문 "+DAY_MAX+"회를 모두 쓰셨습니다. 이용권을 결제하면 하루 3회씩 쓸 수 있습니다.":"오늘 질문 "+DAY_MAX+"회를 모두 쓰셨습니다. 내일 다시 물어봐 주세요."); return; }
   if(typeof ME!=="undefined"&&ME.demo){ add("b","둘러보기에서는 질문할 수 없습니다. 회원가입하면 7일 동안 무료로 쓸 수 있습니다."); return; }
   const hi=$("#bt-body .bt-hi"); if(hi) hi.remove();
   add("u",esc(q)); busy=true; $("#bt-in").disabled=true; $("#bt-send").disabled=true;
   const L=add("b wait","보잇이 답을 만드는 중… 0초"), t0=Date.now(), tk=setInterval(()=>{ L.textContent="보잇이 답을 만드는 중… "+Math.round((Date.now()-t0)/1000)+"초"; },1000);
-  try{ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,history:H.slice(-2),app:"boit"})}); const d=await r.json().catch(()=>({}));
-    L.remove(); if(d.success&&d.answer){ if(!isAdm()) useOne(); left(); H.push({q,a:String(d.answer).slice(0,1500)}); if(H.length>4) H.shift(); add("b",fmt(d.answer)+'<div class="bt-ai">AI가 만든 답변입니다 · 약관 원문으로 확인하세요</div>'+(TTS?`<div class="bt-say"><button type="button" class="bt-tts" data-bttts>🔊 읽어주기</button></div>`:"")); }
+  try{ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,history:H.slice(-2),app:"boit",weather:WX_ASK.test(q)?await weather():""})}); const d=await r.json().catch(()=>({}));
+    L.remove(); if(d.success&&d.answer){ if(!isAdm()) useOne(); left(); H.push({q,a:String(d.answer).slice(0,1500)}); if(H.length>4) H.shift(); const M=add("b",fmt(d.answer)+'<div class="bt-ai">AI가 만든 답변입니다 · 약관 원문으로 확인하세요</div>'+(TTS?`<div class="bt-say"><button type="button" class="bt-tts" data-bttts>🔊 읽어주기</button></div>`:"")); M._raw=String(d.answer); }
     else add("b",esc(d.answer||d.error||"답을 가져오지 못했습니다. 잠시 후 다시 물어봐 주세요.")); }
   catch(e){ L.remove(); add("b","인터넷 연결 문제로 답을 가져오지 못했습니다."); }
   finally{ clearInterval(tk); busy=false; $("#bt-in").disabled=false; $("#bt-send").disabled=false; $("#bt-in").focus(); } }
@@ -55,10 +64,20 @@ function micStart(){ if(!SR||busy) return; if(REC){ micStop(); return; }
   r.onend=()=>{ REC=null; m.classList.remove("on"); m.textContent="🎤"; m.title="말로 묻기"; i.placeholder="🎤를 누르고 말하거나 적어 주세요"; i.focus(); };
   try{ r.start(); }catch(e){ r.onend(); } }
 let SAY=null;
+/* 읽어주기 (2026-12-03 대표 지시: 어색한 기계음·안내문까지 읽는 문제) — 답 본문만 읽음(근거 줄·※ 안내·'AI가 만든 답변' 제외), 문장 단위로 끊어 자연스럽게, 가장 자연스러운 한국어 목소리 우선 */
+function koVoice(){ const V=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)); const pri=[/Natural/i,/Online/i,/Google/i,/Yuna|유나/i,/SunHi|InJoon|선희|인준/i];
+  for(const re of pri){ const v=V.find(v=>re.test(v.name)); if(v) return v; } return V[0]||null; }
+if(TTS){ try{ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices(); }catch(e){} }
+function speakText(raw){ const N=["","첫째, ","둘째, ","셋째, "];
+  let t=String(raw||"").split("\n").filter(l=>!/^\s*(보잇 답변|※)/.test(l)).join("\n")
+    .replace(/[①②③]/g,m=>N["①②③".indexOf(m)+1]).replace(/\*\*|==|■|▶|└|#+/g,"").replace(/^\s*[-•·]\s*/gm,"")
+    .replace(/(\d),(\d{3})/g,"$1$2").replace(/℃/g,"도").replace(/km\/h/g,"킬로미터").replace(/~/g," 에서 ").replace(/\s*\/\s*/g,", ").replace(/[()]/g,", ").replace(/[ \t]+/g," ").replace(/\s+,/g,",").replace(/,(\s*,)+/g,",");
+  return t.split(/\n+|(?<=[.!?。]|다\.|요\.)\s+/).map(x=>x.replace(/^[,\s]+|[,\s]+$/g,"").trim()).filter(x=>x.length>1).slice(0,40); }
 function say(btn){ if(!TTS) return; const was=SAY===btn; speechSynthesis.cancel(); document.querySelectorAll(".bt-tts").forEach(b=>b.textContent="🔊 읽어주기"); SAY=null; if(was) return;
-  const txt=(btn.closest(".bt-m").innerText||"").replace(/🔊 읽어주기|■ 멈추기/g,"").replace(/[#*=•·▶→]/g," ").replace(/\s+/g," ").trim().slice(0,3000); if(!txt) return;
-  const u=new SpeechSynthesisUtterance(txt); u.lang="ko-KR"; u.rate=1.05; const v=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang)); if(v) u.voice=v;
-  u.onend=u.onerror=()=>{ if(SAY===btn){ btn.textContent="🔊 읽어주기"; SAY=null; } }; SAY=btn; btn.textContent="■ 멈추기"; speechSynthesis.speak(u); }
+  const m=btn.closest(".bt-m"), parts=speakText(m&&m._raw?m._raw:(m.innerText||"").replace(/AI가 만든 답변입니다.*$/m,"")); if(!parts.length) return;
+  const v=koVoice(); SAY=btn; btn.textContent="■ 멈추기";
+  parts.forEach((x,i)=>{ const u=new SpeechSynthesisUtterance(x); u.lang="ko-KR"; u.rate=1.0; u.pitch=1.0; if(v) u.voice=v;
+    if(i===parts.length-1) u.onend=()=>{ if(SAY===btn){ btn.textContent="🔊 읽어주기"; SAY=null; } }; u.onerror=()=>{ if(SAY===btn){ btn.textContent="🔊 읽어주기"; SAY=null; } }; speechSynthesis.speak(u); }); }
 const ROBOT=`<svg class="bt-rb" viewBox="0 0 40 40" aria-hidden="true"><line x1="20" y1="4" x2="20" y2="9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="4" r="2.6" fill="#FFD43B"/><rect x="6" y="9" width="28" height="23" rx="8" fill="#fff"/><rect x="2.5" y="16" width="4" height="9" rx="2" fill="#fff"/><rect x="33.5" y="16" width="4" height="9" rx="2" fill="#fff"/><rect x="10" y="14" width="20" height="11" rx="5.5" fill="#0B4F5C"/><circle cx="15.5" cy="19.5" r="2.4" fill="#5CF2C2"/><circle cx="24.5" cy="19.5" r="2.4" fill="#5CF2C2"/><path d="M15 28.2q5 2.8 10 0" fill="none" stroke="#FF4D6D" stroke-width="2" stroke-linecap="round"/><rect x="13" y="32" width="14" height="5" rx="2.5" fill="#fff" opacity=".85"/></svg>`;
 function mount(){ if($("#bt-fab")) return;
   const w=document.createElement("div"); w.innerHTML=`<button type="button" id="bt-fab" aria-label="AI 보잇비서"><span class="bt-ic">${ROBOT}</span><b>AI 보잇비서</b></button>
