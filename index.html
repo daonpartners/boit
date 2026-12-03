@@ -170,6 +170,7 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .note{font-size:13px;color:var(--muted)}
 .sendrow{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 /* 2026-12-03 대표 지시: 어디어디 보냈는지 눈으로 바로 — 보험사 카드 + 위 요약 */
+.open-sale{grid-column:1/-1;background:#FFF3BF;color:#5C4400;border-radius:12px;padding:10px 14px;font-size:14px}.open-sale b{color:#E8590C}.os-tag{font-style:normal;font-size:11.5px;font-weight:800;background:#E8590C;color:#fff;border-radius:99px;padding:2px 8px;margin-left:4px;vertical-align:middle}.os-next{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 .sendwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px}
 .sendwrap .sendrow{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:14px 16px;border:2px solid #DCE5E1;border-radius:16px;background:#fff;transition:border-color .2s,background .2s}
 .sendwrap .sendrow>b{display:flex;align-items:center;justify-content:space-between;font-size:16px}
@@ -1277,7 +1278,7 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
 
   <section data-pre-view="pricing" hidden>
     <div class="wrap">
-      <div><h1>이용권 선택</h1><p class="sub">모든 금액은 VAT 포함입니다. 베이직 한 가지이고, 포함량을 넘으면 충전금으로 씁니다.</p><p class="note" id="over-note" style="margin:4px 0 0"></p></div>
+      <div><h1>이용권 선택</h1><p class="sub">모든 금액은 VAT 포함입니다. 라이트·베이직 두 가지이고, 포함량을 넘으면 충전금으로 씁니다.</p><p class="note" id="over-note" style="margin:4px 0 0"></p></div>
       <div class="plans" id="plans"></div>
       <div class="panel" style="display:flex;flex-direction:column;gap:12px">
         <h2>결제 방식</h2>
@@ -3559,10 +3560,15 @@ $("#imp-go").onclick=async()=>{
    · 그로우사업부(grow): 관리자가 지정, 소속 인원만 계좌입금 — 요금은 화면에 표기하지 않음
    (이전: 2026-10-29 기본 19,900·프리미엄 49,900·그로우 9,900, 초과 1건 550원) */
 const CLAIM={maxPages:10,page:70,look:550};
-const PRICE={m:24900,y:249000};
+/* 2026-12-03 대표 결정: 오픈 특가 ~2027-02-28(결제일, 한국시간) · 3/1부터 정가. 할인 전 가격을 '종전가격'처럼 줄 긋지 않고 '3/1부터 정가'로만 안내 (표시광고법) */
+const OPEN_END="2027-02-28";
+const isOpen=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10)<=OPEN_END;
+const PRICE={m:19900,y:199000,mR:22900,yR:229000};
+const LITE={m:9900,y:99000,mR:11900,yR:119000};
 const COMMON=["1건 = 보험사 1곳 발송 · 10장까지","넘는 팩스는 장당 70원 (충전금에서 차감)","고객 자료 불러오기 월 20건 포함 · 넘으면 건당 550원 (기능 오픈 후)","└ 1건 = 고객 본인 인증으로 진료내역(심평원)·의료비(홈택스)·보험가입내역(내보험다보여) 중 1가지를 1번 불러오기","└ 고객 목록 검색·열람·등록은 횟수 제한 없이 무료","팩스 전송 결과 알림 포함","고객·상담·활동·만기 관리","보장분석리포트·제안서·관리제안서·제안서 꾸미기","보장분석 PDF로 계약 등록 (여러 고객 한 번에)"];
 const PLANS=[
-  {id:"pro",name:"베이직",inc:40,look:20,price:()=>PRICE.m,year:()=>PRICE.y,items:["보험금 청구 팩스 월 40건 (최대 400장)",...COMMON,"가입하면 7일 무료 체험 (팩스·자동조회 제외)"]},
+  {id:"lite",name:"라이트",inc:3,look:3,price:()=>isOpen()?LITE.m:LITE.mR,year:()=>isOpen()?LITE.y:LITE.yR,reg:LITE.mR,regY:LITE.yR,items:["보험금 청구 팩스 월 3건 (최대 30장)","고객 자료 불러오기 월 3건 포함 (기능 오픈 후)","고객관리·문자·제안서·AI 보잇비서는 베이직과 같음","넘는 사용은 충전금에서 차감"]},
+  {id:"pro",name:"베이직",inc:40,look:20,price:()=>isOpen()?PRICE.m:PRICE.mR,year:()=>isOpen()?PRICE.y:PRICE.yR,reg:PRICE.mR,regY:PRICE.yR,items:["보험금 청구 팩스 월 40건 (최대 400장)",...COMMON,"가입하면 7일 무료 체험 (팩스·자동조회 제외)"]},
 ];
 const GROW_PLAN={id:"grow",name:"그로우사업부",inc:30,look:20,price:()=>0};
 const planOf=id=>PLANS.find(p=>p.id===id)||(id==="grow"?GROW_PLAN:PLANS[0]);
@@ -3574,7 +3580,7 @@ const monthKey=d=>d.getFullYear()*12+d.getMonth();
 function monthUnits(){ const k=monthKey(new Date()); return S.history.filter(h=>!h.ex&&h.ts&&(h.res==="ok"||h.res==="sending")&&monthKey(new Date(h.ts))===k).reduce((a,h)=>a+unitsOf(h.pages),0); }
 const payAmount=m=>{ const p=planOf(PAY.plan); return m===12&&p.year?p.year():p.price(); };
 const PAYM=["계좌입금"]; /* 2026-11-26 대표 결정: 출시 초기 계좌입금(다온파트너스 사업자 계좌)만, PG는 회원이 늘면 연결 */
-const PAY={plan:"pro",m:1,method:"계좌입금"};
+const PAY={plan:"pro",m:1,method:"계좌입금"}; /* 기본 선택은 베이직 */
 const ME={cash:0,cashLog:[],email:"",name:"",phone:"",company:"",branch:"",photo:"",plan:null,expires:null,payments:[],qna:[],certified:false};
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10);};
 const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`;
@@ -3601,7 +3607,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-demo]"); i
 
 /* 요금 · 결제 */
 function renderPricing(){
-  $("#plans").innerHTML=PLANS.map(p=>`<button class="plan" data-plan="${p.id}" aria-pressed="${PAY.plan===p.id}"><b>${p.name}</b><span class="price">${p.price().toLocaleString()}<small>원 / 월</small></span><ul>${p.items.map(i=>`<li>${i}</li>`).join("")}</ul></button>`).join("");
+  const op=isOpen(), [oy,om,od]=OPEN_END.split("-").map(Number);
+  $("#plans").innerHTML=(op?`<div class="open-sale"><b>🎉 오픈 특가</b> ${om}월 ${od}일까지 결제하면 아래 특가 · 3월 1일 결제분부터 정가</div>`:"")+PLANS.map(p=>`<button class="plan" data-plan="${p.id}" aria-pressed="${PAY.plan===p.id}"><b>${p.name}${op?' <em class="os-tag">오픈 특가</em>':""}</b><span class="price">${p.price().toLocaleString()}<small>원 / 월</small></span>${op?`<span class="os-next">3/1부터 월 ${p.reg.toLocaleString()}원 (12개월 ${p.regY.toLocaleString()}원)</span>`:""}<ul>${p.items.map(i=>`<li>${i}</li>`).join("")}</ul></button>`).join("");
   const pl=planOf(PAY.plan); if(!PERIODS.some(p=>p.m===PAY.m)) PAY.m=1;
   $("#periods").innerHTML=PERIODS.map(p=>`<button class="btn" type="button" data-per="${p.m}" aria-pressed="${PAY.m===p.m}">${p.label} ${payAmount(p.m).toLocaleString()}원</button>`).join(""); $("#periods").hidden=false;
   { const pn=$("#pay-name"); if(pn&&!pn.value&&ME.name) pn.value=ME.name; }
