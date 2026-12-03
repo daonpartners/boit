@@ -8,12 +8,17 @@
 "use strict";
 const simOk=s=>{ s=String(s||"").trim(); return s.length>=6&&/심의|준법감시|협회/.test(s)&&/\d/.test(s); };
 const regOk=r=>String(r||"").replace(/\D/g,"").length>=6;
-window.BOIT_AD={simOk,regOk};
+/* 심의 받은 내용 지문: 심의필 번호를 넣는 순간의 내용을 기억 → 그 뒤 내용이 바뀌면 재심의 필요로 공개 막음 (날짜는 제외) */
+const KEYS={ev:["title","sub","body","gift","cta","imgs"],lp:["cat","tpl","img","title","sub","pts","faq","form","btn"],hp:["title","greet","kakao","email","office","tags","career","showClaim","showNews","showCheck"]};
+function hash(o,k){ const t=JSON.stringify((KEYS[k]||[]).map(x=>{ const v=o&&o[x]; return Array.isArray(v)?v.map(y=>typeof y==="string"&&y.length>200?y.length+":"+y.slice(-40):y):v; })); let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return (h>>>0).toString(36); }
+const changed=(o,k)=>!!(o&&o.sim&&o.simHash&&o.simHash!==hash(o,k));
+window.BOIT_AD={simOk,regOk,hash,changed,KEYS};
 /* ===== 심의용 내려받기 (2026-12-03 대표 지시) =====
    심의필이 없으면 공개가 안 되므로, 고객이 볼 화면 전체를 한 장 이미지로 저장해 준법감시인에게 보낼 수 있게 함.
    맨 위에 '광고 심의용 · 미공개'·종류·제목·게시기간·설계사·등록번호·작성일, 이벤트는 아래에 발송 문구까지 넣음 */
 const H2C="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"; /* 최신 CSS(color-mix 등)도 브라우저가 그대로 그림 */
-const lib=()=>window.htmlToImage?Promise.resolve():new Promise((ok,no)=>{ const t=document.createElement("script"); t.src=H2C; t.onload=ok; t.onerror=()=>no(new Error("lib")); document.head.appendChild(t); });
+const load=(u,g)=>window[g]?Promise.resolve():new Promise((ok,no)=>{ const t=document.createElement("script"); t.src=u; t.onload=ok; t.onerror=()=>no(new Error("lib")); document.head.appendChild(t); });
+const lib=()=>load(H2C,"htmlToImage"), PDFLIB="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
 const today8=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const v=sel=>{ const x=document.querySelector(sel); return x?String(x.value||"").trim():""; };
 function info(kind){ const M=(typeof ME!=="undefined"?ME:{}), P=(typeof PGo==="function"?PGo():{})||{};
@@ -23,7 +28,7 @@ function info(kind){ const M=(typeof ME!=="undefined"?ME:{}), P=(typeof PGo==="f
     return {el:"#ev-pv",type:"이벤트 페이지",title:v('[data-evf="title"]')||"이벤트",period:(s||e)?`${s||"?"} ~ ${e||"?"}`:"미정",who,reg:P.reg||"",secs:[["신청 칸 동의 문구 (고객 화면 원문)",ag],["고객에게 보내는 문자·카톡 문구",v("#ev-tpl")]]}; }
   return {el:"#lpb-pv",type:"홍보 랜딩페이지",title:v('[data-lpf="title"]')||"홍보 랜딩",period:"상시 게시(수정 시 재심의)",who,reg:P.reg||"",secs:[]}; }
 function wrap(ctx,t,w){ const out=[]; String(t).split("\n").forEach(line=>{ let cur=""; for(const ch of line){ if(ctx.measureText(cur+ch).width>w){ out.push(cur); cur=ch; } else cur+=ch; } out.push(cur); }); return out; }
-async function exportAd(kind,btn){ const I=info(kind), el=document.querySelector(I.el);
+async function exportAd(kind,btn,fmt){ const I=info(kind), el=document.querySelector(I.el);
   if(!el){ alert("미리보기가 보이는 상태에서 눌러 주세요."); return; }
   const old=btn.textContent; btn.disabled=true; btn.textContent="만드는 중…";
   const keep=[]; const open=x=>{ keep.push([x,x.getAttribute("style")]); x.style.maxHeight="none"; x.style.height="auto"; x.style.overflow="visible"; };
@@ -44,14 +49,17 @@ async function exportAd(kind,btn){ const I=info(kind), el=document.querySelector
     let y=headH+shot.height+60*S;
     SEC.forEach(([h,L])=>{ x.fillStyle="#1F2A27"; x.font=`800 ${16*S}px ${F}`; x.fillText(h,40*S,y); y+=28*S; x.font=`500 ${14*S}px ${F}`; x.fillStyle="#333"; L.forEach(l=>{ x.fillText(l,40*S,y); y+=22*S; }); y+=16*S; });
     x.fillStyle="#8A9792"; x.font=`500 ${12*S}px ${F}`; x.fillText("보잇 BOIT에서 만든 심의 신청용 화면입니다. 고객에게는 심의필 번호 입력 후 공개되며, 실제 화면과 같습니다.",40*S,cv.height-22*S);
-    const a=document.createElement("a"); a.download=`심의용_${I.type.replace(/\s/g,"")}_${I.title.replace(/[\\/:*?"<>|\s]+/g,"_").slice(0,24)}_${today8()}.png`; a.href=cv.toDataURL("image/png"); document.body.appendChild(a); a.click(); a.remove();
-    const m=btn.nextElementSibling; if(m&&m.classList.contains("adx-msg")) m.textContent="저장했습니다 → 소속 대리점 준법감시인에게 보내고, 받은 심의필 번호를 위 칸에 넣으세요.";
+    const base=`심의용_${I.type.replace(/\s/g,"")}_${I.title.replace(/[\\/:*?"<>|\s]+/g,"_").slice(0,24)}_${today8()}`;
+    if(fmt==="pdf"){ await load(PDFLIB,"jspdf"); const {jsPDF}=window.jspdf; const pw=210, ph=Math.max(297,cv.height*pw/cv.width); const doc=new jsPDF({unit:"mm",format:[pw,ph]}); doc.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",0,0,pw,cv.height*pw/cv.width); doc.save(base+".pdf"); }
+    else { const a=document.createElement("a"); a.download=base+".png"; a.href=cv.toDataURL("image/png"); document.body.appendChild(a); a.click(); a.remove(); }
+    const m=btn.parentElement&&btn.parentElement.querySelector(".adx-msg"); if(m) m.textContent="저장했습니다 → 소속 대리점 준법감시인에게 보내고, 받은 심의필 번호를 위 칸에 넣으세요.";
   }catch(e){ console.error("adx",e); alert("이미지를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요."); }
   finally{ keep.reverse().forEach(([n,st])=>{ if(st==null) n.removeAttribute("style"); else n.setAttribute("style",st); }); btn.disabled=false; btn.textContent=old; } }
-const BTN=k=>`<div class="adx"><button type="button" class="btn sm adx-btn" data-adx="${k}">📄 심의용 내려받기</button><span class="adx-msg">심의필이 없나요? 고객 화면 전체를 한 장으로 저장해 준법감시인에게 보내세요.</span></div>`;
+const BTN=k=>`<div class="adx"><b class="adx-t">📄 심의용 내려받기</b><button type="button" class="btn sm adx-btn" data-adx="${k}" data-fmt="png">PNG 이미지</button><button type="button" class="btn sm adx-btn" data-adx="${k}" data-fmt="pdf">PDF</button><span class="adx-msg">고객 화면 전체를 한 장으로 저장 → 준법감시인에게 보내세요. 심의 뒤 내용을 고치면 다시 심의가 필요합니다(날짜 변경은 소속 규정 확인).</span></div>`;
 function putBtns(){ [["#hp-sim","hp"],['[data-evf="sim"]',"ev"],['[data-lpf="sim"]',"lp"]].forEach(([sel,k])=>{ const f=document.querySelector(sel); if(!f) return; const box=f.closest(".field")||f.parentElement; if(box&&!box.querySelector(".adx")) box.insertAdjacentHTML("beforeend",BTN(k)); }); }
-document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-adx]"); if(!b) return; e.preventDefault(); exportAd(b.dataset.adx,b); });
-const CSS2=`.adx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.adx-btn{background:#FFF4E6!important;border-color:#FFC078!important;color:#D9480F!important;font-weight:800}.adx-msg{font-size:12px;color:#6B5B4B}`;
+document.addEventListener("input",e=>{ if(e.target&&e.target.id==="hp-sim"&&typeof PGo==="function"){ const p=PGo(); p.sim=e.target.value; p.simHash=hash(p,"hp"); } });
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-adx]"); if(!b) return; e.preventDefault(); exportAd(b.dataset.adx,b,b.dataset.fmt||"png"); });
+const CSS2=`.adx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.adx-btn{background:#FFF4E6!important;border-color:#FFC078!important;color:#D9480F!important;font-weight:800}.adx-msg{font-size:12px;color:#6B5B4B;flex-basis:100%}.adx-t{font-size:13px;color:#D9480F}`;
 
 const BAR=`<div class="adc-bar"><b>🛡️ 보잇 광고 안전장치</b>
   <span>✅ 심의필·등록번호 없으면 공개 안 됨 <small>금소법 제22조</small></span>

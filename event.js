@@ -23,6 +23,7 @@ const TPL=[
 /* 계약 조건 선물·고액 금품 문구 검사 */
 function warn(e){ const t=[e.title,e.sub,e.body,e.gift].join(" "), w=[];
   if(window.BOIT_AD&&!BOIT_AD.simOk(e.sim)) w.push("광고 심의필 번호를 넣어 주세요 (상담 신청을 받는 이벤트는 금소법상 업무광고 → 준법감시인 심의 필요)");
+  if(window.BOIT_AD&&BOIT_AD.changed(e,"ev")) w.push("심의 받은 뒤 내용(제목·내용·선물·버튼·사진)이 바뀌었습니다. 다시 심의를 받아 새 번호를 넣어 주세요");
   if(window.BOIT_AD&&!BOIT_AD.regOk((typeof PGo==="function"?PGo():{}).reg)) w.push("개인페이지에 보험설계사 등록번호를 넣어 주세요");
   if(/(계약|가입|체결|청약)\s*(하시면|하면|시|고객|완료|조건|만\s*해도)/.test(t)&&/(드림|드려|증정|선물|지급|사은|혜택|상품권|현금|쿠폰)/.test(t)) w.push("‘가입하면 선물’처럼 계약을 조건으로 한 혜택은 특별이익 제공(보험업법 제98조)이 될 수 있습니다.");
   const won=[...t.matchAll(/(\d[\d,]*)\s*(만\s*원|만원|원)/g)].map(m=>{ const n=+m[1].replace(/,/g,""); return /만/.test(m[2])?n*10000:n; });
@@ -202,6 +203,7 @@ document.addEventListener("change",async ev=>{ const t=ev.target; if(!t.closest|
   if(t.id==="ev-img"&&e){ const fs=[...t.files].filter(f=>/^image\//.test(f.type)); t.value=""; e.imgs=e.imgs||[]; for(const f of fs){ if(e.imgs.length>=4) break; const s=await shrinkImg(f); if(s) e.imgs.push(s); } save(); draw(); return; }
   if(!e||!t.dataset.evf) return;
   if(t.type==="checkbox") e[t.dataset.evf]=t.checked; else if(/start|end/.test(t.dataset.evf)) e[t.dataset.evf]=t.value=fmtD(t.value); else e[t.dataset.evf]=t.value;
+  if(t.dataset.evf==="sim"&&window.BOIT_AD) e.simHash=BOIT_AD.hash(e,"ev");
   save();
   if(t.type==="checkbox"){ draw(); return; }
   /* 글자 칸은 화면을 다시 그리지 않음 → 바로 누른 버튼(저장 등)이 한 번에 눌림 */
