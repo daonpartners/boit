@@ -12,7 +12,7 @@ const pop=o=>(window.csPop?window.csPop(o):(o&&alert(o.title+(o.sub?"\n"+o.sub:"
 const okPop=(t,s)=>pop({kind:"ok",title:t,sub:s||"",btns:[{t:"확인",primary:true}]});
 const save=()=>{ try{ if(typeof cloudSave==="function") cloudSave(true); }catch(_){} };
 if(typeof cloudSnap==="function"){ const orig=cloudSnap; window.cloudSnap=cloudSnap=function(){ const s=orig.apply(this,arguments); if(s&&s.me) s.me.lands=ME.lands||[]; return s; }; }
-const lands=()=>(ME.lands=ME.lands||[]);
+const lands=()=>{ ME.lands=ME.lands||[]; ME.lands.forEach(e=>{ if(e&&e.tpl==="cta") e.tpl="explain"; }); return ME.lands; };
 const needSim=e=>true; /* 2026-12-03: 본인 소개도 상담 연락처가 있으면 업무광고 → 모두 심의필 필요 */
 const ready=e=>(window.BOIT_AD?!BOIT_AD.block(e):/심의필|준법감시|협회/.test(e.sim||""))&&(!window.BOIT_AD||BOIT_AD.regOk((typeof PGo==="function"?PGo():{}).reg));
 /* 공개 데이터에 랜딩을 함께 실음 */
