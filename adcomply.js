@@ -107,27 +107,22 @@ const CSS3=`#hb-ad{margin-top:16px}.had-h{display:flex;align-items:center;gap:10
 
 
 /* ===== 홍보 랜딩 vs 이벤트 페이지 차이 안내 (2026-12-04 대표 지시) ===== */
-const CMP=t=>`<div id="lpev-cmp" class="lec"><b class="lec-h">홍보 랜딩과 이벤트 페이지, 언제 무엇을?</b>
+const CMP=t=>`<details id="lpev-cmp" class="lec"><summary><span class="${t==="lp"?"on":""}">📢 <b>홍보 랜딩</b> 기간 없이 계속 거는 상품 안내</span><span class="${t==="event"?"on":""}">🎉 <b>이벤트</b> 기간·참여 선물이 있는 행사</span><em>차이 자세히 ▾</em></summary>
 <table><thead><tr><th></th><th class="${t==="lp"?"on":""}">📢 홍보 랜딩</th><th class="${t==="event"?"on":""}">🎉 이벤트 페이지</th></tr></thead><tbody>
-<tr><td>무엇</td><td class="${t==="lp"?"on":""}">상품·주제를 설명하는 <b>상시 안내 페이지</b></td><td class="${t==="event"?"on":""}">기간을 정해 여는 <b>행사 페이지</b></td></tr>
 <tr><td>기간</td><td class="${t==="lp"?"on":""}">없음 · 계속 게시</td><td class="${t==="event"?"on":""}">시작~종료일 · 끝나면 자동으로 내려감</td></tr>
 <tr><td>혜택</td><td class="${t==="lp"?"on":""}">없음</td><td class="${t==="event"?"on":""}">참여 선물 가능 (3만원 이하)</td></tr>
 <tr><td>걸어두는 곳</td><td class="${t==="lp"?"on":""}">블로그·인스타 프로필, 명함 QR, 문자 서명</td><td class="${t==="event"?"on":""}">문자·카톡 안내, 매장 포스터 QR, 개인페이지 '이벤트 진행 중' 띠</td></tr>
 <tr><td>예시</td><td class="${t==="lp"?"on":""}">"실손보험 점검" 상품 안내</td><td class="${t==="event"?"on":""}">"12월 가족 보험 무료 점검"</td></tr>
-</tbody></table><small class="note">공통: 고객이 신청하면 <b>신청 DB</b>로 · 둘 다 광고라 <b>심의필</b> 필요</small></div>`;
+</tbody></table><small class="note">공통: 신청은 신청 DB로 · 둘 다 광고라 심의필 필요</small></details>`;
 function cmpBox(){ const sec=document.querySelector('section[data-view="leads"]'); const t=window.LPTAB; const old=document.getElementById("lpev-cmp");
   if(!sec||sec.hidden||(t!=="lp"&&t!=="event")){ if(old) old.remove(); return; }
   if(old&&old.dataset.t===t) return; if(old) old.remove();
-  const why=[...sec.querySelectorAll(".lp-why")].find(x=>x.offsetParent); if(!why) return;
+  const why=[...sec.querySelectorAll(".lptabs")].find(x=>x.offsetParent); if(!why) return;
   why.insertAdjacentHTML("afterend",CMP(t)); const n=document.getElementById("lpev-cmp"); if(n) n.dataset.t=t; }
-const CSS4=`.lec{margin:10px 0 0;border:1px solid #DCE5E1;border-radius:12px;background:#fff;padding:10px 14px}.lec-h{font-size:14px}.lec table{width:100%;table-layout:fixed;border-collapse:collapse;margin:6px 0 4px;font-size:13px}.lec th,.lec td{padding:5px 8px;border-bottom:1px solid #EEF2F0;text-align:left;vertical-align:top}.lec td:first-child,.lec th:first-child{width:100px;color:#5C6B66;font-weight:700;white-space:nowrap}.lec th{font-size:13.5px}.lec .on{background:#EAF7F1}.lec th.on{color:#0B7A57}`;
+const CSS4=`.lec{margin:8px 0 0;border:1px solid #E1E8E5;border-radius:9px;background:#fff;padding:0 12px}.lec summary{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;padding:7px 0;cursor:pointer;list-style:none;font-size:12.5px;color:#4A5753}.lec summary::-webkit-details-marker{display:none}.lec summary span.on{color:#0B7A57;background:#EAF7F1;border-radius:6px;padding:2px 8px}.lec summary em{margin-left:auto;font-style:normal;font-size:12px;color:#0E7A5F;font-weight:700}.lec[open] summary em{visibility:hidden}.lec table{width:100%;table-layout:fixed;border-collapse:collapse;margin:2px 0 6px;font-size:12.5px}.lec th,.lec td{padding:4px 8px;border-top:1px solid #EEF2F0;text-align:left;vertical-align:top}.lec td:first-child,.lec th:first-child{width:90px;color:#5C6B66;font-weight:700;white-space:nowrap}.lec .on{background:#EAF7F1}.lec th.on{color:#0B7A57}.lec .note{display:block;padding-bottom:8px;font-size:11.5px}`;
 
-const BAR=`<div class="adc-bar"><b>🛡️ 보잇 광고 안전장치</b>
-  <span>✅ 심의필·등록번호 없으면 공개 안 됨 <small>금소법 제22조</small></span>
-  <span>🎁 3만원 넘는 경품·‘가입하면 선물’ 문구 자동 차단 <small>보험업법 제98조</small></span>
-  <span>📝 개인정보 동의문 자동</span>
-  <span>✅ 고객 화면에 심의필 표시 → 믿을 수 있는 설계사</span></div>`;
-const CSS=`.adc-bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:linear-gradient(90deg,#E6FCF5,#EDF2FF);border:1px solid #B2F2DB;border-radius:12px;padding:9px 14px;margin:0 0 12px;font-size:13px;color:#1F3A33}
+const BAR=`<div class="adc-bar">🛡️ <b>광고 안전장치</b><span>심의필·등록번호 없으면 공개 안 됨</span><span>3만원 넘는 경품 자동 차단</span><span>동의문 자동</span><span>고객 화면에 심의필 표시</span></div>`;
+const CSS=`.adc-bar{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:#F1FBF7;border:1px solid #CDEFE0;border-radius:9px;padding:5px 12px;margin:0 0 8px;font-size:12px;color:#2C4A41}.adc-bar span::before{content:"✓ ";color:#12B886;font-weight:800}
 .adc-bar>b{color:#0B7A57;font-size:13.5px}.adc-bar small{color:#5C7A70;font-size:11px;margin-left:3px}
 .ad-ok{background:#E6FCF5;border:1px solid #B2F2DB;border-radius:10px;padding:8px 12px;font-size:13px;color:#1F3A33;line-height:1.5}`;
 function put(){ putBtns(); try{ homeCard(); }catch(_){ } try{ cmpBox(); }catch(_){ } if(!document.getElementById("adc-css")){ const s=document.createElement("style"); s.id="adc-css"; s.textContent=CSS+CSS2+CSS3+CSS4; document.head.appendChild(s); }

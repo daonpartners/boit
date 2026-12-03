@@ -310,7 +310,7 @@ form.panel{margin:0}
 .cattabs .catn{font-style:normal;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--accent);color:#fff;font-size:12px;font-weight:700}
 .selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--bg)}
 .cattabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1.5px solid var(--accent);border-radius:8px;overflow:hidden}
-.cattabs.lptabs{grid-template-columns:repeat(6,minmax(0,1fr))}@media (max-width:640px){.cattabs.lptabs{grid-template-columns:repeat(3,1fr)}}
+.cattabs.lptabs{grid-template-columns:repeat(6,minmax(0,1fr))}.lptabs [role=tab]{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.25;padding-top:8px;padding-bottom:8px}.lpt-s{font-size:11.5px;font-weight:500;opacity:.75}.lptabs [aria-selected=true] .lpt-s{opacity:.9}section[data-view="leads"] .lp-why,section[data-view="homepage"] .lp-why{display:none!important} /* 2026-12-04: 탭 안 작은 설명으로 대체 */@media (max-width:640px){.cattabs.lptabs{grid-template-columns:repeat(3,1fr)}}
 .cattabs button{all:unset;cursor:pointer;text-align:center;padding:11px 6px;font-weight:600;border-right:1px solid var(--accent)}
 .cattabs button:last-child{border-right:0}
 .cattabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-fg)}
@@ -1627,7 +1627,7 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
     <!-- LEADS (상담신청) — 2026-11-22 고객관리에서 분리 -->
     <section data-view="leads" hidden>
       <div class="row between"><div><h1>고객잇기 <small class="h1-paren">(랜딩페이지)</small></h1></div><span class="note">페이지·이벤트로 신청 받고 → 상담 → 계약까지</span></div>
-      <div class="cattabs lptabs" role="tablist" style="margin-top:12px"><button role="tab" data-lptab="hp" aria-selected="false">개인페이지</button><button role="tab" data-lptab="apply" aria-selected="false">고객 동의 링크</button><button role="tab" data-lptab="lp" aria-selected="false">홍보 랜딩</button><button role="tab" data-lptab="event" aria-selected="false">이벤트 페이지</button><button role="tab" data-lptab="db" aria-selected="true">신청 DB <span class="tag lp-dbn" hidden></span></button><button role="tab" data-lptab="stat" aria-selected="false">📊 성과</button></div>
+      <div class="cattabs lptabs" role="tablist" style="margin-top:12px"><button role="tab" data-lptab="hp" aria-selected="false">개인페이지<small class="lpt-s">첫 인사·소개</small></button><button role="tab" data-lptab="apply" aria-selected="false">고객 동의 링크<small class="lpt-s">1:1 설계 동의</small></button><button role="tab" data-lptab="lp" aria-selected="false">홍보 랜딩<small class="lpt-s">상시 상품 안내</small></button><button role="tab" data-lptab="event" aria-selected="false">이벤트 페이지<small class="lpt-s">기간 행사·선물</small></button><button role="tab" data-lptab="db" aria-selected="true">신청 DB <span class="tag lp-dbn" hidden></span><small class="lpt-s">들어온 신청</small></button><button role="tab" data-lptab="stat" aria-selected="false">📊 성과<small class="lpt-s">조회·신청·계약</small></button></div>
       <div class="lp-why"><b class="lpw-h">💡 언제 무엇을 보낼까요?</b><div class="lpw-g">
         <button type="button" data-lptab="hp"><span>처음 인사·소개</span><b>개인페이지</b></button>
         <button type="button" data-lptab="apply"><span>설계 동의 1:1</span><b>고객 동의 링크</b></button>
@@ -2108,7 +2108,7 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
     <!-- HOMEPAGE (개인페이지) -->
     <section data-view="homepage" hidden>
       <div class="row between"><div><h1>고객잇기 <small class="h1-paren">(랜딩페이지)</small></h1></div><span class="pill" id="hp2-st"></span></div>
-      <div class="cattabs lptabs" role="tablist" style="margin-top:12px"><button role="tab" data-lptab="hp" aria-selected="true">개인페이지</button><button role="tab" data-lptab="apply" aria-selected="false">고객 동의 링크</button><button role="tab" data-lptab="lp" aria-selected="false">홍보 랜딩</button><button role="tab" data-lptab="event" aria-selected="false">이벤트 페이지</button><button role="tab" data-lptab="db" aria-selected="false">신청 DB <span class="tag lp-dbn" hidden></span></button><button role="tab" data-lptab="stat" aria-selected="false">📊 성과</button></div>
+      <div class="cattabs lptabs" role="tablist" style="margin-top:12px"><button role="tab" data-lptab="hp" aria-selected="true">개인페이지<small class="lpt-s">첫 인사·소개</small></button><button role="tab" data-lptab="apply" aria-selected="false">고객 동의 링크<small class="lpt-s">1:1 설계 동의</small></button><button role="tab" data-lptab="lp" aria-selected="false">홍보 랜딩<small class="lpt-s">상시 상품 안내</small></button><button role="tab" data-lptab="event" aria-selected="false">이벤트 페이지<small class="lpt-s">기간 행사·선물</small></button><button role="tab" data-lptab="db" aria-selected="false">신청 DB <span class="tag lp-dbn" hidden></span><small class="lpt-s">들어온 신청</small></button><button role="tab" data-lptab="stat" aria-selected="false">📊 성과<small class="lpt-s">조회·신청·계약</small></button></div>
       <div class="lp-why"><b class="lpw-h">💡 언제 무엇을 보낼까요?</b><div class="lpw-g">
         <button type="button" data-lptab="hp"><span>처음 인사·소개</span><b>개인페이지</b></button>
         <button type="button" data-lptab="apply"><span>설계 동의 1:1</span><b>고객 동의 링크</b></button>
@@ -6253,7 +6253,7 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 <script src="online.js?v=35"></script>
 <!-- 가설계 화면 삭제 (2026-11-25 대표 지시) -->
 <script src="autosend.js?v=3"></script>
-<script src="cardsend.js?v=34"></script><script src="msgplus.js?v=3"></script><script src="strategy.js?v=3"></script><script src="designreq.js?v=8"></script><script src="adcomply.js?v=12"></script><script src="landing-render.js?v=4"></script><script src="landing.js?v=11"></script><script src="custplus.js?v=1"></script><script src="custrel.js?v=1"></script>
+<script src="cardsend.js?v=34"></script><script src="msgplus.js?v=3"></script><script src="strategy.js?v=3"></script><script src="designreq.js?v=8"></script><script src="adcomply.js?v=13"></script><script src="landing-render.js?v=4"></script><script src="landing.js?v=11"></script><script src="custplus.js?v=1"></script><script src="custrel.js?v=1"></script>
 <script src="notify.js?v=6"></script><script src="lp-motion.js?v=1" defer></script><script src="app-motion.js?v=1" defer></script><script src="demo-guard.js?v=4" defer></script><script src="legal-inline.js?v=1" defer></script><script src="ai-consent.js?v=6"></script><script src="doc-vault.js?v=1" defer></script>
 <script>
 /* 앱 설치 (바탕화면·홈 화면 아이콘) */
