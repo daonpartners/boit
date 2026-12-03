@@ -114,10 +114,10 @@ Deno.serve(async (req) => {
         if (!/^[0-9a-f-]{36}$/.test(uid)) return json({ error: "bad_user", message: "회원을 찾지 못했습니다." }, 400);
         const plan = String(b.plan || "");
         if (!plan) { await db.from("boit_plan").delete().eq("user_id", uid); return json({ ok: true, removed: true }); }
-        if (!["pro", "premium", "grow"].includes(plan)) return json({ error: "bad_plan", message: "요금제가 올바르지 않습니다." }, 400);
+        if (!["pro", "lite", "premium", "grow"].includes(plan)) return json({ error: "bad_plan", message: "요금제가 올바르지 않습니다." }, 400);
         const exp = String(b.expires || "");
         if (exp && !/^\d{4}-\d{2}-\d{2}$/.test(exp)) return json({ error: "bad_date", message: "만료일 형식이 올바르지 않습니다." }, 400);
-        const row = { user_id: uid, plan, yearly: !!b.yearly && plan === "pro", expires: exp || null, note: String(b.note || "").slice(0, 100), updated_at: new Date().toISOString(), updated_by: user.id };
+        const row = { user_id: uid, plan, yearly: !!b.yearly && (plan === "pro" || plan === "lite"), expires: exp || null, note: String(b.note || "").slice(0, 100), updated_at: new Date().toISOString(), updated_by: user.id };
         const { error } = await db.from("boit_plan").upsert(row);
         if (error) return json({ error: "db", message: error.message }, 500);
         return json({ ok: true, row });

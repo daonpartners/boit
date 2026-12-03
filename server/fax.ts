@@ -84,7 +84,7 @@ async function planOk(uid: string) {
   return String(data.expires) >= today;
 }
 // 충전금 확인 (2026-11-22): 이번 달 포함 건수를 다 쓴 회원은 충전금이 7장분(장당 70원 × 7 = 490원) 이상 있어야 발송
-const PAGE_PRICE = 70, OVER_PRICE = PAGE_PRICE * 7, INC: Record<string, number> = { trial: 3, grow: 30, pro: 40, premium: 100 }; // 2026-11-25: 7일 체험 3건 (체험은 충전금 사용 안 함)
+const PAGE_PRICE = 70, OVER_PRICE = PAGE_PRICE * 7, INC: Record<string, number> = { trial: 3, lite: 3, grow: 30, pro: 40, premium: 100 }; // 2026-11-25: 7일 체험 3건 (체험은 충전금 사용 안 함)
 async function cashOk(uid: string) {
   const { data: p } = await db.from("boit_plan").select("plan").eq("user_id", uid).maybeSingle();
   const inc = INC[p?.plan || ""] || 0;
