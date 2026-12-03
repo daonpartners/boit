@@ -6205,7 +6205,7 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 <script src="online.js?v=35"></script>
 <!-- 가설계 화면 삭제 (2026-11-25 대표 지시) -->
 <script src="autosend.js?v=3"></script>
-<script src="cardsend.js?v=34"></script><script src="msgplus.js?v=3"></script><script src="strategy.js?v=1"></script><script src="designreq.js?v=1"></script><script src="landing-render.js?v=1"></script><script src="landing.js?v=1"></script><script src="custplus.js?v=1"></script>
+<script src="cardsend.js?v=34"></script><script src="msgplus.js?v=3"></script><script src="strategy.js?v=1"></script><script src="designreq.js?v=1"></script><script src="landing-render.js?v=1"></script><script src="landing.js?v=1"></script><script src="custplus.js?v=1"></script><script src="custrel.js?v=1"></script>
 <script src="notify.js?v=6"></script><script src="lp-motion.js?v=1" defer></script><script src="app-motion.js?v=1" defer></script><script src="demo-guard.js?v=3" defer></script><script src="legal-inline.js?v=1" defer></script><script src="ai-consent.js?v=6"></script><script src="doc-vault.js?v=1" defer></script>
 <script>
 /* 앱 설치 (바탕화면·홈 화면 아이콘) */
@@ -6252,6 +6252,6 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 .sec-h .btn{padding:6px 12px;font-size:13px;min-height:0}.sec-tl .sec-h .note{color:#5E5A80}.sec-tl #cd-timeline{font-size:14px}.sec-tl #cd-timeline .note{color:#4E5A56}
 </style>
 <script>(function(){ if(typeof renderCInfo!=="function") return; const o=renderCInfo; window.renderCInfo=renderCInfo=function(c){ o.apply(this,arguments); const el=document.getElementById("cd-info"); if(!el) return;
-  el.querySelectorAll("dt").forEach(dt=>{ if(/^(메모|자동 문자|문자 수신)$/.test(dt.textContent.trim())){ const dd=dt.nextElementSibling; if(dd&&dd.tagName==="DD") dd.classList.add("w"); } });
+  el.querySelectorAll("dt").forEach(dt=>{ if(/^(메모|자동 문자|문자 수신|관계)$/.test(dt.textContent.trim())){ const dd=dt.nextElementSibling; if(dd&&dd.tagName==="DD") dd.classList.add("w"); } });
   /* 넓은 줄 앞에 짝이 안 맞는 좁은 칸이 오면 그 칸도 넓게 */
   let col=0; [...el.children].forEach(n=>{ if(n.tagName!=="DD") return; if(n.classList.contains("w")){ col=0; return; } col++; const nx=n.nextElementSibling&&n.nextElementSibling.nextElementSibling; if(col%2===1&&(!nx||nx.classList.contains("w"))) n.classList.add("w"), col=0; }); }; })();</script>
