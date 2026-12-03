@@ -14,7 +14,7 @@ const pop=o=>(window.csPop?window.csPop(o):(o&&alert(o.title+(o.sub?"\n"+o.sub:"
 const okPop=(t,s)=>pop({kind:"ok",title:t,sub:s||"",btns:[{t:"확인",primary:true}]});
 if(typeof cloudSnap==="function"){ const orig=cloudSnap; window.cloudSnap=cloudSnap=function(){ const s=orig.apply(this,arguments); if(s&&s.me){ s.me.mgrs=ME.mgrs||[]; s.me.dreq=(ME.dreq||[]).slice(0,300); } return s; }; }
 const PRODS=["암·뇌·심","실손","간병·치매","수술비","운전자","어린이","종신","연금","치아","화재·배상","자동차","기타"];
-const ST=["의뢰함","설계서 받음","고객 제안","계약","보류"];
+const ST=["의뢰함","설계서 받음","고객 제안","계약","보류"], FLOW=ST.slice(0,4);
 const F={cust:null,name:"",birth:"",sex:"",job:"",prods:[],budget:"",hx:"",memo:"",mgr:null};
 const d8=v=>{ const s=dg(v); return s.length===8?`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6)}`:v; };
 const age=b=>{ const m=String(b||"").match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m) return ""; const n=new Date(Date.now()+9*3600e3); let a=n.getUTCFullYear()-m[1]; if(n.getUTCMonth()+1<+m[2]||(n.getUTCMonth()+1==+m[2]&&n.getUTCDate()<+m[3])) a--; return a; };
@@ -54,7 +54,12 @@ function render(){ const root=$("#dr-root"); if(!root) return; if(!$("#dr-css"))
       <div class="dr-send"><button type="button" class="btn dr-kakao" data-drgo="kakao">💬 카톡으로 의뢰하기</button></div>
       <ol class="dr-how"><li><b>위 노란 버튼</b>을 누르면 글이 <b>자동으로 복사</b>됩니다</li><li><b>카카오톡</b>에서 <b>매니저 대화방</b>을 엽니다</li><li>글 쓰는 칸에 <b>붙여넣기</b> 후 <b>전송</b><small>PC: 칸을 누르고 Ctrl+V · 휴대폰: 칸을 길게 눌러 [붙여넣기]</small></li></ol>
       <p class="note" style="margin:6px 0 0">보잇은 글만 만들어 줍니다. 전송은 내 카톡으로 하며, 의뢰 기록에는 병력 내용을 남기지 않습니다. 병력은 고객 동의를 받은 범위에서만 보내세요.</p></div>
-    <div class="panel"><h2 style="margin:0 0 6px">의뢰 기록 <small class="note">${H.length}건</small></h2><div class="dr-hist">${H.slice(0,30).map((h,i)=>`<div class="dr-h"><span class="dr-d">${esc(h.at.slice(5).replace("-","."))}</span><b>${esc(h.name)}</b><span class="note">${esc(h.mgr||"")}${h.prods?" · "+esc(h.prods):""}</span><select data-drst="${i}">${ST.map(s=>`<option ${h.st===s?"selected":""}>${s}</option>`).join("")}</select></div>`).join("")||'<p class="note">아직 없습니다.</p>'}</div></div>
+    <div class="panel"><h2 style="margin:0 0 8px">의뢰 진행판 <small class="note">${H.length}건 · 단계를 눌러 바꾸세요</small></h2>
+      <div class="dr-sum">${FLOW.map((s,k)=>`<div class="dr-sb s${k}"><b>${H.filter(h=>h.st===s).length}</b><span>${s}</span></div>`).join('<i class="dr-ar">›</i>')}</div>
+      ${H.some(h=>h.st==="보류")?`<p class="note" style="margin:4px 0 0">보류 ${H.filter(h=>h.st==="보류").length}건</p>`:""}
+      <div class="dr-hist">${H.slice(0,30).map((h,i)=>{ const cur=FLOW.indexOf(h.st), hold=h.st==="보류";
+        return `<div class="dr-h${hold?" hold":""}"><div class="dr-ht"><span class="dr-d">${esc(h.at.slice(5,10).replace("-","."))}</span><b>${esc(h.name)}</b><span class="note">${esc(h.prods||"")}</span></div>
+        <div class="dr-step">${FLOW.map((s,k)=>`<button type="button" data-drstep="${i}|${s}" class="${!hold&&k<=cur?"on s"+cur:""}${k===cur&&!hold?" cur":""}">${k+1}. ${s}</button>`).join("")}<button type="button" data-drstep="${i}|보류" class="dr-hold${hold?" on":""}">보류</button></div></div>`; }).join("")||`<div class="dr-empty"><b>의뢰하면 여기서 단계별로 관리됩니다</b><div class="dr-step">${FLOW.map((s,k)=>`<button type="button" disabled>${k+1}. ${s}</button>`).join("")}</div></div>`}</div></div>
   </div></div>`; }
 function mgrEdit(id){ const m=mgrs().find(x=>x.id===id)||{};
   pop({kind:"ask",title:id?"매니저 수정":"매니저 추가",btns:[{t:"취소"}]}); const w=$("#cs-pop .cp-box"); if(!w) return;
@@ -84,12 +89,13 @@ document.addEventListener("click",e=>{ const t=e.target; if(!t.closest||!t.close
   const c=t.closest("[data-drc]"); if(c){ const cu=CUSTOMERS.find(x=>x.id===+c.dataset.drc); if(cu) pick(cu); return; }
   const sx=t.closest("[data-drsex]"); if(sx){ F.sex=F.sex===sx.dataset.drsex?"":sx.dataset.drsex; render(); return; }
   const p=t.closest("[data-drp]"); if(p){ const v=p.dataset.drp; F.prods=F.prods.includes(v)?F.prods.filter(x=>x!==v):[...F.prods,v]; render(); return; }
+  const sp=t.closest("[data-drstep]"); if(sp){ const [i,v]=sp.dataset.drstep.split("|"); const h=(ME.dreq||[])[+i]; if(h){ h.st=(v==="보류"&&h.st==="보류")?"의뢰함":v; save(); render(); } return; }
   if(t.closest("[data-drmadd]")){ mgrEdit(null); return; }
   const me=t.closest("[data-drmed]"); if(me){ e.preventDefault(); mgrEdit(+me.dataset.drmed); return; }
   const g=t.closest("[data-drgo]"); if(g){ send(g.dataset.drgo); return; } });
 document.addEventListener("change",e=>{ const t=e.target; if(!t.closest||!t.closest("#dr-root")) return;
   if(t.dataset.drm){ F.mgr=+t.dataset.drm; render(); }
-  if(t.dataset.drst!=null){ const h=ME.dreq[+t.dataset.drst]; if(h){ h.st=t.value; save(); okPop("상태를 바꿨습니다",`${h.name} · ${t.value}`); } } });
+  if(false&&t.dataset.drst!=null){ const h=ME.dreq[+t.dataset.drst]; if(h){ h.st=t.value; save(); okPop("상태를 바꿨습니다",`${h.name} · ${t.value}`); } } });
 mount(); new MutationObserver(()=>{ mount(); const s=$('section[data-view="designreq"]'); if(s&&!s.hidden&&$("#dr-root")&&!$("#dr-root").children.length) render(); }).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"]});
 const CSS=`.dr-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.dr-l h2{font-size:16px;margin:14px 0 6px;color:#0E5A46}.dr-l h2:first-child{margin-top:0}.dr-r{display:flex;flex-direction:column;gap:12px}
 .dr-g3{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:8px}.dr-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dr-req::after{content:" *";color:#E03131}
@@ -98,7 +104,17 @@ const CSS=`.dr-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr
 #dr-hits{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.dr-hit{border:1px solid #9FD5BF;background:#F0FAF5;border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer}.dr-hit small{color:var(--muted)}
 .dr-mgrs{display:flex;flex-direction:column;gap:6px;margin-top:8px}.dr-m{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}.dr-m.on{border-color:#0E7A5F;background:#F0FAF5}.dr-m span{flex:1;display:flex;flex-direction:column}.dr-m small{color:var(--muted)}.dr-m em{align-self:flex-start;font-style:normal;font-size:11px;background:#0E7A5F;color:#fff;border-radius:6px;padding:1px 6px}
 .dr-warn{background:#FFF3BF;border-radius:8px;padding:8px 10px;margin:0}.dr-send{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.dr-send .btn.primary{flex:1}.dr-how{margin:10px 0 0;padding:10px 12px 10px 30px;background:#FFFBE0;border:1.5px solid #F5D90A;border-radius:12px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5}.dr-how li::marker{font-weight:800;color:#8A6D00}.dr-how small{display:block;color:#7A6A2A;font-size:12.5px}.dr-kakao{flex:1;background:#FEE500!important;border-color:#FEE500!important;color:#3A1D1D!important;font-weight:800;font-size:15px}
-.dr-hist{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}.dr-h{display:grid;grid-template-columns:70px 80px 1fr auto;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid #EEF2F0;font-size:13.5px}.dr-d{color:var(--muted)}
+.dr-hist{display:flex;flex-direction:column;gap:8px;max-height:520px;overflow:auto;margin-top:10px}
+.dr-h{border:1px solid #E9ECEF;border-radius:12px;padding:9px 10px;background:#fff}.dr-h.hold{background:#F8F9FA;opacity:.75}
+.dr-ht{display:flex;gap:8px;align-items:baseline;margin-bottom:6px}.dr-d{color:#868E96;font-size:12px;min-width:38px}.dr-ht .note{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-step{display:flex;gap:4px;flex-wrap:wrap}.dr-step button{border:1px solid #DEE2E6;background:#F8F9FA;color:#868E96;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
+.dr-step button.on{color:#fff;border-color:transparent}.dr-step button.cur{box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(0,0,0,.15)}
+.dr-step button.on.s0{background:#4C6EF5}.dr-step button.on.s1{background:#7048E8}.dr-step button.on.s2{background:#F08C00}.dr-step button.on.s3{background:#0CA678}
+.dr-step .dr-hold{margin-left:auto}.dr-step .dr-hold.on{background:#868E96;color:#fff}
+.dr-sum{display:flex;align-items:center;gap:4px}.dr-ar{color:#ADB5BD;font-style:normal;font-weight:800}
+.dr-sb{flex:1;text-align:center;border-radius:10px;padding:6px 2px;color:#fff}.dr-sb b{display:block;font-size:20px;line-height:1.1}.dr-sb span{font-size:11.5px;font-weight:700}
+.dr-sb.s0{background:#4C6EF5}.dr-sb.s1{background:#7048E8}.dr-sb.s2{background:#F08C00}.dr-sb.s3{background:#0CA678}
+.dr-empty{border:1px dashed #CED4DA;border-radius:12px;padding:12px;text-align:center}.dr-empty b{display:block;margin-bottom:8px;color:#495057;font-size:13.5px}.dr-empty .dr-step{justify-content:center}
 .dr-mf{display:flex;flex-direction:column;gap:6px;text-align:left}
 @media(max-width:900px){.dr-two{grid-template-columns:1fr}.dr-g3{grid-template-columns:1fr 1fr}}`;
 })();
