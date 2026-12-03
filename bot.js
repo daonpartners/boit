@@ -30,6 +30,8 @@ const useOne=()=>{ try{ localStorage.setItem(dkey(),usedToday()+1); }catch(e){} 
 const isAdm=()=>!!(window.BOIT_ACCESS&&window.BOIT_ACCESS.admin);
 /* 2026-12-03 대표 지시: 관리자·유료회원(이용권)은 횟수 제한 없음, 무료회원만 월 3회 */
 /* 2026-12-03 대표 지적: 로그인 안 한 첫 화면에서 아무나 질문 가능했던 문제 → 로그인 회원만 */
+/* 서버가 로그인 회원인지 확인하도록 로그인 토큰을 함께 보냄 (2026-12-03) */
+async function tokenOf(){ try{ const r=await CLOUD.sb.auth.getSession(); return (r&&r.data&&r.data.session&&r.data.session.access_token)||""; }catch(e){ return ""; } }
 const authed=()=>typeof CLOUD!=="undefined"&&!!(CLOUD&&CLOUD.user);
 function left(){ const el=document.getElementById("bt-left"); if(!authed()){ if(el) el.textContent="로그인 후 사용"; return 0; } if(isAdm()){ if(el) el.textContent="관리자 · 제한 없음"; return Infinity; }
   if(!isFree()){ if(el) el.textContent="이용권 · 제한 없음"; return Infinity; }
@@ -50,7 +52,7 @@ async function ask(q0){ if(busy) return; const q=mask(q0).trim().slice(0,500); i
   const hi=$("#bt-body .bt-hi"); if(hi) hi.remove();
   add("u",esc(q)); busy=true; $("#bt-in").disabled=true; $("#bt-send").disabled=true;
   const L=add("b wait","보잇이 답을 만드는 중… 0초"), t0=Date.now(), tk=setInterval(()=>{ L.textContent="보잇이 답을 만드는 중… "+Math.round((Date.now()-t0)/1000)+"초"; },1000);
-  try{ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,history:H.slice(-2),app:"boit",weather:WX_ASK.test(q)?await weather():""})}); const d=await r.json().catch(()=>({}));
+  try{ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,history:H.slice(-2),app:"boit",token:await tokenOf(),weather:WX_ASK.test(q)?await weather():""})}); const d=await r.json().catch(()=>({}));
     L.remove(); if(d.success&&d.answer){ if(isFree()) useOne(); left(); H.push({q,a:String(d.answer).slice(0,1500)}); if(H.length>4) H.shift(); const M=add("b",fmt(d.answer)+'<div class="bt-ai">AI가 만든 답변입니다 · 약관 원문으로 확인하세요</div>'+(TTS?`<div class="bt-say"><button type="button" class="bt-tts" data-bttts>🔊 읽어주기</button></div>`:"")); M._raw=String(d.answer); }
     else add("b",esc(d.answer||d.error||"답을 가져오지 못했습니다. 잠시 후 다시 물어봐 주세요.")); }
   catch(e){ L.remove(); add("b","인터넷 연결 문제로 답을 가져오지 못했습니다."); }
