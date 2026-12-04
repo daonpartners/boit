@@ -27,12 +27,11 @@ function parse(txt){ const out=[]; let cur=null; String(txt||"").split("\n").for
   if(!cur){ cur={co:"",lines:[]}; out.push(cur); } cur.lines.push(l.replace(/^[·•\-]\s*/,"")); }); return out; }
 /* 2026-12-03 대표 지시: 글만 빼곡해 눈 아프고 구분이 어려움 → 번호 배지·주제 색·핵심어 색·항목 나누기 */
 function hl(t){ return esc(t)
-  .replace(/(~?\d{2}\.\d{1,2}\.\d{1,2}|(?<![\d.])~?(?:1[0-2]|0?[1-9])[./](?:3[01]|[12]\d|0?[1-9])(?:\([월화수목금토일]\))?(?![\d.%억만천배종개년세]))/g,'<i class="k-dt">$1</i>')
+  /* 2026-12-04 대표 지시: 숫자·날짜 색칠·형광펜 빼고 — 중요한 담보는 진한 굵은 글씨, 크게 바뀌는 것(불가·인상·신설 등)만 색 */
+  .replace(/((?:[가-힣·]{1,7}[가-깋깍-힣](?<![면고서며는은을를이가에도로와과의]) )?[가-힣A-Za-z()Ⅰ-Ⅹ·]*(?:통합치료비|치료비|진단비|수술비|입원일당|사용일당|입원비|간병비|일당))/g,'<b class="k-cov">$1</b>')
   .replace(/(판매중지|판매 중지|중지|종료|불가|축소|폐지)/g,'<i class="k-end">$1</i>')
   .replace(/(인상|↑)/g,'<i class="k-up">$1</i>')
-  .replace(/(완화|상향|확대|신설|출시|신규|탑재|PASS|면제)/g,'<i class="k-new">$1</i>')
-  .replace(/((?<![\d.])\d[\d,.]*\s*(?:억|천만|만원|만|천|%|세|일|종|년납|년|배|개))/g,"<b>$1</b>")
-  .replace(/→/g,'<i class="k-ar">→</i>'); }
+  .replace(/(완화|상향|확대|신설|출시|면제)/g,'<i class="k-new">$1</i>'); }
 /* 괄호 밖의 쉼표·슬래시에서만 나눔 */
 function splitTop(t,seps){ const out=[]; let d=0,cur=""; for(let i=0;i<t.length;i++){ const c=t[i]; if("([".includes(c)) d++; if(")]".includes(c)) d=Math.max(0,d-1);
   if(!d){ const hit=seps.find(x=>t.startsWith(x,i)); if(hit){ if(cur.trim()) out.push(cur.trim()); cur=""; i+=hit.length-1; continue; } } cur+=c; } if(cur.trim()) out.push(cur.trim()); return out; }
@@ -60,7 +59,7 @@ function render(){ const root=$("#st-root"); if(!root) return; if(!$("#st-css"))
   root.innerHTML=`<div class="st-top"><select id="st-mon">${S.data.map(m=>`<option value="${m.key}" ${m.key===M.key?"selected":""}>${esc(m.label)}</option>`).join("")}</select>
     <div class="st-tabs">${[["issue","이달 이슈"],["nonlife","손해보험"],["life","생명보험"]].map(([k,t])=>`<button type="button" data-sttab="${k}" class="${S.tab===k?"on":""}" ${(k==="issue"?M.issue:k==="life"?M.life:M.nonlife)?"":"disabled"}>${t}</button>`).join("")}</div>
     <input id="st-q" type="search" placeholder="보험사·상품·담보 검색" value="${esc(S.q)}" autocomplete="off"></div>
-  ${!src?'<p class="note">이 달 자료가 없습니다.</p>':S.tab==="issue"?`<div class="st-legend"><i class="k-up">인상·개정</i><i class="k-end">종료·중지·축소</i><i class="k-new">완화·신설·상향</i><i class="k-dt">날짜</i><b>숫자</b></div><div class="st-issue">${secs.filter(s=>!q||(s.co+s.lines.join("")).replace(/\s+/g,"").toLowerCase().includes(q)).map(issueCard).join("")}</div>`:
+  ${!src?'<p class="note">이 달 자료가 없습니다.</p>':S.tab==="issue"?`<div class="st-legend"><b class="k-cov">중요 담보</b><i class="k-up">인상</i><i class="k-end">불가·종료·축소</i><i class="k-new">신설·완화·상향</i></div><div class="st-issue">${secs.filter(s=>!q||(s.co+s.lines.join("")).replace(/\s+/g,"").toLowerCase().includes(q)).map(issueCard).join("")}</div>`:
   `<div class="st-two"><div class="st-cos">${list.map(s=>`<button type="button" data-stco="${esc(s.co)}" class="${cur&&s.co===cur.co?"on":""}"><b>${esc(s.co)}</b><span>${esc((s.lines[0]||"").slice(0,40))}…</span></button>`).join("")||'<p class="note">검색 결과가 없습니다.</p>'}</div>
    <div class="st-det">${cur?`<h2>${esc(cur.co)}</h2><span class="st-tag">${S.tab==="life"?"생명보험":"손해보험"} · ${esc(M.label)}</span><ul>${cur.lines.map(detLine).join("")}</ul>`:""}</div></div>`}
   <p class="note" style="margin-top:10px">보험사 판매자료를 요약한 설계사 참고용입니다. 고객 안내 전 보험사 최신 자료·약관으로 확인하세요. 고객에게 그대로 배포하면 안 됩니다.</p>`; }
@@ -83,12 +82,12 @@ const CSS=`.st-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;backg
 .st-note{font-size:12.5px!important;color:var(--muted);background:#F7F8F8;border-radius:8px;padding:6px 10px;margin-top:8px!important}
 .st-prod{border-top-color:#7048E8!important}.st-iss{border-top-color:#F08C00!important}
 .st-sub{margin:4px 0 0!important;padding-left:18px!important;gap:2px!important;list-style:circle}.st-sub li{font-size:14px!important;color:#3C4A46}
-#st-root i.k-up,#st-root i.k-end,#st-root i.k-new,#st-root i.k-dt{font-style:normal;font-weight:800;border-radius:4px;padding:0 3px;display:inline;position:static}
-#st-root .k-up{color:#D9480F;background:#FFF4E6}#st-root .k-end{color:#C92A2A;background:#FFF0F0}#st-root .k-new{color:#0B7A57;background:#E6FCF5}#st-root .k-dt{color:#5F3DC4;background:#F3F0FF}#st-root i.k-ar{font-style:normal;color:#1C7ED6;font-weight:800;display:inline}
+#st-root i.k-up,#st-root i.k-end,#st-root i.k-new,#st-root i.k-dt{font-style:normal;font-weight:800;border-radius:0;padding:0;display:inline;position:static}
+#st-root .k-up{color:#E8590C;background:none}#st-root .k-end{color:#E03131;background:none}#st-root .k-new{color:#1971C2;background:none}#st-root b.k-cov{color:#0B1F1A;font-weight:800;background:none;padding:0}#st-root .k-dt{color:#5F3DC4;background:#F3F0FF}#st-root i.k-ar{font-style:normal;color:#1C7ED6;font-weight:800;display:inline}
 .st-legend i,.st-legend b{padding:2px 8px!important}
 @media(max-width:1000px){.st-issue{grid-template-columns:1fr}}.st-card{background:#fff;border:1px solid var(--line);border-top:4px solid #0E7A5F;border-radius:14px;padding:14px}.st-card h3{margin:0 0 6px;font-size:16px}.st-card p{margin:4px 0;line-height:1.65;font-size:14px}
 .st-two{display:grid;grid-template-columns:300px 1fr;gap:12px;margin-top:12px;align-items:start}.st-cos{display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;max-height:70vh;overflow:auto}
 .st-cos button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;border-left:4px solid transparent}.st-cos button span{font-size:12px;color:var(--muted)}.st-cos button.on{background:#E7F6EF;border-left-color:#0E7A5F}.st-cos button:hover{background:#F4F7F6}
-.st-det{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}.st-det h2{margin:0 0 6px;font-size:22px}.st-tag{display:inline-block;background:#E7F0FF;color:#1C4FA0;border-radius:8px;padding:3px 10px;font-size:12.5px;font-weight:700}.st-det ul{margin:12px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:9px}.st-det li{line-height:1.7;font-size:15px}.st-det b,.st-card b{color:#0E5A46;background:#E3F4EE;border-radius:4px;padding:0 2px}
+.st-det{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}.st-det h2{margin:0 0 6px;font-size:22px}.st-tag{display:inline-block;background:#E7F0FF;color:#1C4FA0;border-radius:8px;padding:3px 10px;font-size:12.5px;font-weight:700}.st-det ul{margin:12px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:9px}.st-det li{line-height:1.7;font-size:15px}.st-det b,.st-card b{color:#0B1F1A;background:none;padding:0}
 @media(max-width:760px){.st-two{grid-template-columns:1fr}.st-cos{max-height:none}}`;
 })();
