@@ -55,15 +55,15 @@ const KL={lead:["신청","#DDF5EA","#0B6B4F"],bday:["생일","#FFF4CC","#7A5A00"
 function todo(){ const el=q("#hb-todo"); if(!el) return; const t=today(), L=dayItems(t); const n=L.length, dn=L.filter(isDone).length, pct=n?Math.round(dn/n*100):0;
   const who=x=>x.c!=null?`<button type="button" class="lnk" data-open="${x.c}">${E(typeof custName==="function"?custName(x.c):"")}</button> `:"";
   el.innerHTML=`<div class="row between"><h2>오늘 할 일</h2><span class="hb-cnt">${n?`${n}개 중 ${dn}개 완료`:""}</span></div><div class="hb-bar"><i style="width:${pct}%"></i></div>
-  <div class="hb-list">${L.map(x=>{ const k=KL[x.k], dn=isDone(x); return `<div class="hb-it${dn?" done":""}"><input type="checkbox" aria-label="완료" data-hbtd="${E(x.key)}" ${dn?"checked":""}><span class="hb-t">${who(x)}${E(x.t)}${x.late?' <b class="hb-late">지남</b>':""}</span>${x.k==="bday"&&!dn?`<button type="button" class="btn sm" data-cardb="${x.c}">생일 카드</button>`:""}<span class="hb-tag" style="background:${k[1]};color:${k[2]}">${k[0]}</span>${x.mine?`<button type="button" class="hb-x" data-hbdel="${x.id}" aria-label="삭제">×</button>`:""}</div>`; }).join("")||'<p class="empty" style="margin:6px 0">오늘 할 일이 없습니다.</p>'}</div>
+  <div class="hb-list">${L.slice().sort((a,b)=>isDone(a)-isDone(b)).map(x=>{ const k=KL[x.k], dn=isDone(x); return `<div class="hb-it${dn?" done":""}"><input type="checkbox" aria-label="완료" data-hbtd="${E(x.key)}" ${dn?"checked":""}><span class="hb-tag" style="background:${k[1]};color:${k[2]}">${k[0]}</span><span class="hb-t" title="${E((x.c!=null&&typeof custName==="function"?custName(x.c)+" · ":"")+x.t)}">${who(x)}${E(x.t)}</span>${x.late&&!dn?'<b class="hb-late">지남</b>':""}${x.k==="bday"&&!dn?`<button type="button" class="btn sm" data-cardb="${x.c}">생일 카드</button>`:""}${x.mine?`<button type="button" class="hb-x" data-hbdel="${x.id}" aria-label="삭제">×</button>`:""}</div>`; }).join("")||'<p class="empty" style="margin:6px 0">오늘 할 일이 없습니다.</p>'}</div>
   <form class="hb-add" id="hb-add"><label for="hb-new" class="sr">할 일 추가</label><input id="hb-new" maxlength="80" autocomplete="off" placeholder="+ 할 일 추가 (예: 김○○ 증권 전달)"><input id="hb-newd" type="date" aria-label="날짜" value="${SEL||t}"><button class="btn primary" type="submit">추가</button></form>`; }
 function week(){ const el=q("#hb-week"); if(!el) return; const t=today(), d0=new Date(t+"T00:00:00"); const mon=new Date(d0); mon.setDate(d0.getDate()-((d0.getDay()+6)%7));
   const days=[...Array(7)].map((_,i)=>{ const x=new Date(mon); x.setDate(mon.getDate()+i); return kd(x); }); if(!SEL||!days.includes(SEL)) SEL=t;
   const cell=d=>{ const L=dayItems(d), c={}; L.forEach(x=>c[x.k]=(c[x.k]||0)+1); const dt=new Date(d+"T00:00:00");
-    return `<button type="button" class="hb-day${d===SEL?" sel":""}${d===t?" now":""}" data-hbday="${d}" aria-pressed="${d===SEL}"><span class="dw">${"일월화수목금토"[dt.getDay()]}</span><b>${dt.getMonth()+1}/${dt.getDate()}</b><span class="dots">${["lead","bday","exp","call","mine"].filter(k=>c[k]).map(k=>`<span class="dt ${k}">${KL[k][0].slice(0,1)}${c[k]}</span>`).join("")||'<span class="dt none">—</span>'}</span></button>`; };
+    return `<button type="button" class="hb-day${d===SEL?" sel":""}${d===t?" now":""}" data-hbday="${d}" aria-pressed="${d===SEL}"><span class="dw">${"일월화수목금토"[dt.getDay()]}</span><b>${dt.getMonth()+1}/${dt.getDate()}</b><span class="dots">${["lead","bday","exp","call","mine"].filter(k=>c[k]).map(k=>`<i class="dt ${k}" title="${KL[k][0]} ${c[k]}">${c[k]}</i>`).join("")}</span>${d===t?'<span class="now-l">오늘</span>':""}</button>`; };
   const S2=dayItems(SEL), sd=new Date(SEL+"T00:00:00");
-  el.innerHTML=`<div class="row between"><h2>이번 주 일정</h2><span class="hb-cnt">생일 · 만기 · 연락 · 할 일</span></div><div class="hb-days">${days.map(cell).join("")}</div>
-  <div class="hb-sel"><b>${sd.getMonth()+1}월 ${sd.getDate()}일 (${"일월화수목금토"[sd.getDay()]})</b>${S2.length?S2.map(x=>`<div class="hb-si"><span class="hb-tag" style="background:${KL[x.k][1]};color:${KL[x.k][2]}">${KL[x.k][0]}</span>${x.c!=null?`<button type="button" class="lnk" data-open="${x.c}">${E(custName(x.c))}</button>`:""} <span class="hb-st">${E(x.t)}</span></div>`).join(""):'<p class="note" style="margin:4px 0 0">일정 없음</p>'}</div>`; }
+  el.innerHTML=`<div class="row between"><h2>이번 주 일정</h2><span class="hb-lg">${["lead","bday","exp","call","mine"].map(k=>`<span><i class="dt ${k}"></i>${KL[k][0]}</span>`).join("")}</span></div><div class="hb-days">${days.map(cell).join("")}</div>
+  ${SEL===t?'<p class="hb-hint">날짜를 누르면 그날 일정을 볼 수 있어요 · 오늘 일정은 왼쪽 오늘 할 일에 있어요</p>':`<div class="hb-sel"><b>${sd.getMonth()+1}월 ${sd.getDate()}일 (${"일월화수목금토"[sd.getDay()]})</b>${S2.length?S2.map(x=>`<div class="hb-si"><span class="hb-tag" style="background:${KL[x.k][1]};color:${KL[x.k][2]}">${KL[x.k][0]}</span>${x.c!=null?`<button type="button" class="lnk" data-open="${x.c}">${E(custName(x.c))}</button>`:""} <span class="hb-st">${E(x.t)}</span></div>`).join(""):'<p class="note" style="margin:4px 0 0">일정 없음</p>'}</div>`}`; }
 function flow(){ const el=q("#hb-flow"); if(!el) return; const lim=Date.now()-60*dayMs, H=S.history.filter(h=>!h.ex||true).filter(h=>(h.ts||Date.now())>=lim&&h.res!=="cancel");
   const C=[["서명·입력 대기",h=>h.res==="signwait"||h.res==="wait"],["팩스 발송",h=>!["signwait","wait","ok","cancel"].includes(h.res)],["접수 완료",h=>h.res==="ok"&&!h.paid],["지급 확인",h=>h.res==="ok"&&h.paid]];
   el.innerHTML=`<div class="row between"><h2>보험금 청구 진행판 <small class="note">최근 60일</small></h2><button class="lnk" type="button" data-go="history">청구내역 전체 보기 ›</button></div><div class="hb-cols">${C.map(([nm,f])=>{ const L=H.filter(f).sort((a,b)=>(b.res==="bad")-(a.res==="bad")||(b.ts||0)-(a.ts||0));
@@ -168,6 +168,30 @@ const css=document.createElement("style"); css.textContent=`
  #mhome .mh-f select,#mhome .mh-f input{font-size:12.5px!important;padding:9px 8px!important;height:auto}
  #mhome .mh-r{padding:10px 2px;gap:8px}#mhome .mh-r .n b{font-size:14px}#mhome .mh-r .n small{font-size:11px}#mhome .mh-r .t{font-size:12px}#mhome .mh-r .new{font-size:10px}
 }
+
+/* ===== PC 홈 정리 (2026-12-04 대표: 조잡함 → 차분하게) ===== */
+@media(min-width:761px){
+ #hb-brief{margin-bottom:12px}
+ .hb-hero{padding:18px 24px;gap:18px;border-radius:18px}.hb-hero .hb-robot{width:56px;height:56px}
+ .hb-txt{gap:6px}.hb-txt small{font-size:12px}.hb-txt h1{font-size:20px;line-height:1.4}.hb-wx{font-size:12.5px}
+ .hb-bs{gap:6px;margin-top:2px}.hb-b{min-height:34px;padding:0 14px;font-size:13px}
+ section[data-view="home"] .hsearch input{font-size:15px;padding:11px 14px 11px 44px;border-width:1.5px;border-radius:12px;background-position:14px center;background-size:19px;box-shadow:none}
+ .core3{gap:10px;margin:12px 0 0}.c3{padding:12px 16px;gap:12px;border-radius:14px;box-shadow:none}.c3i{width:40px;height:40px;border-radius:11px}.c3i svg{width:22px;height:22px}.c3t b{font-size:15.5px}.c3t small{font-size:12.5px}.c3a{font-size:20px}
+ .hb-two{gap:12px;margin-top:12px}#hb-flow,#hb-lead,#hb-ad{margin-top:12px}
+ .hb-card{padding:18px 20px}.hb-card h2,#hb-ad h2{font-size:16px!important}#hb-ad h2 + *{font-size:12px}
+}
+.hb-it{gap:10px;min-height:42px}.hb-it .hb-tag{min-width:42px;text-align:center;padding:2px 8px;font-size:11.5px}
+.hb-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;font-size:14px}.hb-it.done{opacity:.55}.hb-it.done .hb-tag{filter:grayscale(1)}
+.hb-late{flex:none;font-size:11.5px;color:#C92A2A;background:#FFF0F0;border-radius:6px;padding:1px 6px}
+.hb-lg{display:flex;gap:10px;font-size:12px;color:var(--muted);font-weight:600}.hb-lg span{display:flex;align-items:center;gap:4px}.hb-lg i.dt{width:8px;height:8px;border-radius:50%;padding:0;font-size:0}
+.hb-day{min-height:78px;padding:8px 2px;gap:3px;background:#F7F9F8;border-color:#E3EAE7}.hb-day b{font-size:15px}
+.hb-day.sel{background:#fff;color:#0E7A5F;border:2px solid #0E7A5F}.hb-day.now:not(.sel){border:1px solid #9FCFBF;background:#fff}
+.hb-day .dots{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:2px;padding:0}
+.hb-day .dt{min-width:18px;height:18px;border-radius:99px;padding:0 5px;font-size:10.5px;line-height:18px;font-style:normal;font-weight:800;text-align:center}
+.dt.lead{background:#12B886;color:#fff}.dt.bday{background:#F59F00;color:#fff}.dt.exp{background:#F76707;color:#fff}.dt.call{background:#339AF0;color:#fff}.dt.mine{background:#868E96;color:#fff}
+.hb-day .now-l{margin-top:auto;font-size:10.5px;font-weight:800;color:#0E7A5F}
+.hb-hint{margin:10px 2px 0;font-size:12.5px;color:var(--muted)}
+.hb-sel{background:#F7F9F8}
 `;
 document.head.appendChild(css);
 })();
