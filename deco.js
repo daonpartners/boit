@@ -33,7 +33,7 @@
   /* ---------- 화면 틀 ---------- */
   function shell() {
     const sec = $('section[data-view="bosang"]'); if (!sec || sec.dataset.dc) return; sec.dataset.dc = "1";
-    sec.innerHTML = `<div class="row between"><div><h1>제안서 꾸미기</h1></div><button class="lnk" type="button" data-go="aidoc">요약·비교표는 비교제안서 ›</button></div>
+    sec.innerHTML = `<div class="row between"><div><h1 style="display:flex;align-items:center;gap:8px">제안서 꾸미기 <button class="btn" type="button" data-adsmp="deco" style="height:32px;min-height:32px;padding:0 12px;font-size:13px">🔍 예시 보기</button></h1></div><button class="lnk" type="button" data-go="aidoc">요약·비교표는 비교제안서 ›</button></div>
     <div class="panel docbar" style="margin-top:14px">
       <label class="btn primary" style="cursor:pointer">설계서 PDF 올리기<input id="dc-file" type="file" accept="application/pdf,.pdf" multiple hidden></label>
       <button class="btn" id="dc-pdf" type="button" disabled>PDF 다운로드</button>

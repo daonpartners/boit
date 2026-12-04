@@ -149,7 +149,7 @@ function draw(){
     </div>
   </div>
   <div class="panel" style="margin-top:12px"><h3 class="rm-h3" style="margin:0 0 10px"><span>3</span>만들 것 고르기 <small style="font-weight:500;color:var(--muted);font-size:12px">오른쪽에 바로 미리보기</small></h3>
-    <div class="ad-modes">${[["rm","기존 보험 정리 요약","A4 2장","전·후 보험료·보장을 표로 비교 (①+② 필요)","기존 보장분석 + 설계서"],["cmp","제안 2개 비교표","A4 가로 1장","기존 | 제안1 | 제안2 나란히 비교","설계서 1~2개 (기존 보장분석은 있으면 기존 칸)"],["ai","AI 비교제안서","워드·PDF","AI가 고객 설명 문서를 써 줌 (글자 수정 가능)","설계서 (기존 보장분석은 선택)"]].map(([k,t,f,d,n])=>`<button type="button" class="ad-mode${A.mode===k?" on":""}" data-admode="${k}"><span class="ps-ok">${A.mode===k?"✓":""}</span><span><b>${t} <small>${f}</small></b><em>${d}</em></span></button>`).join("")}</div>
+    <div class="ad-modes">${[["rm","기존 보험 정리 요약","A4 2장","전·후 보험료·보장을 표로 비교 (①+② 필요)","기존 보장분석 + 설계서"],["cmp","제안 2개 비교표","A4 가로 1장","기존 | 제안1 | 제안2 나란히 비교","설계서 1~2개 (기존 보장분석은 있으면 기존 칸)"],["ai","AI 비교제안서","워드·PDF","AI가 고객 설명 문서를 써 줌 (글자 수정 가능)","설계서 (기존 보장분석은 선택)"]].map(([k,t,f,d,n])=>`<button type="button" class="ad-mode${A.mode===k?" on":""}" data-admode="${k}"><span class="ps-ok">${A.mode===k?"✓":""}</span><span><b>${t} <small>${f}</small><i class="ad-smp" role="button" tabindex="0" data-adsmp="${k}" title="예시 미리보기" aria-label="${t} 예시 미리보기">🔍</i></b><em>${d}</em></span></button>`).join("")}</div>
     ${A.mode==="ai"?`<div class="ad-go" style="margin-top:12px"><label>고객 이름<input id="ad-cname" value="${esc(S.cname||"")}" placeholder="예: 최은희"></label>
       ${F?`<div class="ad-pv"><span>지금 <b>${won(F.prem.before)}원</b></span><span>→ 변경 후 <b>${won(F.prem.after)}원</b></span><span class="${F.prem.diff>0?"dn":"up"}">${F.prem.diff>0?"+":F.prem.diff<0?"−":""}${won(Math.abs(F.prem.diff))}원</span></div>`:""}
       <button class="btn primary" type="button" id="ad-make" ${A.busy||!S.prop.some(d=>d.on)?"disabled":""}>${A.busy?"AI가 만드는 중… (30초~1분)":A.html?"다시 만들기":"AI 비교제안서 만들기"}</button></div>
@@ -366,5 +366,21 @@ const st=document.createElement("style"); st.textContent=DOC_CSS+`.ad-dstart{bor
 @media(max-width:700px){.ad-desk{padding:6px}.ad-desk .ad-paper{padding:6mm;min-height:0}}
 `; document.head.appendChild(st);
 window.AIDOC={draw};
+/* 예시 미리보기 (2026-12-04): 만들 것 3가지 · 제안서 꾸미기 — 가상 고객(홍길동·○○손보 등)으로 만든 그림 */
+(function(){
+  const SMP={rm:["기존 보험 정리 요약 (A4 2장)",["rm1","rm2"]],cmp:["제안 2개 비교표 (A4 가로 1장)",["cmp"]],ai:["AI 비교제안서 (워드·PDF)",["ai"]],deco:["제안서 꾸미기 — 형광펜·동그라미·메모 예시",["deco"]]};
+  const st=document.createElement("style"); st.textContent=`.ad-mode .ad-smp,.ad-smp{font-style:normal;display:inline-flex;margin-top:0;color:inherit;align-items:center;justify-content:center;width:26px;height:26px;margin-left:6px;border-radius:7px;border:1px solid var(--line,#E4E7EC);background:#fff;font-size:13px;vertical-align:middle;cursor:zoom-in}.ad-smp:hover{background:#EEF6F3;border-color:#1F6F5C}
+.smp-ov{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.72);display:flex;flex-direction:column;align-items:center;padding:18px 12px;overflow:auto}
+.smp-hd{width:min(920px,100%);display:flex;align-items:center;justify-content:space-between;color:#fff;margin-bottom:10px;gap:10px}.smp-hd b{font-size:16px}.smp-hd small{opacity:.8;font-size:12.5px;margin-left:8px}
+.smp-hd button{height:34px;padding:0 14px;border-radius:8px;border:0;background:#fff;color:#111;font-weight:700;cursor:pointer}
+.smp-ov img{width:min(920px,100%);height:auto;background:#fff;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.3);margin-bottom:12px}`; document.head.appendChild(st);
+  function open(k){ const v=SMP[k]; if(!v) return; const o=document.createElement("div"); o.className="smp-ov"; o.setAttribute("role","dialog");
+    o.innerHTML=`<div class="smp-hd"><div><b>${v[0]}</b><small>예시 · 가상 고객 자료</small></div><button type="button">닫기 ✕</button></div>`+v[1].map(f=>`<img src="img/samples/${f}.jpg?v=1" alt="${v[0]} 예시">`).join("");
+    const close=()=>{ o.remove(); document.removeEventListener("keydown",esc1); }, esc1=e=>{ if(e.key==="Escape") close(); };
+    o.addEventListener("click",e=>{ if(e.target===o||e.target.closest(".smp-hd button")) close(); }); document.addEventListener("keydown",esc1); document.body.appendChild(o); }
+  window.boitSample=open;
+  document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-adsmp]"); if(!b) return; e.preventDefault(); e.stopPropagation(); open(b.dataset.adsmp); },true);
+  document.addEventListener("keydown",e=>{ const b=e.target.closest&&e.target.closest("[data-adsmp]"); if(b&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); e.stopPropagation(); open(b.dataset.adsmp); } },true);
+})();
 if(document.readyState!=="loading") draw(); else document.addEventListener("DOMContentLoaded",draw);
 })();
