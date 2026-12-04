@@ -160,23 +160,52 @@
     const nNew=LEADS.filter(x=>x.status==="신규").length, n=LSEL.size;
     { const bd=document.getElementById("nav-leadn"); if(bd){ bd.hidden=!nNew; bd.textContent=nNew?String(nNew):""; } } document.querySelectorAll(".lp-dbn").forEach(x=>{ x.hidden=!nNew; x.textContent=nNew?String(nNew):""; });
     const f=LEDIT?(LEDIT==="new"?{name:"",phone:"",products:[],ins:"",status:"신규",memo:"",date:today()}:LEADS.find(x=>x.id===LEDIT)):null;
-    lp.innerHTML=`<div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">상담신청 DB <span class="note">전체 ${LEADS.length}건${nNew?` · 신규 ${nNew}건`:""}</span></h2>
-        <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" type="button" data-ld="add">추가</button><button class="btn" type="button" data-ld="tocust" ${n?"":"disabled"}>선택 고객으로 등록</button><button class="btn" type="button" data-ld="del" ${n?"":"disabled"} style="color:#b42318">선택 삭제</button></div></div>
-      <p class="note" style="margin:6px 0 8px">[고객으로 등록]을 눌러야 고객목록에 들어갑니다.</p>
-      ${f?`<div class="panel" style="margin:0 0 10px;background:#F7F9FA;display:flex;flex-direction:column;gap:10px"><b>${LEDIT==="new"?"상담접수 추가":"상담접수 수정"}</b>
-        <div class="fgrid"><div class="field"><label for="ld-name">이름</label><input id="ld-name" maxlength="20" value="${esc(f.name)}"></div>
+    const sdt=d=>{ const m=String(d||"").match(/^(\d{4})-(\d{2})-(\d{2})/); return m?(m[1]===today().slice(0,4)?`${m[2]}.${m[3]}`:`${m[1].slice(2)}.${m[2]}.${m[3]}`):String(d||""); };
+    const td=(v,c="")=>`<td${c?` class="${c}"`:""} title="${esc(v)}">${esc(v)}</td>`;
+    lp.innerHTML=`<style>
+#leads{padding:14px 16px}
+#leads .ld-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+#leads .ld-bar h2{margin:0;font-size:17px;white-space:nowrap}
+#leads .ld-bar h2 .note{font-weight:500;font-size:13px}
+#leads .ld-bar .ld-q{width:220px;height:34px;min-height:34px;padding:0 10px;font-size:13.5px}
+#leads .ld-bar .ld-hint{font-size:12.5px;color:#667085;white-space:nowrap}
+#leads .ld-bar .ld-btns{margin-left:auto;display:flex;gap:6px}
+#leads .ld-bar .btn{height:34px;min-height:34px;padding:0 12px;font-size:13.5px}
+#leads .ld-tbl{overflow-x:auto;border:1px solid #E4E7EC;border-radius:8px}
+#leads .ld-tbl table{table-layout:fixed;width:100%;min-width:720px;border-collapse:collapse;font-size:13.5px}
+#leads .ld-tbl th{background:#F7F9FA;font-weight:600;color:#475467;height:34px;padding:0 8px;text-align:left;border-bottom:1px solid #E4E7EC;white-space:nowrap}
+#leads .ld-tbl td{height:36px;padding:0 8px;border-bottom:1px solid #F0F2F5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+#leads .ld-tbl tr:last-child td{border-bottom:0}
+#leads .ld-tbl tr.sel td{background:#F0FAF6}
+#leads .ld-tbl th:first-child,#leads .ld-tbl td:first-child{text-align:center;padding:0}
+#leads .ld-tbl td.num{font-variant-numeric:tabular-nums}
+#leads .ld-tbl td.ld-empty{text-align:center;color:#667085;height:44px;white-space:normal}
+#leads .ld-tbl .lnk{font-size:13px}
+#leads .ld-form{margin:0 0 8px;padding:10px 12px;background:#F7F9FA;border:1px solid #E4E7EC;border-radius:8px;display:flex;flex-direction:column;gap:8px}
+#leads .ld-fg{display:grid;grid-template-columns:110px 140px 140px 100px 150px minmax(0,1fr);gap:8px}
+#leads .ld-fg .field label{font-size:12.5px;margin-bottom:2px}
+#leads .ld-form input,#leads .ld-form select{height:34px;min-height:34px;font-size:13.5px}
+#leads .ld-ps{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:13.5px;align-items:center}
+#leads .ld-ps label{display:flex;gap:4px;align-items:center}
+@media(max-width:900px){#leads .ld-fg{grid-template-columns:1fr 1fr}#leads .ld-bar .ld-q{width:100%}#leads .ld-bar .ld-btns{margin-left:0}#leads .ld-bar .ld-hint{display:none}}
+</style>
+      <div class="ld-bar"><h2>상담신청 DB <span class="note">${LEADS.length}건${nNew?` · 신규 <b>${nNew}</b>`:""}</span></h2>
+        <input id="ld-q" class="ld-q" placeholder="이름 · 전화번호 뒷자리" value="${esc(LQ)}" autocomplete="off">
+        <span class="ld-hint">[고객으로 등록]해야 고객목록에 들어갑니다</span>
+        <div class="ld-btns"><button class="btn" type="button" data-ld="add">추가</button><button class="btn" type="button" data-ld="tocust" ${n?"":"disabled"}>고객으로 등록${n?` (${n})`:""}</button><button class="btn" type="button" data-ld="del" ${n?"":"disabled"} style="color:#b42318">삭제</button></div></div>
+      ${f?`<div class="ld-form"><b style="font-size:14px">${LEDIT==="new"?"상담접수 추가":"상담접수 수정"}</b>
+        <div class="ld-fg"><div class="field"><label for="ld-name">이름</label><input id="ld-name" maxlength="20" value="${esc(f.name)}"></div>
           <div class="field"><label for="ld-phone">휴대폰</label><input id="ld-phone" inputmode="tel" maxlength="13" value="${esc(f.phone)}"></div>
           <div class="field"><label for="ld-date">접수일</label><input id="ld-date" type="date" value="${esc(f.date)}"></div>
-          <div class="field"><label for="ld-status">상태</label><select id="ld-status">${LSTAT.map(s=>`<option ${s===f.status?"selected":""}>${s}</option>`).join("")}</select></div></div>
-        <div class="field"><label>상담 상품</label><div class="row" style="gap:10px;flex-wrap:wrap">${PRODS.map(p=>`<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="ld-p" value="${p}" ${(f.products||[]).includes(p)?"checked":""}>${p}</label>`).join("")}</div></div>
-        <div class="fgrid2"><div class="field"><label for="ld-ins">보험사</label><select id="ld-ins">${["","메리츠화재","KB손해보험","미래에셋생명"].map(s=>`<option value="${s}" ${s===(f.ins||"")?"selected":""}>${s||"선택 안 함"}</option>`).join("")}</select></div>
+          <div class="field"><label for="ld-status">상태</label><select id="ld-status">${LSTAT.map(s=>`<option ${s===f.status?"selected":""}>${s}</option>`).join("")}</select></div>
+          <div class="field"><label for="ld-ins">보험사</label><select id="ld-ins">${["","메리츠화재","KB손해보험","미래에셋생명"].map(s=>`<option value="${s}" ${s===(f.ins||"")?"selected":""}>${s||"선택 안 함"}</option>`).join("")}</select></div>
           <div class="field"><label for="ld-memo">메모</label><input id="ld-memo" maxlength="200" value="${esc(f.memo||"")}"></div></div>
-        <div class="row"><button class="btn primary" type="button" data-ld="save">저장</button><button class="btn" type="button" data-ld="cancel">취소</button><span class="note err" id="ld-msg"></span></div></div>`:""}
-      <div class="field" style="margin-bottom:8px;max-width:320px"><input id="ld-q" placeholder="이름 · 전화번호 뒷자리 검색" value="${esc(LQ)}" autocomplete="off"></div>
-      ${list.length?`<div class="tbl-wrap scrollbox"><table><thead><tr><th style="width:34px"><input type="checkbox" data-ld="all" aria-label="모두 선택" ${list.every(x=>LSEL.has(x.id))?"checked":""}></th><th>접수일</th><th>이름</th><th>휴대폰</th><th>출처</th><th>상담 상품</th><th>보험사</th><th>상태</th><th>메모</th><th></th></tr></thead>
-        <tbody>${list.map(x=>`<tr class="${LSEL.has(x.id)?"sel":""}"><td><input type="checkbox" data-lsel="${x.id}" ${LSEL.has(x.id)?"checked":""} aria-label="${esc(x.name)} 선택"></td><td class="num">${esc(x.date)}</td><td><b>${esc(x.name)}</b></td><td class="num">${esc(x.phone)}</td><td>${/^이벤트/.test(x.src||"")?`<span class="tag" style="background:#FFF1E4;color:#b25a0e">${esc(x.src)}</span>`:`<span class="note">${esc(x.src||"직접 입력")}</span>`}</td><td>${esc((x.products||[]).join("·"))}</td><td>${esc(x.ins||"")}</td>
-          <td><span class="tag">${esc(x.status)}</span></td><td style="max-width:220px;white-space:normal">${esc(x.memo||"")}</td><td style="white-space:nowrap"><button class="lnk" type="button" data-ledit="${x.id}">수정</button> · <button class="lnk" type="button" data-ldel="${x.id}">삭제</button></td></tr>`).join("")}</tbody></table></div>`
-      :`<p class="note" style="margin:0">${LEADS.length?"검색 결과가 없습니다.":"아직 들어온 신청이 없습니다. 위 [고객 동의 링크]·[이벤트 페이지]·[홍보 랜딩] 탭에서 링크를 만들어 고객에게 보내 보세요."}</p>`}
+        <div class="ld-ps"><b style="font-size:12.5px;color:#475467">상담 상품</b>${PRODS.map(p=>`<label><input type="checkbox" class="ld-p" value="${p}" ${(f.products||[]).includes(p)?"checked":""}>${p}</label>`).join("")}</div>
+        <div class="row" style="gap:6px"><button class="btn primary" type="button" data-ld="save">저장</button><button class="btn" type="button" data-ld="cancel">취소</button><span class="note err" id="ld-msg"></span></div></div>`:""}
+      <div class="ld-tbl"><table><colgroup><col style="width:34px"><col style="width:70px"><col style="width:84px"><col style="width:124px"><col style="width:150px"><col><col style="width:104px"><col style="width:72px"><col><col style="width:82px"></colgroup>
+        <thead><tr><th><input type="checkbox" data-ld="all" aria-label="모두 선택" ${list.length&&list.every(x=>LSEL.has(x.id))?"checked":""}></th><th>접수일</th><th>이름</th><th>휴대폰</th><th>출처</th><th>상담 상품</th><th>보험사</th><th>상태</th><th>메모</th><th></th></tr></thead>
+        <tbody>${list.length?list.map(x=>`<tr class="${LSEL.has(x.id)?"sel":""}"><td><input type="checkbox" data-lsel="${x.id}" ${LSEL.has(x.id)?"checked":""} aria-label="${esc(x.name)} 선택"></td><td class="num" title="${esc(x.date)}">${esc(sdt(x.date))}</td><td title="${esc(x.name)}"><b>${esc(x.name)}</b></td>${td(x.phone,"num")}${td(x.src||"직접 입력")}${td((x.products||[]).join("·"))}${td(x.ins||"")}<td>${x.status==="신규"?"<b>신규</b>":esc(x.status)}</td>${td(x.memo||"")}<td><button class="lnk" type="button" data-ledit="${x.id}">수정</button> · <button class="lnk" type="button" data-ldel="${x.id}">삭제</button></td></tr>`).join("")
+          :`<tr><td class="ld-empty" colspan="10">${LEADS.length?"검색 결과가 없습니다.":"아직 들어온 신청이 없습니다. [고객 동의 링크]·[홍보 랜딩]·[이벤트 페이지] 링크를 고객에게 보내면 여기에 쌓입니다."}</td></tr>`}</tbody></table></div>
       <span class="note" id="ld-out"></span>`;
     const qi=q("#ld-q"); if(qi) qi.oninput=e=>{ LQ=e.target.value.trim(); const p=e.target.selectionStart; drawLeads(); const n2=q("#ld-q"); n2.focus(); try{ n2.setSelectionRange(p,p); }catch(_){} };
     const ph=q("#ld-phone"); if(ph) ph.oninput=e=>{ e.target.value=fmtPhone(e.target.value); };
