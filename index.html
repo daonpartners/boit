@@ -4998,8 +4998,11 @@ async function cloudLogin(user){ CLOUD.user=user; ME.demo=false; ME.email=user.e
     Promise.all([CLOUD.sb.from("boit_plan").select("plan,yearly,expires").eq("user_id",user.id).maybeSingle(),CLOUD.sb.from("boit_admin").select("user_id").eq("user_id",user.id).maybeSingle(),CLOUD.sb.from("boit_tester").select("code").eq("user_id",user.id).maybeSingle()]).then(([pl,ad,ts])=>{
       const p=pl&&pl.data||null; window.SRV_PLAN=p; applySrvPlan(); const td=today(); const paid=!!(p&&p.plan&&p.plan!=="none"&&(!p.expires||p.expires>=td));
       /* 2026-12-01 대표 결정: 회원가입 후 7일은 무료 체험(팩스·유료 조회 제외 — 팩스는 무조건 이용권 결제 후) */
-      const trial=!p&&user.created_at&&(Date.now()-new Date(user.created_at).getTime())<7*864e5; window.BOIT_TRIAL_END=trial?new Date(new Date(user.created_at).getTime()+7*864e5):null;
-      window.BOIT_ACCESS={paid,trial:!!trial,admin:!!(ad&&ad.data),tester:!!(ts&&ts.data)}; window.BOIT_LOCKED=!(paid||trial||window.BOIT_ACCESS.admin||window.BOIT_ACCESS.tester);
+      const trial7=!p&&user.created_at&&(Date.now()-new Date(user.created_at).getTime())<7*864e5, t7end=trial7?new Date(new Date(user.created_at).getTime()+7*864e5):null;
+      /* 2026-12-04 대표 결정: 12월 10일까지 베타 서비스 — 팩스·심평원 등 유료 조회 빼고 모든 기능을 로그인 회원에게 공개 (체험과 같은 범위), AI 보잇비서는 1인당 2회 */
+      const BETA_END=new Date("2026-12-11T00:00:00+09:00"), beta=!paid&&Date.now()<BETA_END.getTime();
+      const trial=trial7||beta; window.BOIT_TRIAL_END=trial?new Date(Math.max(t7end?t7end.getTime():0,beta?BETA_END.getTime():0)):null;
+      window.BOIT_ACCESS={paid,trial:!!trial,beta:!!beta,admin:!!(ad&&ad.data),tester:!!(ts&&ts.data)}; window.BOIT_LOCKED=!(paid||trial||window.BOIT_ACCESS.admin||window.BOIT_ACCESS.tester);
       try{ renderMe(); }catch(e){} try{ lockBar(); }catch(e){} loadHlUse(); }).catch(()=>{ try{ lockBar(); }catch(e){} });
     loadSrvCash().catch(()=>{});
     Promise.resolve(CLOUD.sb.from("boit_admin").select("user_id").eq("user_id",user.id).maybeSingle()).then(({data})=>{ const on=!!data; if(a) a.hidden=!on; try{ on?localStorage.setItem(k,"1"):localStorage.removeItem(k); }catch(e){} }).catch(()=>{}); })(); setTimeout(()=>{ try{ faxPoll(); }catch(e){} },3000);
@@ -6270,7 +6273,7 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 <script src="carcomp.js?v=6"></script>
 <script src="autocalc.js?v=2"></script>
 <script src="gl.js?v=3"></script>
-<script src="bizcards.js?v=1"></script><script src="gi.js?v=10"></script><script src="jh.js?v=7"></script><script src="pro.js?v=1"></script><script src="insdesk.js?v=5"></script><script src="contacts.js?v=4"></script><script src="bot.js?v=13"></script><script src="access-info.js?v=1"></script>
+<script src="bizcards.js?v=1"></script><script src="gi.js?v=10"></script><script src="jh.js?v=7"></script><script src="pro.js?v=1"></script><script src="insdesk.js?v=5"></script><script src="contacts.js?v=4"></script><script src="bot.js?v=13b"></script><script src="access-info.js?v=1b"></script>
 <script src="silson.js?v=9"></script>
 <script src="remodel.js?v=30"></script>
 <script src="aidoc.js?v=16"></script>
