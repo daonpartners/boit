@@ -65,6 +65,11 @@ const THEMES={green:{c:"#1F6F5C",l:"#E7F2EE",a:"#B7E04A"},navy:{c:"#1B2D4F",l:"#
 
 function insList(){ return (G("INSURERS")||[]).filter(i=>i.cs); }
 function custList(){ return G("CUSTOMERS")||[]; }
+/* 이름이 같은 고객이 여럿이면 목록에 구분 표시(생년월일·전화 뒷자리)를 붙임 */
+function cKey(c,CU){ const dup=(CU||custList()).filter(x=>x.name===c.name).length>1; return dup?(typeof custLabel==="function"?custLabel(c):`${c.name} (${String(c.phone||"").slice(-4)})`):c.name; }
+/* 저장된 고객이면 이름·가입 계약을 채움 */
+function applyCust(v){ const c=pickCust(v); if(!c) return false; S.cust=String(c.id); S.name=c.name; const K=(G("CONTRACTS")||[]).filter(k=>String(k.cust)===String(c.id)&&!/해지|소멸|만기/.test(k.status||"")); if(K.length) S.ctrs=K.slice(0,8).map(k=>({ins:k.insurer||"",prod:k.product||"",date:fmtD(k.start||"")})); return true; }
+function pickCust(v){ const CU=custList(); v=String(v||"").trim(); return v?CU.find(c=>cKey(c,CU)===v)||null:null; }
 function me(){ const M=G("ME")||{}; let u=""; try{ u=(G("hpUrl")&&G("hpUrl")())||""; }catch(_){} return {name:M.name||"",phone:M.phone||"",org:[M.company,M.branch].filter(Boolean).join(" "),email:M.email||"",page:S.page||u}; }
 const tel=p=>String(p||"").replace(/[^\d+]/g,"");
 
@@ -126,9 +131,8 @@ function draw(){
   const m=me(), L=insList(), CU=custList();
   sec.innerHTML=`<div class="row between"><div><h1>증권 속지</h1><p class="note" style="margin:2px 0 0">고객마다 A4 보험 안내 파일 · 인쇄하거나 PDF로 저장해 증권과 함께 전달</p></div></div>
   <div class="sj-2"><div class="panel sj-form">
-    <div class="grid3">
-      <div class="field"><label for="sj-cust">고객</label><select id="sj-cust" class="need"><option value="">고객 고르기</option>${CU.map(c=>`<option value="${esc(c.id)}" ${String(S.cust)===String(c.id)?"selected":""}>${esc(typeof custLabel==="function"?custLabel(c):c.name)}</option>`).join("")}</select></div>
-      <div class="field"><label for="sj-name">표지 이름</label><input id="sj-name" value="${esc(S.name)}" placeholder="예: 고객1"></div>
+    <div class="grid3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="field"><label for="sj-name">고객명</label><input id="sj-name" class="${S.name?"":"need"}" list="sj-cl" value="${esc(S.name)}" placeholder="이름 입력 · 저장된 고객은 목록에서 선택" autocomplete="off"><datalist id="sj-cl">${CU.map(c=>`<option value="${esc(cKey(c,CU))}"></option>`).join("")}</datalist></div>
       <div class="field"><label>개인페이지 QR</label><div style="padding:9px 0" class="note">${m.page?"넣음 · "+esc(m.page.replace(/^https?:\/\//,"")):'<b style="color:#B4472F">개인페이지를 공개해야 들어갑니다</b> <button class="lnk" type="button" data-go="homepage">개인페이지 열기</button>'}</div></div>
     </div>
     <h3 class="sj-fh">첫 장 감사 인사 <span class="note" style="font-weight:400">{이름}은 고객 이름으로 바뀝니다</span></h3>
@@ -150,14 +154,14 @@ function draw(){
 /* 2026-11-25: 왼쪽 입력 · 오른쪽 미리보기 (고치면 바로) */
 let PVT=null;
 function autoPv(){ clearTimeout(PVT); PVT=setTimeout(async()=>{ const o=$("#sj-pvw"); if(!o) return;
-  if(!S.name.trim()){ o.innerHTML='<div class="sj-ph"><b>고객을 고르면</b><br>여기에 A4 속지가 바로 나옵니다<br><small>표지 · 감사 인사 · 가입 계약 · 청구 서류 안내 · 연락처</small></div>'; return; }
+  if(!S.name.trim()){ o.innerHTML='<div class="sj-ph"><b>고객명을 넣으면</b><br>여기에 A4 속지가 바로 나옵니다<br><small>표지 · 감사 인사 · 가입 계약 · 청구 서류 안내 · 연락처</small></div>'; return; }
   try{ o.innerHTML=await build(); }catch(_){ } },350); }
 const fmtD=v=>{ const d=String(v||"").replace(/\D/g,""); return d.length===8?`${d.slice(0,4)}.${d.slice(4,6)}.${d.slice(6)}`:v; };
 document.addEventListener("input",e=>{ const t=e.target; if(!t.closest||!t.closest('section[data-view="materials"]')) return;
-  if(t.id==="sj-name") S.name=t.value; if(t.id==="sj-thanks") S.thanks=t.value;
+  if(t.id==="sj-name"){ S.name=t.value; S.cust=""; t.classList.toggle("need",!t.value.trim()); if((e.inputType==="insertReplacementText"||!e.inputType)&&applyCust(t.value)){ draw(); const n=document.getElementById("sj-name"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } return; } } if(t.id==="sj-thanks") S.thanks=t.value;
   if(t.dataset.ct){ const [i,f]=t.dataset.ct.split(":"); S.ctrs[+i][f]=f==="date"?fmtD(t.value):t.value; } autoPv(); });
 document.addEventListener("change",e=>{ const t=e.target; if(!t.closest||!t.closest('section[data-view="materials"]')) return;
-  if(t.id==="sj-cust"){ S.cust=t.value; const c=custList().find(x=>String(x.id)===t.value); if(c){ S.name=c.name; const K=(G("CONTRACTS")||[]).filter(k=>String(k.cust)===String(c.id)&&!/해지|소멸|만기/.test(k.status||"")); if(K.length) S.ctrs=K.slice(0,8).map(k=>({ins:k.insurer||"",prod:k.product||"",date:fmtD(k.start||"")})); } draw(); }
+  if(t.id==="sj-name"&&!S.cust&&applyCust(t.value)) draw();
   if(t.dataset.ct){ const [i,f]=t.dataset.ct.split(":"); S.ctrs[+i][f]=f==="date"?fmtD(t.value):t.value; if(f==="date") t.value=S.ctrs[+i][f]; }
   if(t.dataset.sjg) S.groups[t.dataset.sjg]=t.checked?1:0;
   if(t.name==="sj-th") S.theme=t.value; autoPv(); });
@@ -166,7 +170,7 @@ document.addEventListener("click",async e=>{ const t=e.target.closest&&e.target.
   if(t.id==="sj-addct"){ S.ctrs.push({ins:"",prod:"",date:""}); draw(); return; }
   if(t.dataset.ctdel){ S.ctrs.splice(+t.dataset.ctdel,1); draw(); return; }
   if(t.id==="sj-prev"||t.id==="sj-print"){
-    const msg=$("#sj-msg"); if(!S.name.trim()){ msg.textContent="고객을 고르거나 표지 이름을 넣어 주세요."; return; }
+    const msg=$("#sj-msg"); if(!S.name.trim()){ msg.textContent="고객명을 넣어 주세요."; return; }
     msg.textContent="만드는 중…"; const html=await build(); msg.textContent="";
     $("#sj-pvw").innerHTML=html;
     if(t.id==="sj-print"){ let P=document.getElementById("sj-printbox"); if(!P){ P=document.createElement("div"); P.id="sj-printbox"; document.body.appendChild(P); }
