@@ -151,6 +151,23 @@ const css=document.createElement("style"); css.textContent=`
 .mh-ti input{width:18px;height:18px;flex:none;margin:0}.mh-ti .hb-tag{flex:none;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px}.mh-tt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mh-ti.done .mh-tt{text-decoration:line-through;color:#98A29E}
 .mh-tde{margin:4px 0 0;font-size:12.5px;color:var(--muted)}.mh-td .hb-bar{margin:0}
 @media(max-width:760px){#mhome .core3.m{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}#mhome .core3.m .c3{flex-direction:column;align-items:center;text-align:center;gap:6px;padding:12px 6px}#mhome .core3.m .c3t small,#mhome .core3.m .c3a{display:none}#mhome .core3.m .c3t b{font-size:13.5px;white-space:nowrap}#mhome .core3.m .c3i{width:40px;height:40px}#mhome .core3.m .c3i svg{width:22px;height:22px}}
+/* 좁은 화면(휴대폰 글자 크게 설정 시 화면 폭이 300px 안팎으로 줄어듦) 2026-12-04 */
+#mhome .mh-hi small,#mhome .mh-hi span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mhome .core3.m .c3t b{white-space:normal;word-break:keep-all;line-height:1.25}
+#mhome .mh-t b{word-break:keep-all;line-height:1.3}
+@media(max-width:380px){
+ #mhome{gap:10px}
+ #mhome .mh-me{padding:12px;gap:10px}#mhome .mh-av{width:46px;height:46px;border-radius:13px;font-size:20px}
+ #mhome .mh-hi small{font-size:11px}#mhome .mh-hi b{font-size:15px}#mhome .mh-hi span{font-size:11px}
+ #mhome .mh-c{width:auto;min-width:44px;font-size:10.5px;gap:3px}#mhome .mh-c>span{width:36px;height:36px}#mhome .mh-c svg{width:18px;height:18px}
+ #mh-brief{padding:12px 13px;gap:8px}.mhb{gap:10px}.mhb .hb-robot{width:34px;height:34px}.mhb-t small{font-size:10.5px}.mhb-t p{font-size:13.5px}.mhb-wx{font-size:11px}
+ .mhb-bs{padding-left:0}.mhb-bs .hb-b{min-height:30px;padding:0 10px;font-size:12px}
+ .mh-td{padding:10px 12px}.mh-tdh b{font-size:14px}.mh-ti{font-size:12.5px;min-height:34px;gap:6px}.mh-ti .hb-tag{font-size:10.5px;padding:1px 5px}
+ #mhome .core3.m{gap:6px}#mhome .core3.m .c3{padding:10px 4px;gap:5px;border-radius:13px}#mhome .core3.m .c3i{width:34px;height:34px;border-radius:10px}#mhome .core3.m .c3i svg{width:19px;height:19px}#mhome .core3.m .c3t b{font-size:11.5px}
+ #mhome .mh-grid{gap:8px}#mhome .mh-t{min-height:76px;padding:10px;border-radius:13px}#mhome .mh-i{width:28px;height:28px;top:9px;left:9px;border-radius:8px}#mhome .mh-i svg{width:16px;height:16px}#mhome .mh-t b{font-size:13.5px}#mhome .mh-t small{font-size:11px}
+ #mhome .mh-f select,#mhome .mh-f input{font-size:12.5px!important;padding:9px 8px!important;height:auto}
+ #mhome .mh-r{padding:10px 2px;gap:8px}#mhome .mh-r .n b{font-size:14px}#mhome .mh-r .n small{font-size:11px}#mhome .mh-r .t{font-size:12px}#mhome .mh-r .new{font-size:10px}
+}
 `;
 document.head.appendChild(css);
 })();
