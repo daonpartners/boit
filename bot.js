@@ -23,11 +23,13 @@ function close(){ $("#bt-box").hidden=true; $("#bt-fab").classList.remove("on");
 /* 2026-12-01 대표 결정: 결제 전 무료회원은 월 3회 (이번 달 기준) */
 /* 2026-12-03 대표 결정: 체험회원(가입 후 7일) 체험 기간 통틀어 2회 · 무료회원(결제 전) 월 2회 · 이용권·관리자·테스터 제한 없음
    횟수는 계정에 저장(ME.botUse → 클라우드)하고 이 기기 기록과 큰 쪽을 씀 */
-const DAY_MAX=2;
+/* 2026-12-04 대표 결정: 12.11부터 무료회원 월 3회 · 베타(~12.10)는 1인당 2회 */
+const MAX_T=2, MAX_F=3;
 const isFree=()=>window.BOIT_LOCKED===true&&!(typeof ME!=="undefined"&&ME.demo);
 const isTrial=()=>{ const a=window.BOIT_ACCESS; return !!(a&&a.trial&&!a.paid&&!a.admin&&!a.tester)&&!(typeof ME!=="undefined"&&ME.demo); };
 const limited=()=>isFree()||isTrial();
 /* 2026-12-04: 베타 서비스(~12.10) 기간은 1인당 통틀어 2회 */
+const maxN=()=>isTrial()?MAX_T:MAX_F;
 const isBeta=()=>isTrial()&&!!(window.BOIT_ACCESS&&window.BOIT_ACCESS.beta);
 const ukey=()=>isBeta()?"beta":isTrial()?"trial":"m"+new Date(Date.now()+9*3600e3).toISOString().slice(0,7);
 const dkey=()=>"boit_bot_"+((typeof CLOUD!=="undefined"&&CLOUD&&CLOUD.user&&CLOUD.user.id)||"me")+"_"+ukey();
@@ -43,7 +45,7 @@ async function tokenOf(){ try{ const r=await CLOUD.sb.auth.getSession(); return 
 const authed=()=>typeof CLOUD!=="undefined"&&!!(CLOUD&&CLOUD.user);
 function left(){ const el=document.getElementById("bt-left"); if(!authed()){ if(el) el.textContent="로그인 후 사용"; return 0; } if(isAdm()){ if(el) el.textContent="관리자 · 제한 없음"; return Infinity; }
   if(!limited()){ if(el) el.textContent="이용권 · 제한 없음"; return Infinity; }
-  const n=Math.max(0,DAY_MAX-usedToday()); if(el) el.textContent=(isBeta()?"베타 기간 ":isTrial()?"체험 기간 ":"무료회원 이번 달 ")+n+"/"+DAY_MAX+"회 남음"; return n; }
+  const n=Math.max(0,maxN()-usedToday()); if(el) el.textContent=(isBeta()?"베타 기간 ":isTrial()?"체험 기간 ":"무료회원 이번 달 ")+n+"/"+maxN()+"회 남음"; return n; }
 /* 오늘 날씨 (2026-12-03 대표 지시): 날씨·음식·옷 관련 질문일 때만 Open-Meteo(무료·키 없음)에서 가져와 함께 보낸다. 위치는 브라우저 위치 허용 시 현재 위치, 아니면 충남 아산 */
 const WX_ASK=/날씨|기온|춥|추워|더워|덥|비\s*와|비\s*오|눈\s*와|눈\s*오|우산|미세먼지|옷|점심|저녁|아침|메뉴|먹을|뭐\s*먹|외출|나들이|산책/;
 const WMO={0:"맑음",1:"대체로 맑음",2:"구름 조금",3:"흐림",45:"안개",48:"안개",51:"약한 이슬비",53:"이슬비",55:"강한 이슬비",61:"약한 비",63:"비",65:"강한 비",66:"어는 비",67:"어는 비",71:"약한 눈",73:"눈",75:"많은 눈",77:"싸락눈",80:"소나기",81:"소나기",82:"강한 소나기",85:"눈발",86:"많은 눈발",95:"뇌우",96:"뇌우·우박",99:"뇌우·우박"};
@@ -55,7 +57,7 @@ async function weather(){ try{ const p=await myPos(), lat=p?p.lat:36.79, lon=p?p
   return `${where} · 지금 ${c.temperature_2m}℃(체감 ${c.apparent_temperature}℃) ${WMO[c.weather_code]||"날씨 코드 "+c.weather_code} · 오늘 최저 ${(y.temperature_2m_min||[])[0]}℃ 최고 ${(y.temperature_2m_max||[])[0]}℃ · 강수확률 ${(y.precipitation_probability_max||[])[0]}% · 바람 ${c.wind_speed_10m}km/h (Open-Meteo)`; }catch(e){ return ""; } }
 async function ask(q0){ if(busy) return; const q=mask(q0).trim().slice(0,500); if(!q) return;
   if(!authed()){ add("b","AI 보잇비서는 <b>보잇 회원 전용</b>입니다. 로그인하거나 무료 회원가입 후 이용해 주세요."); return; }
-  if(left()<=0){ add("b",(isBeta()?"베타 기간 AI 질문 1인당 ":isTrial()?"체험 기간 AI 질문 ":"무료회원 이번 달 AI 질문 ")+DAY_MAX+"회를 모두 쓰셨습니다. 이용권을 결제하면 횟수 제한 없이 쓸 수 있습니다. <button class='btn sm' type='button' data-go='mypage' data-demo-ok>이용권 보기</button>"); return; }
+  if(left()<=0){ add("b",(isBeta()?"베타 기간 AI 질문 1인당 ":isTrial()?"체험 기간 AI 질문 ":"무료회원 이번 달 AI 질문 ")+maxN()+"회를 모두 쓰셨습니다. 이용권을 결제하면 횟수 제한 없이 쓸 수 있습니다. <button class='btn sm' type='button' data-go='mypage' data-demo-ok>이용권 보기</button>"); return; }
   if(typeof ME!=="undefined"&&ME.demo){ add("b","둘러보기에서는 질문할 수 없습니다. 회원가입하면 7일 동안 무료로 쓸 수 있습니다."); return; }
   const hi=$("#bt-body .bt-hi"); if(hi) hi.remove();
   add("u",esc(q)); busy=true; $("#bt-in").disabled=true; $("#bt-send").disabled=true;

@@ -5,7 +5,7 @@
   function isDemo(){ try { return (typeof ME !== 'undefined' && !!ME.demo) || window.BOIT_LOCKED === true; } catch (e) { return false; } }
   function isPaidLock(){ try { return !(typeof ME !== 'undefined' && ME.demo) && window.BOIT_LOCKED === true; } catch (e) { return false; } }
   var MSG0 = '체험 모드에서는 메뉴만 둘러볼 수 있습니다. 사진 올리기·글 입력은 회원가입 후 사용하세요.';
-  var MSG1 = '무료회원은 보험사 전산·의료기관·판매전략·안부 글·AI 비서(월 2회)·개인페이지만 쓸 수 있습니다. 나머지 기능은 이용권 결제 후 사용하세요. (마이페이지 → 이용권 결제)';
+  var MSG1 = '무료회원은 보험사 전산·의료기관·판매전략·안부 글·AI 비서(월 3회)만 쓸 수 있고 나머지는 열람만 됩니다. 이용권 결제 후 모두 사용하세요. (마이페이지 → 이용권 결제)';
   var last = 0;
   function warn(){
     if (Date.now() - last < 1500) return; last = Date.now();
@@ -13,7 +13,8 @@
     if (typeof window.notify === 'function') window.notify(MSG, 'info'); else alert(MSG);
   }
   /* 2026-12-01 대표 결정: 무료회원(결제 전)도 쓰는 곳 — 보험사 전산·연락처, 의료기관, 월간 판매전략, 안부·상식 글 보기·복사, AI 비서(월 2회), 개인페이지 1개(기본 디자인) */
-  var FREE = 'section[data-view="insdesk"], section[data-view="hosp"], section[data-view="strategy"], section[data-view="homepage"] #hp2-form, .mp-lib, #bt-box';
+  /* 2026-12-04 대표 결정(12.11~): 무료회원은 고객잇기(개인페이지 포함) 불가 → 개인페이지 작성 칸 제외 */
+  var FREE = 'section[data-view="insdesk"], section[data-view="hosp"], section[data-view="strategy"], .mp-lib, #bt-box';
   function freeZone(el){ return isPaidLock() && !!(el && el.closest && el.closest(FREE)); }
   function allowed(el){
     if (!el || !el.closest) return false;
