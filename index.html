@@ -1219,6 +1219,35 @@ main .lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-und
 .ds-card.on span,.ds-card.red span{color:var(--ink);font-weight:700}.ds-card.on b{color:#D9480F}.ds-card.red b{color:#E03131}.ds-card:hover{background:#F7F9F8!important}
 @media(max-width:900px){.ds-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ds-card{border-right:1px solid #EEF2F0!important;border-bottom:1px solid #EEF2F0!important}}
 .dsv-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#F7F9F8;font-size:13px}.dsv-t{font-weight:700}.dsv-i{display:inline-flex;align-items:center;gap:2px}.dsv-x{border:0;background:none;color:#98A29E;font-size:16px;cursor:pointer;padding:0 4px}.dsv-x:hover{color:#E03131}.dsv-n{margin-left:auto;font-size:12px;color:var(--muted)}
+
+/* 모든 작성 화면 기본 크기 한 단계 줄임 (2026-12-04) */
+main .field label{font-size:13.5px;font-weight:600}
+main .field input:not([type=checkbox]):not([type=radio]),main .field select{min-height:40px;padding:8px 11px}
+main .fgrid{gap:10px}
+/* ===== 보상청구 작성 화면 압축 (2026-12-04 대표: 자리 덜 차지하고 빨리 다음으로) ===== */
+section[data-view="claim"] .fsec{padding:12px 0}
+section[data-view="claim"] .fsec h3{margin:0 0 8px;font-size:15px}
+section[data-view="claim"] .field{gap:3px}
+section[data-view="claim"] .field label{font-size:13px;font-weight:600;color:#3C4A46}
+section[data-view="claim"] .field input:not([type=checkbox]):not([type=radio]),section[data-view="claim"] .field select{padding:7px 10px;min-height:38px;height:38px;font-size:14px}
+section[data-view="claim"] .field textarea{padding:7px 10px;font-size:14px;min-height:38px}
+section[data-view="claim"] .fgrid{gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+section[data-view="claim"] .seg .btn,section[data-view="claim"] .fsec .btn:not(.sm){padding:7px 14px;font-size:13.5px;min-height:36px}
+section[data-view="claim"] .note{font-size:12.5px}
+section[data-view="claim"] .cpk-box{padding:10px 12px;margin:6px 0 8px}
+section[data-view="claim"] .cpk-g{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-top:8px}
+section[data-view="claim"] .cpk-t{min-height:42px;padding:5px 10px;border-width:1.5px;border-radius:11px;gap:8px}
+section[data-view="claim"] .cpk-ck{width:20px;height:20px;border-radius:6px;font-size:13px}
+section[data-view="claim"] .cpk-tn{flex-direction:row;align-items:baseline;gap:6px}
+section[data-view="claim"] .cpk-tn b{font-size:14px;flex:none}
+section[data-view="claim"] .cpk-tn small{font-size:11.5px;color:#8A9692;min-width:0}
+section[data-view="claim"] .cpk-k{font-size:10.5px;padding:1px 7px}
+section[data-view="claim"] .cpk-a{top:-7px;font-size:10px}
+section[data-view="claim"] .cpk-cnt{font-size:12.5px;padding:3px 10px}
+section[data-view="claim"] table td,section[data-view="claim"] table th{padding-top:6px;padding-bottom:6px}
+section[data-view="claim"] .ce-disc{margin-top:6px;padding:6px 10px;font-size:11.5px}
+section[data-view="claim"] .cl-g .cl-addr{grid-column:1/-1}
+@media(min-width:1200px){section[data-view="claim"] .cl-g{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr)}section[data-view="claim"] .cl-g .cl-addr{grid-column:auto}}
 </style>
 
 <datalist id="dl-cust"></datalist>
@@ -3032,11 +3061,11 @@ function minorBlock(){ if(!isMinor()) return ""; const a=rrnAge(S.cl.rrn);
 function secCl(){ const extra=S.cat==="pet"?`<div class="field"><label for="cl-pet">반려동물 이름</label><input id="cl-pet" value="${esc(S.cl.pet)}" autocomplete="off"></div><div class="field"><label for="cl-petno">동물등록번호</label><input id="cl-petno" value="${esc(S.cl.petNo)}" inputmode="numeric" autocomplete="off"></div><div class="field"><label for="cl-petbreed">품종</label><input id="cl-petbreed" value="${esc(S.cl.petBreed||"")}" placeholder="예: 말티즈" autocomplete="off"></div><div class="field"><label for="cl-petsex">성별</label><select id="cl-petsex">${["","수컷","암컷","중성화 수컷","중성화 암컷"].map(v=>`<option value="${v}" ${(S.cl.petSex||"")===v?"selected":""}>${v||"선택"}</option>`).join("")}</select></div><div class="field"><label for="cl-petbirth">반려동물 생년월일</label><input id="cl-petbirth" type="date" value="${esc(S.cl.petBirth||"")}" max="${today()}"></div><div class="field"><label for="cl-petcolor">털색(모색)</label><input id="cl-petcolor" value="${esc(S.cl.petColor||"")}" placeholder="예: 흰색" autocomplete="off"></div>`
     :S.cat==="liab"?`<div class="field"><label for="cl-victim">피해자 이름 (선택)</label><input id="cl-victim" value="${esc(S.cl.victim)}" autocomplete="off"></div><div class="field"><label for="cl-victimphone">피해자 연락처 (선택)</label><input id="cl-victimphone" value="${esc(S.cl.victimPhone||"")}" inputmode="tel" placeholder="피해자 동의를 받은 경우만" autocomplete="off"></div>`:"";
   return `<section class="fsec"><h3><i>1</i>${S.cat==="pet"?"보호자·반려동물":"청구 고객"}</h3>
-  <div class="fgrid">
+  <div class="fgrid cl-g">
     <div class="field"><label for="cl-name">${S.cat==="pet"?"보호자 이름":"이름"}</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="cl-name" autocomplete="off" value="${esc(S.cl.name)}" placeholder="고객1" style="flex:1;min-width:0"><button class="btn" type="button" id="cl-find" title="내 고객에서 찾기" aria-label="내 고객에서 찾기" style="padding:0 12px"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div><div id="cl-found"></div><span class="note err" id="er-name"></span></div>
     <div class="field"><label for="cl-rrn">주민등록번호</label><input id="cl-rrn" inputmode="numeric" autocomplete="off" maxlength="14" value="${esc(fmtRrn(S.cl.rrn))}" placeholder="000000-0000000"><span class="note err" id="er-rrn"></span></div>
     <div class="field"><label for="cl-phone">휴대폰번호</label><input id="cl-phone" inputmode="tel" autocomplete="off" maxlength="13" value="${esc(fmtPhone(S.cl.phone))}" placeholder="010-0000-0000"><span class="note err" id="er-phone"></span></div>
-    <div class="field" style="grid-column:1/-1"><label for="cl-addr">주소 (선택)</label><input id="cl-addr" autocomplete="off" value="${esc(S.cl.addr||"")}" placeholder="예: 충남 천안시 서북구 ○○로 00, 000동 000호"></div>
+    <div class="field cl-addr"><label for="cl-addr">주소 (선택)</label><input id="cl-addr" autocomplete="off" value="${esc(S.cl.addr||"")}" placeholder="예: 충남 천안시 서북구 ○○로 00, 000동 000호"></div>
     ${extra}</div>
   ${clContracts()}${holderBlock()}${minorBlock()}
   <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center"><b style="font-size:13px;width:84px">신분증</b><button class="btn sm" type="button" data-idt="${S.cl.idType==="none"?"skip":"none"}" aria-pressed="${S.cl.idType==="none"}">${S.cl.idType==="none"?"✓ ":""}신분증 사본 첨부</button>${S.cl.idType==="none"?'<span class="note" style="margin:0">서류 목록에 신분증 사본이 추가됩니다</span>':""}</div>
@@ -3099,8 +3128,7 @@ function secAcc(){ const types=ACC_TYPES[S.cat];
   ${S.acc.acct==="saved"&&savedAcct()?`<p class="note" style="margin:8px 0 0">저장된 계좌 <b>${esc(acctLabel(savedAcct()))}</b>로 작성합니다.</p>`:""}
   ${S.acc.acct==="new"?`<div class="fgrid" style="margin-top:8px"><div class="field"><label for="ac-bank">은행</label><select id="ac-bank">${["","KB국민","신한","우리","하나","NH농협","IBK기업","SC제일","카카오뱅크","토스뱅크","케이뱅크","새마을금고","신협","우체국","수협","부산","대구","경남","광주","전북","제주","기타"].map(v=>`<option ${S.acc.bank===v?"selected":""} value="${v}">${v||"선택"}</option>`).join("")}</select></div><div class="field"><label for="ac-no">계좌번호</label><input id="ac-no" inputmode="numeric" autocomplete="off" value="${esc(S.acc.acctNo)}" placeholder="숫자만"></div><div class="field"><label for="ac-name">예금주</label><input id="ac-name" autocomplete="off" value="${esc(S.acc.acctName)}"></div></div>`:""}${S.acc.acct==="new"?`<label class="row note" style="gap:6px;margin-top:6px"><input type="checkbox" id="ac-save" ${S.acc.saveAcct?"checked":""}> ${savedAcct()?"저장된 계좌를 이 계좌로 바꿔 저장":"다음 청구를 위해 이 계좌를 고객정보에 저장"} (고객 동의)</label>`:""}
   ${S.acc.type&&!cpOwns()?`<div class="itemgrid">${itemsFor().map(([k,v])=>`<label class="itemc"><input type="checkbox" data-item="${k}" ${S.acc.items[k]?"checked":""}> ${v}</label>`).join("")}</div>`:""}
-  <div class="field" style="margin-top:10px"><label for="acc-memo">사고 내용 (선택)</label><input id="acc-memo" value="${esc(S.acc.memo)}" placeholder="예: 건강검진 중 대장용종 발견, 내시경으로 제거"></div>
-  <div class="fgrid" style="margin-top:8px"><div class="field"><label for="acc-place">사고장소 (선택)</label><input id="acc-place" value="${esc(S.acc.place||"")}" placeholder="예: 서울 강남구 자택 욕실" autocomplete="off"></div>${S.cat==="liab"?`<div class="field"><label for="acc-damage">손해내역 (예상 금액)</label><input id="acc-damage" value="${esc(S.acc.damage||"")}" placeholder="예: 아래층 천장 누수 · 견적 150만원" autocomplete="off"></div>`:""}</div></section>`; }
+  <div class="fgrid" style="margin-top:8px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><div class="field"><label for="acc-memo">사고 내용 (선택)</label><input id="acc-memo" value="${esc(S.acc.memo)}" placeholder="예: 건강검진 중 대장용종 발견, 내시경으로 제거"></div><div class="field"><label for="acc-place">사고장소 (선택)</label><input id="acc-place" value="${esc(S.acc.place||"")}" placeholder="예: 서울 강남구 자택 욕실" autocomplete="off"></div>${S.cat==="liab"?`<div class="field"><label for="acc-damage">손해내역 (예상 금액)</label><input id="acc-damage" value="${esc(S.acc.damage||"")}" placeholder="예: 아래층 천장 누수 · 견적 150만원" autocomplete="off"></div>`:""}</div></section>`; }
 function targetBox(){ const all=DLDOC.chemo.f, mine=all.filter(f=>S.ins.includes(f[2])), list=mine.length?mine:all;
   return `<div class="hbox" style="margin-top:10px"><h3>표적항암 확인서 — 병원에 가져가 담당 의사에게 작성 요청</h3><div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${list.map(([n,f])=>`<a class="btn sm" style="text-decoration:none;color:var(--fg)" href="forms/docs/${f}" download="${esc(n)}.pdf" target="_blank" rel="noopener">📄 ${esc(n)}</a>`).join("")}</div>
   · 의무기록(진료기록지)과 투약내역(처방전·영수증·세부내역서)을 함께 제출<br>· 허가범위 외 사용으로 심평원 암질환심의위원회 <b>심사 중</b>이면 승인·통보 후 청구 접수 가능${mine.length<S.ins.length&&S.ins.length?`<br>· 고른 보험사 중 서식이 없는 곳은 보험사 양식을 확인하세요`:""}</div>`; }
