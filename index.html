@@ -5017,7 +5017,7 @@ function hlUseShow(){ document.querySelectorAll("[data-hl-left]").forEach(e=>e.t
 function lockBar(){ let b=document.getElementById("lock-bar"); const on=!ME.demo&&window.BOIT_LOCKED===true;
   if(!on){ if(b) b.remove(); return; }
   if(!b){ b=document.createElement("div"); b.id="lock-bar"; b.setAttribute("data-demo-ok",""); b.style.cssText="position:sticky;top:0;z-index:50;background:#FFF3D1;border:1px solid #E09A12;border-radius:12px;padding:10px 14px;margin:0 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px";
-    b.innerHTML='<b>무료회원</b><span>쓸 수 있는 것: 보험사 전산·연락처 · 의료기관 · 월간 판매전략 · 안부·상식 글 복사 · AI 비서 월 3회 · 나머지는 열람만. 나머지는 이용권 결제 후 사용합니다.</span><button class="btn sm" type="button" data-accinfo="free" style="margin-left:auto">자세히</button><button class="btn primary sm" type="button" data-go="mypage">이용권 결제</button>';
+    b.innerHTML='<b>무료회원</b><span>쓸 수 있는 것: 보험사 전산·연락처 · 의료기관 · 월간 판매전략 · 안부·상식 글 복사 · AI 비서 월 3회. 그 밖의 기능은 열람만 되고, 이용권 결제 후 사용합니다.</span><button class="btn sm" type="button" data-accinfo="free" style="margin-left:auto">자세히</button><button class="btn primary sm" type="button" data-go="mypage">이용권 결제</button>';
     const m=document.querySelector("main")||document.body; m.insertBefore(b,m.firstChild); } }
 /* 이용권 없는 회원은 남은 일수 0으로 표시 */
 async function cloudLogin(user){ CLOUD.user=user; ME.demo=false; ME.email=user.email; (function(){ const a=document.getElementById("adm-link"), k="boit_adm_"+user.id; try{ if(a) a.hidden=localStorage.getItem(k)!=="1"; }catch(e){}
