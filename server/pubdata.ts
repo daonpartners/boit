@@ -196,6 +196,7 @@ async function pfc(b: Record<string, any>, uid: string) {
     for (let i = 0; i < rows.length; i += 10) phones.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(shopName(x.nm), x.addr))));
     rows = rows.map((x: any, i: number) => ({ ...x, tel: phones[i] }));
   }
+  await overlap(rows, (x) => x.nm, (x) => x.addr, sido, "pfc");
   return json({ ok: true, mode: "pfc", rows, total: count || 0, page, per: PER, left, tel: !!KAKAO, place: cd === "ALL" ? "놀이시설" : PLACE[cd] });
 }
 
@@ -768,6 +769,7 @@ async function spb(b: Record<string, any>, uid: string) {
   rows.sort((a, z) => z.area - a.area);
   const total = rows.length;
   rows = rows.slice((page - 1) * PER, page * PER).map((x) => ({ lot: x.lot, nm: x.nm, addr: x.addr, road: x.road, use: x.main_use, uses: x.uses, area: x.area, fl: x.max_floor, apt: x.apt_floor, cnt: x.cnt, apr: x.apr, why: x.why.map((w: any) => w[1]) }));
+  await overlap(rows, (x) => x.nm, (x) => x.addr, sido, "spb");
   return json({ ok: true, mode: "spb", rows, total, page, per: PER, left, cnt, region: rg.map((x) => x.nm).join(", ") });
 }
 
@@ -862,7 +864,57 @@ async function accom(b: Record<string, any>, uid: string, syncOnly = false) {
   const [all, soon, past, none] = await Promise.all([base(), base().gte("ins_e", today).lte("ins_e", until), base().lt("ins_e", today).neq("ins_e", ""), base().eq("ins_e", "")]);
   let rows: any[] = data || [];
   if (KAKAO) { const tel: string[] = []; for (let i = 0; i < rows.length; i += 10) tel.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(x.nm.replace(/\(.*?\)/g, "").trim(), x.addr || `${x.ctpv} ${x.sgg}`)))); rows = rows.map((x: any, i: number) => ({ ...x, tel: tel[i] })); } // 주소가 비면 시·도+시·군·구로 (다른 지역 같은 이름 번호가 붙지 않게)
+  await overlap(rows, (x) => x.nm, (x) => x.addr || `${x.ctpv} ${x.sgg}`, sido, "accom");
   return json({ ok: true, mode: "accom", rows, total: count || 0, page, per: PER, left, days, sum: { all: all.count || 0, soon: soon.count || 0, past: past.count || 0, none: none.count || 0 } });
+}
+
+
+// ---------- 겹치는 업체 (2026-12-05 대표 요청) ----------
+// 한 목록의 업체가 다른 개척 자료(재난배상·숙박 화재보험·특수건물·어린이놀이시설)에도 있으면 그 보험 정보를 붙임(x.ov)
+// 맞추는 기준: 상호 글자(괄호·'3-' 같은 앞번호·주식회사 빼고)가 같고, 시·군·구가 같을 때만. 추정 안 함
+const ovKey = (s: unknown) => String(s || "").replace(/^\s*\d+\s*-\s*/, "").replace(/\([^)]*\)|\[[^\]]*\]|주식회사|㈜/g, "").toLowerCase().replace(/[^가-힣a-z0-9]/g, ""); // DB boit_nkey()와 같은 규칙
+const cityOf = (a: unknown) => { const w = String(a || "").split(/\s+/); for (let i = 1; i < w.length; i++) if (/(시|군|구)$/.test(w[i])) return w[i]; return ""; };
+async function overlap(rows: any[], nmOf: (x: any) => string, addrOf: (x: any) => string, sido: string, skip: string) {
+  const items = rows.map((x, i) => ({ i, key: ovKey(nmOf(x)), city: cityOf(addrOf(x)) })).filter((o) => o.key.length >= 2 && o.city);
+  if (!items.length) return;
+  const keys = [...new Set(items.map((o) => o.key))];
+  const add = (i: number, v: any) => { (rows[i].ov = rows[i].ov || []).push(v); };
+  const same = (o: any, addr: string) => String(addr || "").includes(o.city);
+  const jobs: Promise<void>[] = [];
+  if (skip !== "accom") jobs.push((async () => {
+    const { data } = await db.from("boit_accom").select("nkey,nm,addr,sgg,ins_s,ins_e,ins_co").in("nkey", keys).limit(2000);
+    for (const o of items) for (const v of (data || []).filter((d: any) => d.nkey === o.key && (same(o, d.addr) || String(d.sgg || "") === o.city)))
+      add(o.i, { src: "숙박 화재보험", nm: v.nm, co: v.ins_co, s: v.ins_s, e: v.ins_e, note: "소방청 신고값" });
+  })());
+  if (skip !== "spb") jobs.push((async () => {
+    const { data } = await db.from("boit_bld").select("nkey,nm,addr,road,main_use,uses,area,max_floor,apt_floor").in("nkey", keys).limit(2000);
+    for (const o of items) for (const v of (data || []).filter((d: any) => d.nkey === o.key && same(o, d.addr))) {
+      const w = spbWhy(v).map((x) => x[1]);
+      add(o.i, { src: "특수건물", nm: v.nm, note: (w.length ? w.join(" · ") + " · " : "") + `연면적 ${Math.round(Number(v.area) || 0).toLocaleString()}㎡ · 지상 ${v.max_floor}층 · ${v.main_use}`, must: w.length > 0 });
+    }
+  })());
+  if (skip !== "pfc") jobs.push((async () => {
+    const { data } = await db.from("boit_pfct").select("nkey,nm,addr,place_nm,instl_ymd,oper,duty").in("nkey", keys).limit(2000);
+    for (const o of items) for (const v of (data || []).filter((d: any) => d.nkey === o.key && same(o, d.addr) && d.oper === "운영"))
+      add(o.i, { src: "어린이놀이시설", nm: v.nm, note: `${v.place_nm} · 설치 ${v.instl_ymd || "-"}${v.duty === "의무" ? " · 배상책임보험 의무" : ""}`, must: v.duty === "의무" });
+  })());
+  if (skip !== "ndms") jobs.push((async () => { // 재난배상: 시·군·구별로 행안부 가입시설물보험정보를 받아 상호로 맞춤 (최대 3곳 × 5,000건)
+    const sv = SIDO_ALIAS[sido] || [sido];
+    const cities = [...new Set(items.map((o) => o.city))].slice(0, 3);
+    for (const city of cities) {
+      const best = new Map<string, any>();
+      for (let pg = 1; pg <= 5; pg++) {
+        const q = new URLSearchParams({ page: String(pg), perPage: "1000", type: "json", serviceKey: KEY, "cond[bplc_addr::LIKE]": city });
+        const r = await fetch(BASE + "/insrInfo?" + q.toString()).catch(() => null); if (!r) break;
+        const j: any = await r.json().catch(() => null); if (!j || !Array.isArray(j.data)) break;
+        for (const v of j.data) { const ad = norm(String(v.bplc_addr || "")); if (!sv.some((a) => ad.startsWith(norm(a))) && !ad.startsWith(norm(sido))) continue;
+          const k = ovKey(v.bldg_nm); if (!keys.includes(k)) continue; const o = best.get(k); if (!o || String(v.insrnc_end_ymd || "") > String(o.insrnc_end_ymd || "")) best.set(k, v); }
+        if (j.data.length < 1000) break;
+      }
+      for (const o of items.filter((x) => x.city === city)) { const v = best.get(o.key); if (v) add(o.i, { src: "재난배상", nm: String(v.bldg_nm || "").trim(), s: String(v.insrnc_bgng_ymd || "").trim(), e: String(v.insrnc_end_ymd || "").trim(), note: String(v.tpbiz_se_nm || "").trim() + " · 의무보험(재난안전법)", must: true }); }
+    }
+  })());
+  await Promise.all(jobs.map((p) => p.catch(() => {})));
 }
 
 Deno.serve(async (req) => {
@@ -1071,6 +1123,7 @@ Deno.serve(async (req) => {
       for (let i = 0; i < need.length; i += 10) await Promise.all(need.slice(i, i + 10).map(async (k: number) => { rows[k].kTel = await phoneOf(rows[k].name, rows[k].addr); }));
     }
     rows = rows.map((x: any) => { const t = isMob(x.licTel) ? [x.licTel, "구청(휴대폰)"] : x.kTel ? [x.kTel, "카카오"] : x.licTel ? [x.licTel, "구청"] : ["", ""]; const { kTel, ...r } = x; return { ...r, tel: t[0], telSrc: t[1] }; });
+    await overlap(rows, (x: any) => x.name, (x: any) => x.addr, sido, "ndms");
     return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk, closed, bsSum, bsf, insChk, age, licOk: lic.ok, licMsg: lic.msg, licPending: lic.pending, licPct: lic.pct, rgn: pre ? pre.join("·") : "" });
   } catch (_) {
     return json({ error: "upstream", message: "공공데이터포털에 연결하지 못했습니다. 잠시 후 다시 조회하세요." });
