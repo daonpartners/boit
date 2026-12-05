@@ -656,15 +656,16 @@ async function bldRegion(sido: string, gu: string): Promise<{ sgg: string; nm: s
 async function hubPage(sgg: string, bjd: string, pg: number): Promise<{ total: number; items: any[] }> {
   const url = BLD + "?serviceKey=" + encodeURIComponent(KEY) + "&" + new URLSearchParams({ sigunguCd: sgg, bjdongCd: bjd, _type: "json", numOfRows: "100", pageNo: String(pg) });
   let msg = "";
-  for (let k = 0; k < 3; k++) {
-    if (k) await new Promise((ok) => setTimeout(ok, 800 * k));
+  // 2026-12-05 확인: 초당 요청 한도 초과 시 HTTP 429 + errMsg LIMITED_NUMBER_OF_SERVICE_REQUESTS_PER_SECOND_EXCEEDS → 쉬었다가 다시. 하루 한도 초과(…_EXCEEDS_ERROR)만 중단
+  for (let k = 0; k < 6; k++) {
+    if (k) await new Promise((ok) => setTimeout(ok, 1200 * k + Math.random() * 500));
     const r = await fetch(url).catch(() => null); if (!r) continue;
     const t = await r.text();
-    try { const j = JSON.parse(t); const bd = j?.response?.body; if (bd) { const it = bd?.items?.item ?? []; return { total: Number(bd.totalCount) || 0, items: Array.isArray(it) ? it : it ? [it] : [] }; } } catch (_) { /* XML 오류 */ }
-    msg = (t.match(/<returnAuthMsg>(.*?)<\/returnAuthMsg>/) || t.match(/<errMsg>(.*?)<\/errMsg>/) || t.match(/<resultMsg>(.*?)<\/resultMsg>/) || [])[1] || t.slice(0, 60);
-    if (/LIMITED|EXCEEDS/i.test(msg)) break;
+    try { const j = JSON.parse(t); const bd = j?.response?.body; if (bd) { const it = bd?.items?.item ?? []; return { total: Number(bd.totalCount) || 0, items: Array.isArray(it) ? it : it ? [it] : [] }; }
+      msg = String(j?.OpenAPI_ServiceResponse?.cmmMsgHeader?.errMsg || j?.response?.header?.resultMsg || ""); } catch (_) { msg = (t.match(/<returnAuthMsg>(.*?)<\/returnAuthMsg>/) || t.match(/<errMsg>(.*?)<\/errMsg>/) || t.match(/<resultMsg>(.*?)<\/resultMsg>/) || [])[1] || t.slice(0, 60); }
+    if (/LIMITED/.test(msg) && !/PER_SECOND/.test(msg) && r.status !== 429) break; // 하루 한도
   }
-  throw new Error(/LIMITED|EXCEEDS/i.test(msg) ? "hub_limit" : "hub_fail");
+  throw new Error(/LIMITED/.test(msg) && !/PER_SECOND/.test(msg) ? "hub_limit" : "hub_fail");
 }
 const bldAgg = (sgg: string, bjd: string, items: any[]) => {
   const m = new Map<string, any>();
@@ -703,7 +704,7 @@ async function bldStep(sgg: string, end: number): Promise<{ done: boolean; pct: 
         const f = await hubPage(sgg, d, 1); s.calls++;
         s.pages = Math.ceil(f.total / 100); await add(d, f.items); s.pg = 2;
       } else {
-        const to = Math.min(s.pages, s.pg + 5); const pgs = []; for (let p = s.pg; p <= to; p++) pgs.push(p);
+        const to = Math.min(s.pages, s.pg + 2); const pgs = []; for (let p = s.pg; p <= to; p++) pgs.push(p); // 초당 한도 때문에 3쪽씩
         const got = await Promise.all(pgs.map((p) => hubPage(sgg, d, p))); s.calls += pgs.length;
         await add(d, got.flatMap((g) => g.items)); s.pg = to + 1;
       }
