@@ -1179,7 +1179,7 @@ function frHtml(m,memo){
   <div style="color:#6b7670;margin-top:6px">기준일 ${d} · ${E(m.meta)}</div></div>
   ${top?`<div style="background:#fdf3f2;border-radius:6px;padding:9px 11px;margin:12px 0"><b>한 줄 요약</b> · 법으로 정해진 의무 ${n}건에 해당합니다. 가장 큰 리스크: ${E(top.t)} — ${E(top.p)}</div>`:`<div style="background:#f3f6f4;border-radius:6px;padding:9px 11px;margin:12px 0"><b>한 줄 요약</b> · 공공데이터 기준으로 확인된 법정 의무는 없습니다. 아래 확인 항목을 점검해 보세요.</div>`}
   ${h("1. 법으로 정해진 의무")}${m.law.map(o=>box(o,"✔")).join("")||'<div style="color:#6b7670">해당 없음</div>'}${m.chk.map(o=>box(o,"?")).join("")}
-  ${m.cur.length?h("공공데이터에 있는 보험 기록")+m.cur.map(o=>box(o)).join(""):""}
+  ${m.cur.length?h("2. 공공데이터에 있는 보험 기록")+m.cur.map(o=>box(o)).join(""):""}
   ${h(`${m.cur.length?3:2}. 의무보험으로도 비는 손해 (가입은 선택, 점검 권장)`)}${m.gap.map(o=>box(o)).join("")}
   ${h(`${m.cur.length?4:3}. 무료로 드리는 것`)}<div style="border:1px solid #dfe5e1;border-radius:6px;padding:9px 11px;margin:6px 0">${m.free.map(f=>"· "+E(f)).join("<br>")}</div>
   ${memo?`<div style="border-left:3px solid #0f7a5f;padding:6px 10px;margin:12px 0;white-space:pre-wrap">${E(memo)}</div>`:""}
