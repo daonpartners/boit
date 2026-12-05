@@ -543,10 +543,17 @@ async function factory(b: Record<string, any>, uid: string) {
   // 2026-12-05: 전국 등록공장(한국산업단지공단 20251231, src kicox2025) 추가. 전남광주통합특별시는 옛 광주·전남 주소도 함께
   const sl = sido === "전남광주통합특별시" ? ["전남광주통합특별시", "광주광역시", "전라남도"] : [sido];
   const PER = PER_OK.includes(Number(b.per)) ? Number(b.per) : 100;
+  // 시·군·구가 있으면 팩토리온 최신 자료(인원·전화·업종)를 먼저 받음. 처음이면 pending → 화면이 facsync로 이어 받은 뒤 다시 조회
+  let fonMsg = "";
+  if (gu && gu.length >= 2) {
+    const fk = fonKey(sido, gu);
+    try { const r0 = await fonStep(fk.rkey, fk.adres, Date.now() + 20e3); if (!r0.done) return json({ ok: true, pending: true, pct: r0.pct, mode: "factory" }); }
+    catch (e) { const m = String((e as Error).message || e); fonMsg = m === "fon_not_registered" ? "공장등록정보 API 승인 반영 전입니다" : m === "fon_limit" ? "공장등록정보 API 오늘 사용량을 다 썼습니다" : "공장등록정보 최신 자료를 받지 못했습니다"; }
+  }
   const left = await useOne(uid);
   if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
   const base = () => { let q = db.from("boit_factory").select("*", { count: "exact", head: true }).in("sido", sl); if (gu) q = q.ilike("gu", `%${gu}%`); if (cx) q = q.eq("complex", cx); return q; };
-  let q = db.from("boit_factory").select("id,name,addr,industry,product,reg_date,tel,emp,complex,base_date,area_tot,area_note", { count: "exact" }).in("sido", sl);
+  let q = db.from("boit_factory").select("id,name,addr,industry,product,reg_date,tel,fax,emp,complex,base_date,area_tot,area_note,src", { count: "exact" }).in("sido", sl);
   if (gu) q = q.ilike("gu", `%${gu}%`);
   if (cx) q = q.eq("complex", cx);
   if (kw) q = q.or(`name.ilike.%${kw}%,industry.ilike.%${kw}%,product.ilike.%${kw}%,addr.ilike.%${kw}%`);
@@ -562,7 +569,7 @@ async function factory(b: Record<string, any>, uid: string) {
   if (KAKAO) { const need = frows.map((x, i) => (x.tel ? -1 : i)).filter((i) => i >= 0); for (let i = 0; i < need.length; i += 10) await Promise.all(need.slice(i, i + 10).map(async (k) => { frows[k].tel = await phoneOf(String(frows[k].name).replace(/\(주\)|㈜|주식회사|\(유\)/g, "").trim(), frows[k].addr); })); } // 2026-12-05: 전국 자료는 전화가 없어 카카오 지도 번호
   return json({ ok: true, mode: "factory", rows: frows, total: count || 0, page, per: PER, left, complexes: cxs,
     sum: { all: all.count || 0, e5: e5.count || 0, e50: e50.count || 0, none: en.count || 0, a3: a3.count || 0 },
-    base: (data && data[0]?.base_date) || "" , covered: !!(all.count) });
+    base: (data && data[0]?.base_date) || "" , covered: !!(all.count), fonMsg });
 }
 
 // ---------- 특수건물 화재보험 · 건축물대장 연면적 (2026-12-05) ----------
@@ -925,6 +932,87 @@ async function overlap(rows: any[], nmOf: (x: any) => string, addrOf: (x: any) =
 }
 
 
+
+// ---------- 공장 최신 자료: 한국산업단지공단 공장등록생산정보조회서비스 (2026-12-05 대표 요청: 중대재해 5인·50인 구분, 직원수·전화·업종 전국) ----------
+// 공공데이터포털 15087611 apis.data.go.kr/B550624/fctryRegistInfo/getFctryPrdctnService_v2 — 팩토리온 실시간 등록 공장
+// 2026-12-05 확인: cmpnyNm '%' + adres '경기도 화성시' 로 그 시·군·구 공장 전체(17,118곳)가 나옴. 칸: fctryManageNo cmpnyNm rnAdres cmpnyTelno cmpnyFxnum allEmplyCo(전체 종업원 수, 신고값)
+//   frstFctryRegistDe indutyNm mainProductCn irsttNm. 대표자명은 저장하지 않음
+// 시·군·구 처음 조회 때 전부 받아 boit_factory(src fon)에 넣고 30일마다 새로 받음. 받은 지역의 전국등록공장 파일(src kicox2025) 행은 지움(같은 자료의 옛 판)
+const FON = "https://apis.data.go.kr/B550624/fctryRegistInfo/getFctryPrdctnService_v2";
+const FON_PER = 500;
+const fonBusy = new Set<string>();
+async function fonGet(adres: string, pg: number) {
+  const url = FON + "?serviceKey=" + encodeURIComponent(KEY) + "&" + new URLSearchParams({ cmpnyNm: "%", adres, pageNo: String(pg), numOfRows: String(FON_PER), type: "json" });
+  for (let k = 0; k < 4; k++) {
+    if (k) await new Promise((ok) => setTimeout(ok, 1000 * k));
+    const r = await fetch(url).catch(() => null); if (!r) continue;
+    const t = await r.text();
+    if (/<resultCode>00<\/resultCode>/.test(t) || /"resultCode"\s*:\s*"00"/.test(t)) {
+      let items: any[] = []; let total = 0;
+      if (t.trim().startsWith("{")) { try { const j = JSON.parse(t); const it = j?.response?.body?.items?.item ?? j?.response?.body?.items ?? []; items = Array.isArray(it) ? it : it ? [it] : []; total = Number(j?.response?.body?.totalCount) || 0; } catch (_) { /* */ } }
+      else { items = xmlItems(t); total = Number((t.match(/<totalCount>(\d+)<\/totalCount>/) || [])[1]) || 0; }
+      return { items, total };
+    }
+    if (/NOT_REGISTERED|SERVICE_KEY|ACCESS_DENIED/.test(t)) throw new Error("fon_not_registered");
+    if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS/.test(t)) throw new Error("fon_limit");
+  }
+  throw new Error("fon_fail");
+}
+const SIDO_SET = new Set(SIDO.concat(["광주광역시", "전라남도"]));
+const fonRow = (x: any, at: string) => {
+  const ad = nsp(String(x.rnAdres || "")); const w = ad.split(" ");
+  const w0 = ({ "강원도": "강원특별자치도", "전라북도": "전북특별자치도", "제주도": "제주특별자치도" } as Record<string, string>)[w[0]] || w[0];
+  const sd = SIDO_SET.has(w0) ? w0 : "";
+  let g = w[1] || ""; if (sd === "세종특별자치시") g = sd; else if (/시$/.test(g) && /구$/.test(w[2] || "")) g = g + " " + w[2];
+  const emp = String(x.allEmplyCo ?? "").trim();
+  return { src: "fon", mng_no: String(x.fctryManageNo || "").trim(), name: String(x.cmpnyNm || "").trim().slice(0, 100), addr: ad.slice(0, 200), sido: sd, gu: g,
+    industry: String(x.indutyNm || "").trim().slice(0, 120) || null, product: String(x.mainProductCn || "").trim().slice(0, 200) || null,
+    reg_date: /^\d{8}$/.test(String(x.frstFctryRegistDe || "")) ? String(x.frstFctryRegistDe).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3") : null,
+    tel: String(x.cmpnyTelno || "").replace(/[^\d-]/g, "").slice(0, 20) || null, fax: String(x.cmpnyFxnum || "").replace(/[^\d-]/g, "").slice(0, 20) || null,
+    emp: /^\d+$/.test(emp) ? Number(emp) : null, complex: String(x.irsttNm || "").trim() || null, base_date: ymd(new Date()).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3"), seen_at: at };
+};
+async function fonStep(rkey: string, adres: string[], end: number): Promise<{ done: boolean; pct: number }> {
+  const { data: st } = await db.from("boit_fac_sync").select("*").eq("rkey", rkey).maybeSingle();
+  if (st?.done && st.synced_at && Date.now() - new Date(st.synced_at).getTime() < 30 * 864e5) return { done: true, pct: 100 };
+  if (fonBusy.has(rkey)) return { done: false, pct: st?.pages ? Math.round(((st.next_pg || 1) - 1) / st.pages * 100) : 0 };
+  fonBusy.add(rkey);
+  try {
+    // 여러 주소 이름(전남광주 옛·새 이름)을 한 줄로 이어 받음: pg는 전체 쪽 번호, pages = 이름별 쪽수 합
+    let s: any = st && !st.done && st.run_at && Date.now() - new Date(st.run_at).getTime() < 12 * 3600e3 ? { ...st } : null;
+    if (!s) {
+      const tot: number[] = []; for (const a of adres) tot.push((await fonGet(a, 1)).total);
+      s = { rkey, adres, next_pg: 1, pages: tot.reduce((x, t) => x + Math.max(0, Math.ceil(t / FON_PER)), 0), run_at: new Date().toISOString(), done: false, synced_at: st?.synced_at || null, total: 0, per: tot.map((t) => Math.ceil(t / FON_PER)) };
+    }
+    const per: number[] = s.per || []; delete s.per;
+    const where = (n: number) => { let k = n; for (let i = 0; i < adres.length; i++) { const c = per[i] ?? 0; if (k <= c) return [adres[i], k] as [string, number]; k -= c; } return null; };
+    if (!per.length) { for (const a of adres) per.push(Math.ceil((await fonGet(a, 1)).total / FON_PER)); }
+    while (s.next_pg <= s.pages && Date.now() < end) {
+      const pgs = [s.next_pg, s.next_pg + 1, s.next_pg + 2].filter((n) => n <= s.pages);
+      const got = await Promise.all(pgs.map((n) => { const w = where(n)!; return fonGet(w[0], w[1]); }));
+      const seen = new Set<string>();
+      const rows = got.flatMap((g) => g.items.map((x: any) => fonRow(x, s.run_at))).filter((x) => x.mng_no && x.sido && x.gu && !seen.has(x.mng_no) && seen.add(x.mng_no));
+      for (let i = 0; i < rows.length; i += 1000) { const { error } = await db.from("boit_factory").upsert(rows.slice(i, i + 1000), { onConflict: "mng_no" }); if (error) throw new Error("db:" + error.message); }
+      s.next_pg += pgs.length;
+      await db.from("boit_fac_sync").upsert({ ...s });
+    }
+    if (s.next_pg > s.pages) {
+      const [sd, g] = rkey.split("|"); const sl = sd === "전남광주통합특별시" ? ["전남광주통합특별시", "광주광역시", "전라남도"] : [sd];
+      await db.from("boit_factory").delete().eq("src", "fon").in("sido", sl).ilike("gu", `${g}%`).lt("seen_at", s.run_at); // 없어진 공장
+      await db.from("boit_factory").delete().eq("src", "kicox2025").in("sido", sl).ilike("gu", `${g}%`); // 같은 자료의 옛 판(2025-12-31 파일)
+      const { count } = await db.from("boit_factory").select("id", { count: "exact", head: true }).eq("src", "fon").in("sido", sl).ilike("gu", `${g}%`);
+      await db.from("boit_fac_sync").upsert({ ...s, done: true, synced_at: s.run_at, total: count || 0 });
+      return { done: true, pct: 100 };
+    }
+    await db.from("boit_fac_sync").upsert({ ...s });
+    return { done: false, pct: Math.min(99, Math.round((s.next_pg - 1) / Math.max(1, s.pages) * 100)) };
+  } finally { fonBusy.delete(rkey); }
+}
+function fonKey(sido: string, gu: string) {
+  const g = nsp(gu).replace(/\s+/g, " ");
+  const names = sido === "전남광주통합특별시" ? ["전남광주통합특별시", "전라남도", "광주광역시"] : [sido];
+  return { rkey: sido + "|" + g, adres: names.map((n) => n + " " + g) };
+}
+
 // ---------- 전국 등록공장 넣기 (2026-12-05, 관리자 전용) ----------
 // 한국산업단지공단_전국등록공장현황_등록공장현황자료_20251231(공공데이터포털 15105482, 218,450행 — 시·도 불명 2,255행 제외)을 GitHub data 브랜치 가공본에서 받아 boit_factory에 넣음
 // 이 자료는 회사명·단지명·생산품·주소뿐(종업원 수·전화·면적 없음)
@@ -1002,6 +1090,13 @@ Deno.serve(async (req) => {
   if (b.action === "diag") return await diag(b, user.id);
   if (b.action === "factory") return await factory(b, user.id);
   if (b.action === "facload") return await facLoad(b, user.id);
+  if (b.action === "facsync") {
+    const sido = SIDO.includes(b.sido) ? b.sido : "", gu = clean(b.gu, 20);
+    if (!sido || !gu) return json({ error: "need_gu", message: "시·도와 시·군·구가 필요합니다." }, 400);
+    const fk = fonKey(sido, gu);
+    try { const r = await fonStep(fk.rkey, fk.adres, Date.now() + 100e3); return json({ ok: true, done: r.done, pct: r.pct }); }
+    catch (e) { const m = String((e as Error).message || e); return json({ error: "upstream", message: m === "fon_limit" ? "공장등록정보 API 오늘 사용량을 다 썼습니다. 내일 이어서 받습니다." : m === "fon_not_registered" ? "공장등록정보 API 승인이 아직 반영되지 않았습니다." : "공장등록정보를 받지 못했습니다: " + m }); }
+  }
   if (b.action === "bldg") return await bldg(b, user.id);
   if (b.action === "spb") return await spb(b, user.id);
   if (b.action === "accom") return await accom(b, user.id);

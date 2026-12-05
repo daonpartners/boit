@@ -609,7 +609,7 @@ const leftD=z=>{ const d=Math.ceil((dUTC(z)-Date.now())/864e5); return isNaN(d)?
 const snY=sn=>{ const m=/^C(\d{2})/.exec(sn||""); return m?"20"+m[1]:""; }; // 행안부 시설번호 앞자리 = 시스템 등록 연도
 /* 2026-12-05 대표 요청: 조회 중이면 화면 가운데 '조회 중' 팝업(경과 초) — 개척라이더 공공데이터 조회 전부 */
 const LD={n:0,t0:0,sub:"",tick:null,hide:null};
-const LD_SUB={ndms:"재난배상 공공데이터 받고 휴·폐업 확인 중 · 보통 10~40초",licsync:"구청 인허가 자료 받는 중",elev:"승강기·보험 정보 받는 중 · 보통 10~20초",pfc:"어린이놀이시설 목록 받는 중",pfcsync:"전국 어린이놀이시설 목록 받는 중",spb:"특수건물 후보 목록 만드는 중",spbsync:"건축물대장 받는 중",accom:"숙박시설 화재보험 목록 확인 중",accomsync:"숙박시설 목록 받는 중",factory:"공장 목록 받는 중",bldg:"건축물대장 연면적 확인 중",diag:"가게 진단 중",bizstatus:"국세청 휴·폐업 확인 중"};
+const LD_SUB={ndms:"재난배상 공공데이터 받고 휴·폐업 확인 중 · 보통 10~40초",licsync:"구청 인허가 자료 받는 중",elev:"승강기·보험 정보 받는 중 · 보통 10~20초",pfc:"어린이놀이시설 목록 받는 중",pfcsync:"전국 어린이놀이시설 목록 받는 중",spb:"특수건물 후보 목록 만드는 중",spbsync:"건축물대장 받는 중",accom:"숙박시설 화재보험 목록 확인 중",accomsync:"숙박시설 목록 받는 중",factory:"공장 목록 받는 중",facsync:"공장등록정보 받는 중",bldg:"건축물대장 연면적 확인 중",diag:"가게 진단 중",bizstatus:"국세청 휴·폐업 확인 중"};
 function ldDraw(){ let o=document.getElementById("boit-ld");
   if(!o){ o=document.createElement("div"); o.id="boit-ld"; o.setAttribute("role","alert"); o.setAttribute("aria-live","assertive");
     o.innerHTML=`<style>#boit-ld{position:fixed;inset:0;background:rgba(20,30,26,.35);display:flex;align-items:center;justify-content:center;z-index:9999}#boit-ld .bx{background:#fff;border-radius:10px;padding:22px 28px;min-width:300px;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.2);text-align:center}#boit-ld .sp{width:34px;height:34px;margin:0 auto 12px;border:4px solid #d6e9e0;border-top-color:#0f7a5f;border-radius:50%;animation:ldsp .8s linear infinite}@keyframes ldsp{to{transform:rotate(360deg)}}#boit-ld b{font-size:17px}#boit-ld .s{font-size:13px;color:#5d6862;margin-top:6px}</style><div class="bx"><div class="sp"></div><b id="boit-ld-t">조회 중</b><div class="s" id="boit-ld-s"></div></div>`;
@@ -619,7 +619,7 @@ function ldDraw(){ let o=document.getElementById("boit-ld");
 function ldOn(sub){ clearTimeout(LD.hide); if(!LD.n&&!document.getElementById("boit-ld")){ LD.t0=Date.now(); } LD.n++; if(sub) LD.sub=sub; ldDraw(); if(!LD.tick) LD.tick=setInterval(ldDraw,1000); }
 function ldOff(){ LD.n=Math.max(0,LD.n-1); if(LD.n) return; clearTimeout(LD.hide); LD.hide=setTimeout(()=>{ if(LD.n) return; clearInterval(LD.tick); LD.tick=null; const o=document.getElementById("boit-ld"); if(o) o.remove(); LD.sub=""; },250); }
 async function disApi(body){
-  ldOn(body&&/^(licsync|pfcsync|spbsync|accomsync)$/.test(body.action)&&LD.sub?LD.sub:body&&body.action==="licsync"?LD_SUB.licsync:(LD_SUB[body&&body.action]||"공공데이터 받는 중"));
+  ldOn(body&&/^(licsync|pfcsync|spbsync|accomsync|facsync)$/.test(body.action)&&LD.sub?LD.sub:body&&body.action==="licsync"?LD_SUB.licsync:(LD_SUB[body&&body.action]||"공공데이터 받는 중"));
   try{ return await disApi0(body); } finally { ldOff(); } }
 async function disApi0(body){
   try{ const tok=(typeof CLOUD!=="undefined"&&CLOUD.sb)?(await CLOUD.sb.auth.getSession()).data.session?.access_token:null;
@@ -1058,7 +1058,7 @@ function facView(){
 }
 function facOut(){
   const O=$("#fc-out"); if(!O) return; const r=FC.res, duty=FC.view==="duty";
-  if(!r){ O.innerHTML=`<div class="panel note">시·도와 시·군·구를 고르고 [조회]를 누르세요. <b>전국 등록공장 약 21.8만 곳</b>(산업단지 밖 개별 공장 포함, 한국산업단지공단 2025-12-31 기준)이 들어 있습니다. 종업원 수는 충남 아산 379곳만 있고, 나머지는 '인원 미기재'로 나오니 상담 때 확인하세요.</div>`; return; }
+  if(!r){ O.innerHTML=`<div class="panel note">시·도와 시·군·구를 고르고 [조회]를 누르세요. <b>전국 공장</b>(산업단지 밖 개별 공장 포함)이 조회됩니다. 시·군·구를 넣으면 한국산업단지공단 공장등록정보에서 <b>종업원 수·전화·업종</b>을 받아 옵니다(그 지역 처음 한 번만 1~3분).</div>`; return; }
   const s=r.sum||{};
   if(!r.covered){ O.innerHTML=`<div class="panel note">이 지역에서 찾은 등록공장이 없습니다. 시·군·구 이름을 확인하세요(예: 천안시, 수원시 장안구).</div>`; return; }
   const saved=new Set(D().shops.map(x=>x.dis).filter(Boolean));
@@ -1079,7 +1079,8 @@ function facOut(){
     <div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap;align-items:center">
       <button class="btn primary" type="button" id="fc-savesel"${nSel?"":" disabled"}>선택 ${nSel}곳 내 개척 목록에 저장</button>
       <button class="btn" type="button" id="fc-xls">엑셀로 받기 (이 쪽 ${r.rows.length}곳)</button>
-      <span class="note">출처: 한국산업단지공단 전국등록공장현황(2025-12-31) · 아산은 공장등록 상세(2026-09-01, 인원·전화 포함) · 전화 없는 곳은 카카오 지도 번호</span>
+      <button class="btn" type="button" id="fc-areaall">이 쪽 연면적 한 번에 조회</button>
+      <span class="note">출처: 한국산업단지공단 공장등록정보(팩토리온, 시·군·구 조회 때 받음 · 인원은 신고값) · 전화 없는 곳은 카카오 지도 번호${r.fonMsg?` · <b style="color:#b42318">${E(r.fonMsg)}</b>`:""}</span>
     </div>
     <div class="xl-wrap"><table class="xl"><thead><tr><th class="c"><input type="checkbox" id="fc-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>회사명</th><th>단지</th><th>인원</th><th>중대재해</th><th>특수건물(연면적)</th><th>전화</th><th>주소</th>${duty?"":"<th>생산품</th>"}</tr></thead><tbody>
     ${r.rows.map((x,i)=>{ const sv=saved.has(facKey(x)), [sj,sn]=sapaOf(x), [pj,pa]=spbOf(x);
@@ -1099,10 +1100,21 @@ function facRead(){ const v=id=>{const x=$(id);return x?x.value:"";}; FC.sido=v(
 async function facGo(page){
   if(FC.busy) return; if($("#fc-s")) facRead(); if(!FC.sido){ FC.msg="시·도를 고르세요."; facView(); return; }
   FC.busy=true; FC.msg=""; facView();
-  const r=await disApi({action:"factory",sido:FC.sido,gu:FC.gu,complex:FC.cx,emp:FC.emp,area:FC.area,kw:FC.kw,per:FC.per,page:page||1});
+  const q=()=>disApi({action:"factory",sido:FC.sido,gu:FC.gu,complex:FC.cx,emp:FC.emp,area:FC.area,kw:FC.kw,per:FC.per,page:page||1});
+  let r=await q();
+  // 2026-12-05: 시·군·구 처음 조회 때 팩토리온 공장등록정보(인원·전화·업종)를 다 받은 뒤 다시 조회
+  if(r&&r.ok&&r.pending){ let pct=r.pct||0; ldOn(); try{ for(let i=0;i<60&&r&&r.ok&&r.pending;i++){ LD.sub=`${FC.gu} 공장등록정보 받는 중 ${pct}% · 이 지역 처음 한 번만`; ldDraw();
+      const s=await disApi({action:"facsync",sido:FC.sido,gu:FC.gu}); if(!s||!s.ok){ r=s; break; } pct=s.pct||pct; if(s.done) r=await q(); } } finally { ldOff(); } }
   FC.busy=false;
   if(r&&r.ok){ if(FC.cx&&r.complexes&&!r.complexes.includes(FC.cx)) FC.cx=""; FC.res=r; FC.sel=new Set(); } else FC.msg=(r&&r.message)||"조회하지 못했습니다.";
   facView();
+}
+async function facAreaAll(){
+  const r=FC.res; if(!r) return; const ids=r.rows.filter(x=>x.area_tot==null).map(x=>x.id); let ok=0;
+  ldOn(); try{ for(let i=0;i<ids.length;i++){ LD.sub=`건축물대장 연면적 조회 ${i+1}/${ids.length}`; ldDraw();
+    const a=await disApi0({action:"bldg",id:ids[i]}); if(a&&a.error==="day_limit"){ bnote(a.message); break; }
+    if(a&&a.ok&&a.found){ const x=r.rows.find(y=>y.id===ids[i]); if(x){ x.area_tot=a.total; x.area_note=a.note; ok++; } } } } finally { ldOff(); }
+  facOut(); bnote(`연면적 ${ok}곳 확인 (${ids.length}곳 조회)`);
 }
 async function facArea(id,btn){
   btn.disabled=true; btn.textContent="조회 중…";
@@ -1361,6 +1373,7 @@ document.addEventListener("click",e=>{
   const far=t.closest("[data-farea]"); if(far) return facArea(+far.dataset.farea, far);
   if(t.closest("#fc-savesel")) return facSaveSel();
   if(t.closest("#fc-xls")) return facXls();
+  if(t.closest("#fc-areaall")) return facAreaAll();
   if(t.closest("#sb-go")) return spbGo();
   { const o=t.closest("[data-ov]"); if(o){ const k=o.dataset.ov; OVO.has(k)?OVO.delete(k):OVO.add(k); const f={acc:acOut,spb:spOut,dis:disOut,pfc:pfOut}[TAB]; if(f) f(); return; } }
   if(t.closest("#ac-go")) return acGo(1);
