@@ -1,9 +1,9 @@
-/* 보잇 · 보상청구 › 담보 분석 자동 선택 · 발송 전 확인 창 · 발송 후 예상 보험금 창 (2026-11-23 대표 지시)
+/* 보잇 · 보상청구 › 담보 분석 자동 선택 · 발송 전 확인 창 · 발송 후 접수 완료 창 (2026-11-23 대표 지시, 12-06 예상 보험금 삭제)
    ① 담보 분석: 고객 가입 담보(보장분석·내보험다보여로 고객관리에 저장된 계약, 또는 이 청구에서 올린 보장분석 PDF)를
       사고 유형·청구 항목과 맞춰, 해당 담보가 있는 보험사를 청구에 자동으로 넣음. 담보 정보가 없으면 가입 회사만 보여 줌.
       사고일보다 늦게 가입했거나 해지·만기·소멸된 계약은 뺌. 판정은 담보 이름 기준이라 실제 보장 여부는 약관 확인.
    ② 발송 전 확인 창: 고객·청구 항목·보험사별 팩스번호·장수·이용량을 보여 주고, "확인했습니다" 체크 후에만 [확인·발송].
-   ③ 발송 후 예상 보험금 창: 예상 보험금 계산(claimest.js) 결과를 보낸 보험사별로 보여 줌. 상담용 참고 금액. */
+   ③ 발송 후 접수 완료 창: 걸린 시간·알림톡 버튼 (예상 보험금 표는 2026-12-06 삭제) */
 (function(){
 "use strict";
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -150,13 +150,13 @@ function confirmSend(o){ o=o||{}; return new Promise(res=>{
   const pg=allFiles().length+2, items=(typeof itemsFor==="function"?itemsFor():[]).filter(([k])=>S.acc.items[k]).map(([,v])=>v), E=estBy();
   const acct={auto:"자동이체 계좌",paid:"자동이체 계좌",saved:"저장된 계좌",new:"새로 입력한 계좌"}[S.acc.acct]||"-";
   const rows=S.ins.map(id=>{ const i=insBy(id), h=hitsOf(id), e=E&&E.get(id), v=e?e.L.reduce((a,x)=>a+(x.v||0),0):0;
-    return `<tr><td><b>${esc(i.name)}</b>${h.length?`<div class="note">${esc(h.slice(0,2).join(" · "))}${h.length>2?` 외 ${h.length-2}`:""}</div>`:""}</td><td class="num">${esc(faxOf(id)||"번호 없음")}</td><td class="num">${pg}장</td><td class="num">${v?won(v):"-"}</td></tr>`; }).join("");
+    return `<tr><td><b>${esc(i.name)}</b>${h.length?`<div class="note">${esc(h.slice(0,2).join(" · "))}${h.length>2?` 외 ${h.length-2}`:""}</div>`:""}</td><td class="num">${esc(faxOf(id)||"번호 없음")}</td><td class="num">${pg}장</td></tr>`; }).join("");
   const w=modal("cp-confirm",`<h2>발송 전 마지막 확인</h2>
     <p class="cp-warn">${o.live?"실제 팩스로 보험사에 접수됩니다. 보낸 뒤에는 되돌릴 수 없습니다.":"체험 모드입니다. 실제 팩스는 나가지 않습니다."}</p>
     <dl class="cp-dl"><dt>고객</dt><dd>${esc(S.cl.name||"")} · <span class="num">${esc(typeof maskRrn==="function"&&S.cl.rrn?maskRrn(S.cl.rrn):"")}</span> · ${esc(S.cl.phone||"")}</dd>
       <dt>청구</dt><dd>${esc(typeof catLabel==="function"?catLabel():"")} ${esc(S.acc.type||"")}${S.acc.date?" · 사고일 "+esc(S.acc.date):""}${items.length?"<br>"+esc(items.join(", ")):""}</dd>
       <dt>받을 계좌</dt><dd>${esc(acct)}</dd><dt>첨부</dt><dd>서류 ${allFiles().length}장 + 청구서·동의서 → 보험사당 ${pg}장</dd></dl>
-    <div class="tbl-wrap"><table class="cp-t"><thead><tr><th>보험사 (${S.ins.length}곳)</th><th>받는 팩스</th><th>장수</th><th>예상 금액</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tbl-wrap"><table class="cp-t"><thead><tr><th>보험사 (${S.ins.length}곳)</th><th>받는 팩스</th><th>장수</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${o.use?`<p class="note" style="margin:8px 0 0">${esc(o.use)}</p>`:""}
     <label class="cp-chk"><input type="checkbox" id="cp-ok"> 고객 정보·보험사·팩스번호·서류를 확인했습니다</label>
     <div class="cp-a"><button type="button" class="btn" data-cp="no">취소</button><button type="button" class="btn primary" data-cp="yes" disabled>확인·발송</button></div>`);
@@ -166,19 +166,15 @@ function confirmSend(o){ o=o||{}; return new Promise(res=>{
   w.addEventListener("click",e=>{ const b=e.target.closest("[data-cp]"); if(b){ if(b.dataset.cp==="yes"&&!chk.checked) return; done(b.dataset.cp==="yes"); } else if(e.target===w) done(false); });
   document.addEventListener("keydown",kd); setTimeout(()=>chk.focus(),0); }); }
 
-/* ③ 발송 후 예상 보험금 */
+/* ③ 발송 후 접수 완료 창 (2026-12-06: 예상 보험금 표 삭제) */
 function afterSend(ids){ const E=estBy(), sent=(ids&&ids.length?ids:S.ins).slice();
   let body="", tot=0;
   if(E){ const L=sent.map(id=>E.get(id)).filter(Boolean);
     if(L.length){ body=L.map(g=>{ const s=g.L.reduce((a,x)=>a+(x.v||0),0); tot+=s;
       return `<tr class="cp-co"><td colspan="2"><b>${esc(g.co)}</b></td><td class="num"><b>${s?won(s):"확인 필요"}</b></td></tr>`+g.L.map(x=>`<tr><td>${esc(x.cov)}</td><td class="note">${esc(x.why||"")}</td><td class="num">${x.v!=null&&x.v?won(x.v):'<span class="note">확인 필요</span>'}</td></tr>`).join(""); }).join("");
       const miss=sent.filter(id=>!E.get(id)).map(id=>insBy(id).name); if(miss.length) body+=`<tr><td colspan="3" class="note">${esc(miss.join(", "))}: 이번 서류·항목으로 계산된 담보 없음</td></tr>`; } }
-  const w=modal("cp-after",`<h2>발송 접수 · 예상 보험금</h2>
+  const w=modal("cp-after",`<h2>발송 접수 완료</h2>
     <p class="note" style="margin:0 0 8px">${esc(S.cl.name||"")} 고객 · ${sent.map(id=>esc(insBy(id).name)).join(", ")} ${sent.length}곳</p>${S.lastSec?`<div class="cp-time"><b>${S.lastSec>=60?Math.floor(S.lastSec/60)+"분 ":""}${S.lastSec%60}초</b><span>청구서 작성 시작부터 ${sent.length}곳 동시 접수까지</span></div>`:""}
-    ${body?`<div class="tbl-wrap"><table class="cp-t"><thead><tr><th>담보</th><th>근거</th><th>예상 금액</th></tr></thead><tbody>${body}</tbody>
-      <tfoot><tr><td colspan="2"><b>금액이 나온 것 합계</b></td><td class="num"><b>${won(tot)}</b></td></tr></tfoot></table></div>`
-      :`<p class="note">가입 담보 정보나 영수증·진단 내용이 없어 예상 금액을 계산하지 못했습니다. 고객관리에 보장분석을 저장하고 서류 글자 읽기를 하면 다음부터 표시됩니다.</p>`}
-    <p class="cp-warn" style="margin-top:10px">상담용 예상 금액입니다. 실제 지급은 약관과 보험사 심사(면책·감액기간, 보장개시일, 고지 여부, 중복 실손 비례보상 등)로 정해집니다.</p>
     <div class="cp-a"><button type="button" class="btn" data-cp="alim">청구접수 알림톡 보내기</button><button type="button" class="btn primary" data-cp="close">닫기</button></div>`);
   w.addEventListener("click",e=>{ const b=e.target.closest("[data-cp]"); if(!b&&e.target!==w) return; w.remove(); if(b&&b.dataset.cp==="alim"){ const a=document.getElementById("cl-alim"); if(a) a.click(); } }); }
 

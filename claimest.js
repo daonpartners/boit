@@ -143,5 +143,6 @@ document.addEventListener("change",async e=>{ const t=e.target; if(t.dataset&&t.
       E.pdfIns={contracts:C,from:r.src}; E.msg=`보장분석 계약 ${r.ctrs.length}건을 읽었습니다 (이 청구에만 사용${c?"":" — 고객을 내 고객에서 고르면 저장됩니다"})`; } }
   catch(err){ E.msg="보장분석을 읽지 못했어요 · "+(err.message||err); } if(fromCp&&window.notify) notify(E.msg,/못/.test(E.msg)?"warn":"ok"); if(fromCp&&typeof renderStep==="function"){ const y=window.scrollY; renderStep(); window.scrollTo(0,y); } else draw(); });
 { const c=document.createElement("style"); c.textContent=".ce-disc{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#FFF7ED;color:#9A3412;font-size:12px;line-height:1.55}"; document.head.appendChild(c); }
-window.CE={html,estimate,ins:()=>ins(),live,inForce};
+/* 2026-12-06 대표 결정: 예상 보험금 계산은 정확도가 낮아 혼란을 줄 수 있어 화면에서 뺌. 가입 보험 읽기(ins)만 담보 자동선택에 계속 사용 */
+window.CE={html:()=>"",estimate:()=>null,ins:()=>ins(),live,inForce};
 })();

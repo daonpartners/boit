@@ -6291,12 +6291,12 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
  document.addEventListener("click",async e=>{ const b=e.target.closest("[data-aucopy]"); if(!b) return; const t=M[+b.dataset.aucopy]+(window.ME&&ME.name?`\n- 담당 ${ME.name} ${ME.phone||""}`:""); const m=document.getElementById("au-links-msg"); try{ await navigator.clipboard.writeText(t); m.textContent="안내 문구를 복사했습니다. 문자·카카오톡에 붙여넣으세요."; }catch(_){ m.textContent=t; } }); })();
 </script>
 <script src="apply-admin.js?v=28"></script>
-<script src="claimest.js?v=12"></script>
-<script src="claimpick.js?v=10"></script>
+<script src="claimest.js?v=13"></script>
+<script src="claimpick.js?v=11"></script>
 <script src="claimlink.js?v=16"></script>
 <script src="claimkeep.js?v=3"></script>
 <script src="custstatus.js?v=1"></script>
-<script src="core-ux.js?v=11"></script>
+<script src="core-ux.js?v=12"></script>
 <script src="home2.js?v=7"></script>
 <script src="leadstat.js?v=2"></script>
 <script src="onboard-hp.js?v=2"></script>
