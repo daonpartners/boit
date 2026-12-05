@@ -558,18 +558,18 @@ async function factory(b: Record<string, any>, uid: string) {
   if (gu) q = q.ilike("gu", `%${gu}%`);
   if (cx) q = q.eq("complex", cx);
   if (kw) q = q.or(`name.ilike.%${kw}%,industry.ilike.%${kw}%,product.ilike.%${kw}%,addr.ilike.%${kw}%`);
-  if (b.emp === "5") q = q.gte("emp", 5); else if (b.emp === "50") q = q.gte("emp", 50); else if (b.emp === "u5") q = q.lt("emp", 5); else if (b.emp === "none") q = q.is("emp", null);
+  if (b.emp === "5") q = q.gte("emp", 5); else if (b.emp === "50") q = q.gte("emp", 50); else if (b.emp === "u5") q = q.lt("emp", 5); else if (b.emp === "5to49") q = q.gte("emp", 5).lt("emp", 50); else if (b.emp === "none") q = q.is("emp", null);
   if (b.area === "3000") q = q.gte("area_tot", 3000); else if (b.area === "todo") q = q.is("area_tot", null);
   const ord = b.sort === "name" ? "name" : "emp";
   const { data, count, error } = await q.order(ord, { ascending: ord === "name", nullsFirst: false }).order("name").range((page - 1) * PER, page * PER - 1);
   if (error) return json({ error: "db", message: "공장 목록을 읽지 못했습니다. 잠시 후 다시 조회하세요." });
-  const [all, e5, e50, en, a3] = await Promise.all([base(), base().gte("emp", 5), base().gte("emp", 50), base().is("emp", null), base().gte("area_tot", 3000)]);
+  const [all, e5, e50, en, a3, u5, m5] = await Promise.all([base(), base().gte("emp", 5), base().gte("emp", 50), base().is("emp", null), base().gte("area_tot", 3000), base().lt("emp", 5), base().gte("emp", 5).lt("emp", 50)]);
   let cxs: string[] = [];
   { let c = db.from("boit_factory").select("complex").in("sido", sl); if (gu) c = c.ilike("gu", `%${gu}%`); const { data: cd } = await c.limit(5000); cxs = [...new Set((cd || []).map((x: any) => x.complex).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko")); }
   let frows: any[] = data || [];
   if (KAKAO) { const need = frows.map((x, i) => (x.tel ? -1 : i)).filter((i) => i >= 0); for (let i = 0; i < need.length; i += 10) await Promise.all(need.slice(i, i + 10).map(async (k) => { frows[k].tel = await phoneOf(String(frows[k].name).replace(/\(주\)|㈜|주식회사|\(유\)/g, "").trim(), frows[k].addr); })); } // 2026-12-05: 전국 자료는 전화가 없어 카카오 지도 번호
   return json({ ok: true, mode: "factory", rows: frows, total: count || 0, page, per: PER, left, complexes: cxs,
-    sum: { all: all.count || 0, e5: e5.count || 0, e50: e50.count || 0, none: en.count || 0, a3: a3.count || 0 },
+    sum: { all: all.count || 0, e5: e5.count || 0, e50: e50.count || 0, none: en.count || 0, a3: a3.count || 0, u5: u5.count || 0, m5: m5.count || 0 },
     base: (data && data[0]?.base_date) || "" , covered: !!(all.count), fonMsg });
 }
 

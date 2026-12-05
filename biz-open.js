@@ -1048,7 +1048,7 @@ function facView(){
     ${sel("fc-s",[["","시·도"]].concat(SIDO.map(x=>[x,x])),FC.sido,"128px","시·도")}
     <input id="fc-g" value="${E(FC.gu)}" placeholder="시·군·구" maxlength="20" style="width:100px" aria-label="시·군·구">
     ${sel("fc-c",[["","산업·농공단지 전체"]].concat(cxs.map(x=>[x,x])),FC.cx,"190px","단지")}
-    ${sel("fc-e",[["","인원 전체"],["5","5인 이상 (중대재해)"],["50","50인 이상"],["u5","5인 미만"],["none","인원 미기재"]],FC.emp,"150px","인원")}
+    ${sel("fc-e",[["","인원 전체"],["u5","5인 미만"],["5to49","5~49인"],["50","50인 이상"],["none","인원 미기재"]].concat(FC.emp==="5"?[["5","5인 이상 전체"]]:[]),FC.emp,"150px","인원")}
     ${sel("fc-a",[["","연면적 전체"],["3000","3천㎡ 이상"],["todo","연면적 미조회"]],FC.area,"130px","연면적")}
     <input id="fc-k" value="${E(FC.kw)}" placeholder="회사명·업종·생산품" maxlength="30" style="width:150px" aria-label="검색">
     <button class="btn primary" type="button" id="fc-go"${FC.busy?" disabled":""}>${FC.busy?"조회 중…":"조회"}</button>
@@ -1076,7 +1076,7 @@ function facOut(){
     .xl td.w{white-space:normal;min-width:150px;max-width:260px}.xl .sub{display:block;color:#8a958f;font-size:11.5px;white-space:normal}.xl .sv{color:#0f7a5f;font-weight:700}
   </style>
   <div class="panel">
-    <div class="fc-sum"><span>전체 <b>${num(s.all)}</b>곳</span><span>5인 이상 <b>${num(s.e5)}</b></span><span>50인 이상 <b>${num(s.e50)}</b></span><span>인원 미기재 <b>${num(s.none)}</b></span><span>특수건물(연면적 3천㎡↑) <b>${num(s.a3)}</b></span><span class="note" style="margin-left:auto">조건에 맞는 곳 ${num(r.total)}곳 · ${r.page}/${last}쪽 · 오늘 남은 조회 ${r.left}회</span></div>
+    <div class="fc-sum"><span>전체 <b>${num(s.all)}</b>곳</span><span>5인 미만 <b>${num(s.u5)}</b></span><span>5~49인 <b>${num(s.m5)}</b></span><span>50인 이상 <b>${num(s.e50)}</b></span><span>인원 미기재 <b>${num(s.none)}</b></span><span>특수건물(연면적 3천㎡↑) <b>${num(s.a3)}</b></span><span class="note" style="margin-left:auto">조건에 맞는 곳 ${num(r.total)}곳 · ${r.page}/${last}쪽 · 오늘 남은 조회 ${r.left}회</span></div>
     <div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap;align-items:center">
       <button class="btn primary" type="button" id="fc-savesel"${nSel?"":" disabled"}>선택 ${nSel}곳 내 개척 목록에 저장</button>
       <button class="btn" type="button" id="fc-xls">엑셀로 받기 (이 쪽 ${r.rows.length}곳)</button>
