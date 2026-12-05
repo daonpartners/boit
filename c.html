@@ -77,7 +77,7 @@ const API="https://lobdowpxujgiadrtxklb.supabase.co", KEY="sb_publishable_3mJ3y2
 const qs=new URLSearchParams(location.search), DEMO=qs.get("demo")==="1"; let TOK=qs.get("t")||""; const PU=(qs.get("u")||"").toLowerCase();
 const $=s=>document.querySelector(s), esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dg=s=>String(s||"").replace(/\D/g,"");
-const S={step:0,info:null,agree:{privacy:false,unique:false,sensitive:false,provide:false},name:"",r1:"",r2:"",phone:"",addr:"",addr2:"",memo:"",files:[],sign:null};
+const S={step:0,info:null,agree:{privacy:false,unique:false,sensitive:false,provide:false,keep:false},name:"",r1:"",r2:"",phone:"",addr:"",addr2:"",memo:"",files:[],sign:null};
 const STEPS=["동의","정보","서류 사진","서명","확인"];
 
 async function call(action,body){
@@ -122,19 +122,20 @@ const docsHTML=()=>{ const sel=S.dk||[], need=[], seen=new Set();
   ${need.length?`<div class="dk-need"><b>준비할 서류 ${need.length}가지</b>${need.map(([n,d])=>`<div class="dk-i">✓ ${esc(n)}${d?`<small>${esc(d)}</small>`:""}</div>`).join("")}</div>`:`<p class="dk-hint">위에서 고르면 필요한 서류만 보여 드립니다.</p>`}
   <div class="src">보험사·상품에 따라 다른 서류를 요청할 수 있고, 빠진 서류는 담당 설계사가 연락드립니다. 기준: 교보라이프플래닛·DB손해보험 청구서류 안내</div></div>`; };
 function bar(){ return `<div class="top"><img src="assets/app/icon-192.png" alt=""><span>보잇 · 보험금 청구 접수</span></div><div class="bar"><i style="width:${(S.step+1)/STEPS.length*100}%"></i></div><p class="sub" style="font-size:12px">${S.step+1} / ${STEPS.length} · ${STEPS[S.step]}</p>`; }
-const AG=[["privacy","[필수] 개인정보 수집·이용 동의","이름·휴대폰·주소 · 보험금 청구 접수 목적 · 보험사 접수 후 3개월 보관 뒤 파기 (접수 안 하면 7일 뒤 파기)"],
-  ["unique","[필수] 고유식별정보(주민등록번호) 처리 동의","보험사 청구서 작성·재청구에만 사용 · 암호화해 보험사 접수 후 3개월 보관 뒤 파기"],
-  ["sensitive","[필수] 민감정보(진료·건강 정보) 처리 동의","진단서·영수증 등 서류 사진 · 청구 목적에만 사용 · 보험사 접수 후 3개월 보관 뒤 파기"],
-  ["provide","[필수] 보험사에 청구 서류 제공 동의","담당 설계사가 고객님이 정한 보험사에 팩스로 접수"]];
+const AG=[["privacy","[필수] 개인정보 수집·이용 동의","이름·휴대폰·주소 · 보험금 청구 접수 목적 · 설계사가 보험사에 보내면 보잇 서버에서 바로 파기 (안 보내면 7일 뒤 파기) · 청구 기록(이름·보험사·일시)만 1년 보관"],
+  ["unique","[필수] 고유식별정보(주민등록번호) 처리 동의","보험사 청구서 작성에만 사용 · 암호화 · 보험사에 보내면 바로 파기"],
+  ["sensitive","[필수] 민감정보(진료·건강 정보) 처리 동의","진단서·영수증 등 서류 사진 · 청구 목적에만 사용 · 보험사에 보내면 바로 파기"],
+  ["provide","[필수] 보험사에 청구 서류 제공 동의","담당 설계사가 고객님이 정한 보험사에 팩스로 접수 · 팩스 업체(㈜링크허브)가 전송·재전송을 위해 전송 사본을 보관"],
+  ["keep","[선택] 보험금 지급 때까지 서류 보관 동의","보험사가 서류를 다시 요청할 때 고객님께 다시 받지 않도록 서류·주민번호를 암호화해 최대 45일 보관 · 지급되면 바로 파기 · 동의하지 않아도 청구됩니다",1]];
 
 function render(){ const A=$("#app"), D=$("#dock"), nx=$("#next"), bk=$("#back"); D.hidden=false; bk.hidden=S.step===0; nx.disabled=false; nx.textContent="다음";
   const I=S.info||{};
-  if(S.step===0){ const all=AG.every(([k])=>S.agree[k]);
+  if(S.step===0){ const all=AG.every(([k])=>S.agree[k]), req=AG.filter(a=>!a[3]).every(([k])=>S.agree[k]);
     A.innerHTML=bar()+`<h1>${esc(I.planner||"담당")} 설계사가 보낸<br>보험금 청구 접수입니다</h1><p class="sub">정보·서류 사진·서명을 보내 주시면 담당 설계사가 확인하고 보험사에 접수합니다.</p>
     <div class="card"><label class="agree all"><input type="checkbox" id="ag-all" ${all?"checked":""}> 아래 내용에 모두 동의합니다</label>
     ${AG.map(([k,t,d])=>`<label class="agree"><input type="checkbox" data-ag="${k}" ${S.agree[k]?"checked":""}><span>${t}<small>${d}</small></span></label>`).join("")}
-    <p class="sub" style="font-size:12px;margin-top:6px">동의하지 않으면 링크로 접수할 수 없고, 담당 설계사와 직접 진행하시면 됩니다. <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></p></div><div class="msg" id="msg"></div>`;
-    nx.disabled=!all; }
+    <p class="sub" style="font-size:12px;margin-top:6px">[필수] 항목에 동의하지 않으면 링크로 접수할 수 없고, 담당 설계사와 직접 진행하시면 됩니다. <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></p></div><div class="msg" id="msg"></div>`;
+    nx.disabled=!req; }
   else if(S.step===1){
     A.innerHTML=bar()+`<h1>치료받으신 분의 정보</h1><p class="sub">보험사 청구서에 그대로 들어갑니다.</p><div class="card">
       <label class="f" for="nm">이름</label><input id="nm" value="${esc(S.name)}" autocomplete="name" placeholder="홍길동">
@@ -158,7 +159,7 @@ function render(){ const A=$("#app"), D=$("#dock"), nx=$("#next"), bk=$("#back")
     initPad(); nx.disabled=!S.sign; }
   else if(S.step===4){
     A.innerHTML=bar()+`<h1>이대로 보낼까요?</h1><div class="card"><dl class="sum"><dt>이름</dt><dd>${esc(S.name)}</dd><dt>주민번호</dt><dd>${esc(S.r1)}-${esc(S.r2.slice(0,1))}●●●●●●</dd><dt>휴대폰</dt><dd>${esc(S.phone)}</dd><dt>주소</dt><dd>${esc(S.addr)} ${esc(S.addr2)}</dd>${S.memo?`<dt>내용</dt><dd>${esc(S.memo)}</dd>`:""}<dt>서류</dt><dd>${S.files.length}장</dd><dt>서명</dt><dd>완료</dd></dl></div>
-      <p class="sub" style="margin-top:10px">보낸 정보는 암호화되어 담당 설계사(${esc(I.planner||"")})만 볼 수 있고, 보험사 접수 후 3개월(추가 서류 요청·재청구 대비) 보관한 뒤 자동 파기됩니다.</p><div class="msg" id="msg"></div>`;
+      <p class="sub" style="margin-top:10px">보낸 정보는 암호화되어 담당 설계사(${esc(I.planner||"")})만 볼 수 있고, 보험사로 보내면 보잇 서버에서 바로 파기됩니다${S.agree.keep?" (보관에 동의하셔서 지급될 때까지 최대 45일 보관 후 파기)":""}.</p><div class="msg" id="msg"></div>`;
     nx.textContent="보내기"; }
 }
 function msg(t){ const m=$("#msg"); if(m) m.textContent=t||""; }

@@ -1285,7 +1285,7 @@ section[data-view="claim"] .cl-g .cl-addr{grid-column:1/-1}
           <li><span class="cn">2</span><div><b>숨은 보험금·병력고지 체크</b><p>고객 동의 한 번으로 진료내역·의료비를 불러와 놓친 보험금과 가입 때 알려야 할 병력을 찾습니다.</p></div></li>
           <li><span class="cn">3</span><div><b>고객을 잇는 영업</b><p>상담신청 링크로 들어온 고객은 가망고객으로 자동 등록되고, 생일·만기 문자와 안부 카드는 내 번호로 보냅니다.</p></div></li>
         </ol>
-        <p class="lp-why"><span>청구·조회·영업을 한 요금으로</span><span>청구 서류 암호화 보관 · 3개월 뒤 자동 파기</span><span>카카오 공식 방식만 사용</span></p>
+        <p class="lp-why"><span>청구·조회·영업을 한 요금으로</span><span>청구 서류 기본 미보관 · 보내면 바로 파기</span><span>카카오 공식 방식만 사용</span></p>
         <div class="lp-cta"><button class="btn primary lp-big" data-pre="signup">회원가입 (일시 중단)</button><button class="lnk lp-try" type="button" data-demo="home">가입 없이 둘러보기 →</button><button class="btn lp-app app-inst" data-always type="button"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>앱 다운로드</button></div>
         <p class="lp-fine">시범 운영 기간에는 무료입니다 · 카드 등록 없이 가입</p>
       </div>
@@ -2594,12 +2594,12 @@ document.addEventListener("click",e=>{ document.querySelectorAll(".hs-more[open]
 function compactAct(html){ const d=document.createElement("div"); d.innerHTML=html; const B=[...d.querySelectorAll("button")], N=[...d.querySelectorAll(".note")].map(n=>n.textContent.trim()).filter(Boolean);
   if(!B.length) return html; const P=B.filter(b=>b.classList.contains("primary")), v=P[0]||B.find(b=>"hdet" in b.dataset)||B[0], R=B.filter(b=>b!==v);
   return `<div class="hs-ac">${v.outerHTML}${R.length||N.length?`<details class="hs-more"><summary aria-label="더보기">⋯</summary><div class="hs-menu">${N.map(n=>`<span class="note">${esc(n)}</span>`).join("")}${R.map(b=>b.outerHTML).join("")}</div></details>`:""}</div>`; }
-function histActions(h,i){ return `<div class="row" style="gap:4px;flex-wrap:wrap"><button class="btn sm" data-hok="${i}">접수확인</button>${h.res==="ok"&&!h.receipt&&h.ts&&Date.now()-h.ts<300000?`<button class="btn sm" data-hcancel="${i}">전송취소</button>`:""}${h.res==="wait"?`<button class="btn sm primary" data-hvf="${i}">팩스번호 입력</button>`:""}${h.receipt&&!h.ex?(h.res==="bad"?`<button class="btn sm primary" data-hrs="${i}">다시 보내기</button>`:""):kept(h)&&h.res!=="wait"?`<button class="btn sm ${h.res==="bad"||h.res==="cancel"?"primary":""}" data-hre="${i}">재청구</button>`:""}<button class="btn sm" data-hdet="${i}">상세보기</button>${h.receipt&&!h.ex?`<button class="btn sm" data-hfv="${i}">보낸 팩스 보기</button>`:""}<button class="btn sm" data-hmemo="${i}">메모·지급</button>${h.gid&&!h.alim&&!h.ex&&h.res!=="wait"?`<button class="btn sm" data-halim="${i}">접수 알림</button>`:""}${kept(h)?`<button class="btn sm" data-hdel="${i}">파일삭제</button>`:""}</div>${kept(h)?`<span class="note">서류 보관 D-${dLeft(h)}</span>`:h.gid?`<span class="note">서류 파기됨</span>`:""}`; }
+function histActions(h,i){ return `<div class="row" style="gap:4px;flex-wrap:wrap"><button class="btn sm" data-hok="${i}">접수확인</button>${h.res==="ok"&&!h.receipt&&h.ts&&Date.now()-h.ts<300000?`<button class="btn sm" data-hcancel="${i}">전송취소</button>`:""}${h.res==="wait"?`<button class="btn sm primary" data-hvf="${i}">팩스번호 입력</button>`:""}${h.receipt&&!h.ex?(h.res==="bad"||(h.res==="ok"&&h.ts&&Date.now()-h.ts<60*864e5&&Date.now()-h.ts>=300000)?`<button class="btn sm${h.res==="bad"?" primary":""}" data-hrs="${i}" title="팩스 업체에 남은 전송본으로 같은 보험사에 다시 보냄 (접수 후 60일 이내)">다시 보내기</button>`:""):kept(h)&&h.res!=="wait"?`<button class="btn sm ${h.res==="bad"||h.res==="cancel"?"primary":""}" data-hre="${i}">재청구</button>`:""}<button class="btn sm" data-hdet="${i}">상세보기</button>${h.receipt&&!h.ex?`<button class="btn sm" data-hfv="${i}">보낸 팩스 보기</button>`:""}<button class="btn sm" data-hmemo="${i}">메모·지급</button>${h.gid&&!h.alim&&!h.ex&&h.res!=="wait"?`<button class="btn sm" data-halim="${i}">접수 알림</button>`:""}${kept(h)?`<button class="btn sm" data-hdel="${i}">파일삭제</button>`:""}</div>${kept(h)?`<span class="note">서류 보관 D-${dLeft(h)}</span>`:h.gid?`<span class="note">서류 파기됨</span>`:""}`; }
 function __oldRenderHistory(){
   $("#histbody").innerHTML=S.history.map((h,i)=>`<tr><td class="num">${h.at}</td><td>${esc(h.cust)} ${h.ex?'<span class="pill ex">예시</span>':''}${h.by==="cust"?'<span class="pill ok">고객 직접</span>':''}${h.alim?'<span class="pill ex">알림 보냄</span>':''}${h.reminded?'<span class="pill warn">재확인 문자</span>':''}</td><td>${h.ins}</td><td class="num">${esc(h.fax)}</td><td class="num">${h.pages}</td><td>${pill(h.res)}</td><td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-hok="${i}">접수확인</button>${h.res==="ok"&&h.ts&&Date.now()-h.ts<300000?`<button class="btn sm" data-hcancel="${i}">전송취소</button>`:""}${kept(h)&&h.res!=="wait"?`<button class="btn sm ${h.res==="bad"||h.res==="cancel"?"primary":""}" data-hre="${i}">재청구</button>`:""}${h.res==="wait"?`<button class="btn sm primary" data-hvf="${i}">팩스번호 입력</button>`:""}${h.gid&&!h.alim&&!h.ex&&h.res!=="wait"?`<button class="btn sm" data-halim="${i}">접수 알림</button>`:""}</div>${kept(h)?`<span class="note">서류 보관 D-${dLeft(h)}</span>`:h.gid?`<span class="note">서류 파기됨</span>`:""}</td></tr>`).join("");
 }
 const SENDER_FAX="보잇 발신번호 (서비스 개통 후 표시)";
-/* 2026-11-23 변경: 발송 건 서류·주민번호는 서버에 90일 암호화 보관(claimkeep.js). 아래는 화면 메모리 임시 보관분. 이전(2026-10-15) 결정: 서류·주민등록번호는 보관하지 않음. 발송 대기·실패·취소 건만 최대 7일 임시 보관(재발송용), 발송 완료 5분 뒤(전송취소 가능 시간) 파기 */
+/* 2026-12-06 확정: 서류·주민번호는 기본 보관 안 함. 발송 전 '지급될 때까지 보관'을 고른 건만 서버에 최대 45일 암호화 보관(claimkeep.js), 실패 재발송은 팝빌 재전송. (2026-11-23 90일 일괄 보관은 폐지) 아래는 화면 메모리 임시 보관분. 이전(2026-10-15) 결정: 서류·주민등록번호는 보관하지 않음. 발송 대기·실패·취소 건만 최대 7일 임시 보관(재발송용), 발송 완료 5분 뒤(전송취소 가능 시간) 파기 */
 let KEEP_DAYS=7; const HIST_DAYS=365; const VAULT={}; const HOLD_RES=["wait","signwait","bad","cancel"];
 VAULT.ex1={docs:{dx:[{name:"진단서.jpg"}],bill:[{name:"진료비영수증.jpg"}]},rrnMasked:"780314-1******",cl:{name:"고객1",phone:"010-0000-0001"}};
 S.history.forEach(h=>{ if(h.ex&&h.res==="bad"){ h.gid="ex1"; h.ts=Date.now()-2*864e5; h.keepUntil=h.ts+KEEP_DAYS*864e5; } });
@@ -2755,7 +2755,7 @@ const GUIDE=[
  ["청구 후 접수가 안 됐거나 연락이 없을 때","보험사에 청구가 밀리면 연락이 늦어질 수 있고, 팩스가 도착해도 보상담당자가 배정되기 전에는 접수 조회가 되지 않습니다. 청구내역 → [접수확인]에서 <b>발신 팩스번호와 전송완료 시간</b>을 확인해 보험사 고객센터에 조회하세요."],
  ["전송완료인데 보험사가 못 받았다고 할 때","수신 쪽에서 연결을 비정상적으로 끊으면(자동응답·사람이 전화를 받은 경우, 착신전환 등) 전송완료로 표시돼도 문서가 전달되지 않을 수 있습니다. 청구내역에서 [재청구]하거나 보험사에 받은 팩스번호를 다시 확인하세요."],
  ["잘못 보냈을 때 (전송취소)","청구내역 → [전송취소]. 발송 후 5분 이내에만 가능합니다. 파일 변환 중이면 1~2분 뒤 다시 누르세요."],
- ["전송실패가 떴거나 다시 보내야 할 때 (재청구)","보낸 청구의 서류와 주민번호는 3개월 동안 암호화해 보관합니다. 그 안에는 청구내역 → [서류로 다시 청구]로 서류를 다시 올리지 않고 보냅니다. 3개월이 지나거나 [서류 파기]를 누르면 파기됩니다."],
+ ["전송실패가 떴거나 다시 보내야 할 때 (재청구)","전송실패나 보험사 재요청은 청구내역 → [다시 보내기]로 팩스 업체에 남은 전송본을 그대로 다시 보냅니다(접수 후 60일 이내, 서류 다시 안 올림). 보낼 때 '지급될 때까지 서류 보관'을 고른 건은 [서류로 다시 청구]도 쓸 수 있고, 지급금액을 넣거나 45일이 지나면 파기됩니다."],
  ["보험사 운영시간 밖에 보냈을 때","일부 보험사는 운영시간 안에만 팩스를 받아 밤·주말 발송이 실패할 수 있습니다. 보험사별 운영시간은 확인되는 대로 표시할 예정이며, 실패하면 청구내역에서 [재청구]하세요."],
  ["가상 팩스번호 보험사","일부 보험사는 고객이 콜센터에 전화해 받은 1회용 팩스번호로만 받습니다. [팩스번호] 단계에서 [고객에게 번호 요청 문자]를 보내고, 받은 번호를 입력하세요."],
  ["고객 서명","대면: 발송 화면에서 고객이 바로 서명. 비대면: 고객 휴대폰으로 서명 링크 문자를 보내고, 고객이 서명하면 발송할 수 있습니다(솔라피 연결 시 내 번호로 바로 발송, 아니면 문구를 복사해 내 휴대폰으로 보냄)."],
@@ -3166,7 +3166,7 @@ function renderStep(){
   const nx=$("#next");
   if(S.sending||S.sent){ const pages=allFiles().length+2;
     B.innerHTML=`<h2>${S.sent?"발송 결과":"보내는 중"}</h2>
-    <p class="note" style="margin:4px 0 6px">${esc(S.cl.name)} · <span class="num">${S.sent?esc(S.rrnMasked||"")+" (3개월 보관 후 파기)":maskRrn(S.cl.rrn)} · ${esc(S.cl.phone)}</span> · ${catLabel()} ${esc(S.acc.type)} · 보험사당 <span class="num">${pages}</span>장</p>
+    <p class="note" style="margin:4px 0 6px">${esc(S.cl.name)} · <span class="num">${S.sent?esc(S.rrnMasked||"")+(S.keepPay?" (지급 때까지 최대 45일 보관)":" (보잇 서버 보관 안 함)"):maskRrn(S.cl.rrn)} · ${esc(S.cl.phone)}</span> · ${catLabel()} ${esc(S.acc.type)} · 보험사당 <span class="num">${pages}</span>장</p>
     <div class="sendsum" id="sendsum" aria-live="polite"></div><div class="sendwrap">${S.ins.map(id=>{const i=insBy(id);return `<div class="sendrow ${i.k}"><b>${i.name}<em class="sk">${i.k==="son"?"손보":i.k==="life"?"생보":""}</em></b><div><div class="fax">${faxOf(id)?"팩스 "+esc(faxOf(id)):"&nbsp;"}</div><div class="bar" style="margin-top:6px"><i id="bar-${id}"></i></div></div><span id="st-${id}">${S.sent?sentPill(id):'<span class="pill ex">대기</span>'}</span></div>`}).join("")}</div>
     <p class="note" id="donenote" style="margin:12px 0 0">${S.sent?doneText():""}</p>
     ${S.sent?`<div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="cl-alim">청구접수 알림톡 & 보상카드</button><button class="btn" type="button" id="cl-more">같은 고객으로 계속 청구 (다른 보험사)</button><button class="btn" type="button" data-go="history">청구내역 보기</button></div>`:""}`;
@@ -3235,7 +3235,7 @@ function initSign(){ S.sign.sig=S.sign.sig||{};
     cv.onpointerup=cv.onpointercancel=()=>{ if(!draw) return; draw=false; if(len>8){ try{S.sign.sig[k]=cv.toDataURL();}catch(e){S.sign.sig[k]="ok";} updSignUI(); } };
     if(S.sign.sig[k]) cv.parentNode.classList.add("inked"); });
 }
-function doneText(){return live3()?`발송 완료. 주민번호·서류는 3개월 암호화 보관 후 자동 파기됩니다. 다시 청구할 땐 청구내역 [서류로 다시 청구].`:`발송 완료 (체험 화면 · 실제 서비스는 서류·주민번호를 3개월 암호화 보관 후 자동 파기).`}
+function doneText(){return live3()?`발송 완료. ${S.keepPay?'서류·주민번호는 지급될 때까지(최대 45일) 암호화 보관 후 자동 파기됩니다.':'서류·주민번호는 보잇 서버에 보관하지 않습니다.'} 실패·재요청은 청구내역 [다시 보내기].`:`발송 완료 (체험 화면 · 실제 서비스는 서류·주민번호를 기본 보관하지 않음).`}
 const live3=()=>typeof faxLive==="function"&&faxLive();
 function addDocFiles(k,list){ S.docs[k]=(S.docs[k]||[]).concat([...list].map(f=>({name:f.name,url:f.type.startsWith("image/")?URL.createObjectURL(f):null,file:f}))); renderStep(); }
 $("#stepbody").addEventListener("change",e=>{
@@ -6062,7 +6062,7 @@ async function faxBundle(claimBlob){ await loadPdfLib(); const out=await PDFLib.
     const land=img.width>img.height, W=land?A4[1]:A4[0], H=land?A4[0]:A4[1], k=Math.min((W-24)/img.width,(H-24)/img.height), pg=out.addPage([W,H]);
     pg.drawImage(img,{x:(W-img.width*k)/2,y:(H-img.height*k)/2,width:img.width*k,height:img.height*k}); }catch(e){} }
   return {blob:new Blob([await out.save()],{type:"application/pdf"}),pages:out.getPageCount()}; }
-/* 다시 보내기 (2026-10-29): 실패한 팩스를 팝빌에 남은 변환본으로 같은 보험사에 재전송 — 서류를 다시 올리지 않음 (팝빌: 접수 후 60일 이내) */
+/* 다시 보내기 (2026-10-29, 12-06 성공 건도 보험사 재요청 대비로 허용): 실패·재요청 팩스를 팝빌에 남은 변환본으로 같은 보험사에 재전송 — 서류를 다시 올리지 않음 (팝빌: 접수 후 60일 이내) */
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-hrs]"); if(!b) return; const h=S.history[+b.dataset.hrs]; if(!h||!h.receipt) return;
   if(!confirm(`${h.cust}님 ${h.ins} (${h.fax}) 청구 팩스를 다시 보냅니다.\n처음 보낸 청구서·서류 그대로 보내며, 서류를 다시 올릴 필요가 없습니다.`)) return;
   b.disabled=true; b.textContent="보내는 중…";
@@ -6293,8 +6293,8 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 <script src="apply-admin.js?v=28"></script>
 <script src="claimest.js?v=12"></script>
 <script src="claimpick.js?v=10"></script>
-<script src="claimlink.js?v=15"></script>
-<script src="claimkeep.js?v=2"></script>
+<script src="claimlink.js?v=16"></script>
+<script src="claimkeep.js?v=3"></script>
 <script src="custstatus.js?v=1"></script>
 <script src="core-ux.js?v=11"></script>
 <script src="home2.js?v=7"></script>

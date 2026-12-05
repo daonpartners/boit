@@ -76,7 +76,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
 async function openReq(t){ if(window.notify) notify("고객 자료 불러오는 중…","wait");
   const j=await api({action:"open",t}); if(!j.ok){ if(window.notify) notify(j.message||"불러오지 못했습니다.","warn"); return; }
   const D=j.data||{};
-  resetClaim(); S.creq=t; S.insMode="auto"; S.cl.name=D.name||""; S.cl.rrn=fmtRrn(D.rrn||""); S.cl.phone=fmtPhone(D.phone||""); S.cl.addr=D.addr||"";
+  resetClaim(); S.creq=t; S.linkKeep=!!D.keep; S.insMode="auto"; S.cl.name=D.name||""; S.cl.rrn=fmtRrn(D.rrn||""); S.cl.phone=fmtPhone(D.phone||""); S.cl.addr=D.addr||"";
   const bth=(()=>{ const r=digits(D.rrn||""); if(r.length<7) return ""; const g=+r[6], cen=(g===1||g===2||g===5||g===6)?"19":(g===3||g===4||g===7||g===8)?"20":(g===9||g===0)?"18":""; return cen?`${cen}${r.slice(0,2)}-${r.slice(2,4)}-${r.slice(4,6)}`:""; })();
   const c=CUSTOMERS.find(x=>x.name===S.cl.name&&digits(x.phone)===digits(S.cl.phone))||(bth?CUSTOMERS.find(x=>x.name===S.cl.name&&String(x.birth||"").slice(0,10)===bth):null); if(c){ S.cl.custId=c.id; S.cl.save=false; }
   if(D.memo) S.acc.memo=D.memo;

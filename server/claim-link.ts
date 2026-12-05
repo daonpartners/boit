@@ -1,8 +1,9 @@
 // 보잇 · 고객 청구 링크 (Supabase Edge Function 'claim-link', verify_jwt=false) — 2026-11-23
 // 설계사(로그인): create(링크 만들기) · list(접수 목록) · open(불러오기) · done(팩스 발송 후 파기) · del(삭제)
 // 고객(로그인 없음, ?pub=1): info(링크 확인) → upload(사진·서명 1회용 업로드 주소 받기) → submit(이름·주민번호·휴대폰·주소 암호화 저장)
-// 청구 서류 3개월 보관(2026-11-23): keep_put(발송 후 서류·주민번호 보관) · keep_list · keep_get(불러오기) · keep_del(즉시 파기)
-// 예약 정리(?purge=1, x-watch-key): 만료된 링크·접수 건, 90일 지난 보관 서류 삭제
+// 청구 서류 보관(2026-12-06 대표 결정): 기본은 보관 안 함. 회원이 '지급될 때까지 보관'을 고른 청구만 keep_put → 최대 45일(30영업일) 뒤 자동 삭제.
+//   keep_list · keep_get(불러오기) · keep_del(지급 완료·즉시 파기). 실패 재발송은 팝빌 재전송(fax resend)으로 하므로 서류 보관이 필요 없음.
+// 예약 정리(?purge=1, x-watch-key): 만료된 링크·접수 건, 보관 기한(최대 45일) 지난 서류 삭제
 // 개인페이지 청구(2026-11-24 대표 승인): 고객(?pub=1) start(u=개인페이지 주소) → 그 설계사 앞으로 새 접수 링크를 바로 만들어 줌.
 //   보험금 청구 안내를 켠 공개 개인페이지만 · 같은 접속 주소 하루 5건 · 설계사당 하루 100건 · 서류를 안 보내면 1일 뒤 삭제
 // 원칙: 고객 입력값은 AES-GCM 암호화. 파일은 비공개 버킷. 로그에 개인정보를 남기지 않음.
@@ -12,6 +13,7 @@ const env = (k: string) => Deno.env.get(k) || "";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+const KEEP_DAYS = 45; // 2026-12-06: 보험금 지급 결정 기한(접수 후 최대 30영업일)에 맞춘 최대 보관일
 const BUCKET = "boit-claim", T = "boit_claim_req", K = "boit_claim_keep", DAY = 864e5, MAXF = 30, KEEPF = 80;
 const digits = (s: unknown) => String(s ?? "").replace(/\D/g, "");
 const clip = (s: unknown, n: number) => String(s ?? "").trim().slice(0, n);
@@ -224,12 +226,12 @@ Deno.serve(async (req) => {
           ups.push({ path: p, token: data.token });
         }
         const data = { rrn: rrn.length === 13 ? rrn : "", name: clip(b.name, 30), phone: digits(b.phone), addr: clip(b.addr, 160), names, ins: Array.isArray(b.ins) ? b.ins.slice(0, 10).map((x: unknown) => clip(x, 30)) : [], kind: clip(b.kind, 60) };
-        const { error } = await db.from(K).upsert({ owner: me, gid, enc: await enc(data), files: paths, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 90 * DAY).toISOString() });
+        const { error } = await db.from(K).upsert({ owner: me, gid, enc: await enc(data), files: paths, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + KEEP_DAYS * DAY).toISOString() });
         if (error) return json({ error: "db", message: "서류를 보관하지 못했습니다." }, 500);
         return json({ ok: true, ups });
       }
       const { data: R } = await db.from(K).select("*").eq("owner", me).eq("gid", gid).maybeSingle();
-      if (!R || new Date(R.expires_at).getTime() < Date.now()) { if (R) await keepWipe(me, gid, R.files); return json({ error: "expired", message: "보관 기간(3개월)이 지나 서류가 파기되었습니다." }, 404); }
+      if (!R || new Date(R.expires_at).getTime() < Date.now()) { if (R) await keepWipe(me, gid, R.files); return json({ error: "expired", message: "보관 기간(최대 45일)이 지나 서류가 파기되었습니다." }, 404); }
       if (b.action === "keep_del") { await keepWipe(me, gid, R.files); return json({ ok: true }); }
       if (b.action === "keep_get") {
         const d = await dec(R.enc);
@@ -253,7 +255,7 @@ Deno.serve(async (req) => {
         if (data?.signedUrl) files.push({ path: p, url: data.signedUrl, sign: /-sign\.png$/.test(p) });
       }
       if (L.status !== "opened") await db.from(T).update({ status: "opened" }).eq("token", L.token);
-      return json({ ok: true, data: { name: d.name, rrn: d.rrn, phone: d.phone, addr: d.addr, memo: d.memo, agreeAt: d.agree?.at || "" }, files });
+      return json({ ok: true, data: { name: d.name, rrn: d.rrn, phone: d.phone, addr: d.addr, memo: d.memo, agreeAt: d.agree?.at || "", keep: !!d.agree?.keep }, files });
     }
     return json({ error: "bad_action", message: "알 수 없는 요청입니다." }, 400);
   } catch (e: any) {
