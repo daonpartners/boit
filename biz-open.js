@@ -627,7 +627,7 @@ function vDis(){
       <button class="btn primary" type="button" id="ds-go"${DS.busy?" disabled":""}>${DS.busy?"조회 중…":"조회"}</button>
       <span class="note" id="ds-msg">${E(DS.msg)}</span>
     </div>
-    <p class="note" style="margin:8px 0 0;font-size:12px">${DNOTE[DS.mode]||""} · 사업자번호가 있는 곳은 조회할 때 국세청 휴·폐업을 전부 확인해 <b>폐업은 뺍니다</b>(휴업은 선택) · 근거 재난안전법 제76조의5 · 출처 행정안전부(공공데이터포털)</p>
+    <p class="note" style="margin:8px 0 0;font-size:12px">${DNOTE[DS.mode]||""} · 휴·폐업 확인: 사업자번호 있는 곳은 국세청, 음식점·숙박·민박은 구청 인허가(상호+주소 일치)로 확인해 <b>폐업은 뺍니다</b>(휴업은 선택) · 근거 재난안전법 제76조의5 · 출처 행정안전부(공공데이터포털)</p>
   </div>
   <div id="ds-out" style="margin-top:14px"></div>`;
   disOut();
@@ -640,7 +640,7 @@ function disOut(){
   const saved=new Set(D().shops.map(x=>x.dis).filter(Boolean));
   DS.sel=DS.sel||new Set();
   const map=x=>`https://map.kakao.com/?q=${encodeURIComponent(x.name+" "+x.addr.split(/\s+/).slice(1,3).join(" "))}`;
-  const bsC=s=>!s?"":/계속/.test(s)?"ok":/휴업/.test(s)?"warn":"ex";
+  const bsC=s=>!s?"":/계속|영업/.test(s)?"ok":/휴업/.test(s)?"warn":"ex";
   const nSel=r.rows.filter((x,i)=>DS.sel.has(i)&&!saved.has(x.name+"|"+x.addr)).length;
   O.innerHTML=`<style>
     .xl-wrap{overflow:auto;max-height:70vh;border:1px solid #cfd8d3;border-radius:6px;background:#fff}
@@ -652,7 +652,7 @@ function disOut(){
     .xl td.addr{white-space:normal;min-width:220px}.xl .sv{color:#0f7a5f;font-weight:700}
   </style>
   <div class="panel"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${mlab} ${Number(r.total||0).toLocaleString()}곳</b><span class="note">${r.mode==="expire"?"만기일 가까운 순":r.mode==="renew"?"최근 만기 지난 순":"음식점·숙박 먼저"}${r.rgn?" · 지역 전체(법정동코드 "+E(r.rgn)+")":""} · ${r.page} / ${last}쪽 · 오늘 남은 조회 ${r.left}회</span></div>
-    ${r.bsSum?`<div class="note" style="margin-top:6px">국세청 확인: <span class="pill ok">계속 ${r.bsSum.open}</span> <span class="pill warn">휴업 ${r.bsSum.hyu}${r.bsf!=="all"?" (뺌)":""}</span> <span class="pill ex">폐업 ${r.bsSum.closed} (뺌)</span> <span class="note">사업자번호 없음·확인 불가 ${r.bsSum.none}${r.bsf==="open"?" (뺌)":""}</span>${r.bsOk===false?" · 국세청 조회 실패 — 휴·폐업 미반영":""}</div>`:""}
+    ${r.bsSum?`<div class="note" style="margin-top:6px">국세청 확인: <span class="pill ok">계속 ${r.bsSum.open}</span> <span class="pill warn">휴업 ${r.bsSum.hyu}${r.bsf!=="all"?" (뺌)":""}</span> <span class="pill ex">폐업 ${r.bsSum.closed} (뺌)</span> <span class="note">확인 불가 ${r.bsSum.none}${r.bsf==="open"?" (뺌)":""}</span>${r.bsOk===false?" · 국세청 조회 실패":""}${r.bsSum.licTried?` · 음식점·숙박·민박 ${r.bsSum.licTried}곳 중 ${r.bsSum.licMatched}곳 구청 인허가로 확인`:""}${r.licMsg?` · <b>${E(r.licMsg)}</b>`:""}</div>`:""}
   ${r.capped?`<p class="note" style="margin:6px 0 0">결과가 많아 앞쪽 ${Number(r.total).toLocaleString()}곳만 정렬했습니다. 시·군·구나 도로명으로 좁혀 보세요.</p>`:""}
   <div class="row" style="margin:10px 0 8px;gap:8px;flex-wrap:wrap;align-items:center">
     <button class="btn primary" type="button" id="ds-savesel"${nSel?"":" disabled"}>선택 ${nSel}곳 개척 가게에 저장</button>
@@ -681,6 +681,11 @@ async function disGo(page){
   DS.busy=false;
   if(r&&r.ok){ DS.res=r; DS.page=r.page; DS.msg=""; DS.sel=new Set(); } else { DS.msg=(r&&r.message)||"조회하지 못했습니다."; }
   vDis();
+  // 2026-12-05: 이 지역 구청 인허가 자료를 처음 받는 중이면 끝까지 받은 뒤 한 번 더 조회 (첫 1회만, 이후 하루 동안 바로 확인)
+  if(r&&r.ok&&r.licPending&&!DS.licLoop){ DS.licLoop=true; DS.busy=true; let pct=r.licPct||0, done=false;
+    for(let i=0;i<60&&!done;i++){ DS.msg=`구청 인허가 자료 받는 중 ${pct}% — 처음 한 번만 1~2분 걸립니다`; vDis();
+      const s=await disApi({action:"licsync",sido:DS.sido,gu:DS.gu}); if(!s||!s.ok){ DS.msg=(s&&s.message)||"인허가 자료를 받지 못했습니다."; break; } pct=s.pct||pct; done=!!s.done; }
+    DS.busy=false; DS.licLoop=false; if(done) return disGo(page); vDis(); }
 }
 function disSave(i, many){
   const x=DS.res&&DS.res.rows[i]; if(!x) return;

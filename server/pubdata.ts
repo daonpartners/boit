@@ -344,6 +344,130 @@ async function regionCodes(sido: string, gu: string): Promise<string[] | null> {
   } catch (_) { return null; }
 }
 
+// ---------- 인허가 영업상태 (2026-12-05) ----------
+// 재난배상 데이터에 사업자번호가 없는 음식점·숙박업·농어촌민박은 국세청 확인이 안 됨 → 행정안전부 인허가 공공데이터로 영업/폐업 확인
+//   일반음식점 15154916 /1741000/general_restaurants/info · 숙박업 15155124 /1741000/lodgings/info · 관광숙박업 15155090 /1741000/tourist_accommodations/info
+//   · 농어촌민박업 15155113 /1741000/rural_homestays/info (매일 갱신, 2일 전 기준). 2026-12-05 실제 응답 확인: BPLC_NM·ROAD_NM_ADDR·SALS_STTS_NM('영업/정상')·CLSBIZ_YMD·MNG_NO·OPN_ATMY_GRP_CD(아산 4520000)
+//   시·군·구(개방자치단체코드)별로 하루 1번 전체를 받아 boit_lic에 두고, 상호(같은 이름) + 도로명주소로 맞춤. 이름이 다르면 맞추지 않음(추정 안 함)
+const LIC: Record<string, string> = { rest: "general_restaurants", lodg: "lodgings", tour: "tourist_accommodations", rural: "rural_homestays" };
+const licKinds = (biz: string): string[] => /음식점/.test(biz) ? ["rest"] : /농어촌민박/.test(biz) ? ["rural"] : /숙박/.test(biz) ? ["lodg", "tour"] : [];
+const nmKey = (s: unknown) => String(s || "").replace(/\(.*?\)|\[.*?\]/g, "").replace(/주식회사|㈜/g, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+const roadKey = (a: unknown) => { const m = String(a || "").match(/(\S+(?:로|길))\s*(\d+(?:-\d+)?)/); return m ? norm(m[1] + m[2]) : ""; };
+const gv = (o: any, ...ks: string[]) => { for (const k of ks) { const c = k.toLowerCase().replace(/_(\w)/g, (_, x) => x.toUpperCase()); const v = o?.[k] ?? o?.[k.toLowerCase()] ?? o?.[c]; if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim(); } return ""; };
+function licItems(j: any) {
+  let items: any[] = [], total = 0;
+  const walk = (o: any, d = 0) => {
+    if (!o || typeof o !== "object" || d > 7) return;
+    if (Array.isArray(o)) { if (o.length && typeof o[0] === "object" && gv(o[0], "BPLC_NM") !== undefined && ("BPLC_NM" in o[0] || "bplcNm" in o[0] || "bplc_nm" in o[0])) { items = o; return; } o.forEach((x) => walk(x, d + 1)); return; }
+    for (const [k, v] of Object.entries(o)) { if (/^total_?count$/i.test(k)) total = Number(v) || total; walk(v, d + 1); }
+  };
+  walk(j); return { items, total: total || items.length };
+}
+const licStts = (o: any) => { const n = gv(o, "SALS_STTS_NM", "DTL_SALS_STTS_NM", "TRD_STATE_NM"); if (n) return n; const c = gv(o, "SALS_STTS_CD", "TRD_STATE_GBN"); return ({ "01": "영업/정상", "02": "휴업", "03": "폐업", "04": "취소/말소/만료/정지/중지" } as Record<string, string>)[c] || c; };
+async function licGet(kind: string, params: Record<string, string>) {
+  const r = await fetch(`https://apis.data.go.kr/1741000/${LIC[kind]}/info?` + new URLSearchParams({ serviceKey: KEY, returnType: "json", ...params }));
+  const t = await r.text(); let j: any = null; try { j = JSON.parse(t); } catch (_) { /* XML 오류 */ }
+  const errMsg = (t.match(/"errMsg"\s*:\s*"([^"]+)"/) || t.match(/<errMsg>(.*?)<\/errMsg>/) || [])[1] || "";
+  if (!r.ok || !j || errMsg) throw new Error(/NOT_REGISTERED|ACCESS_DENIED|PERMISSION/.test(errMsg) || r.status === 403 ? "lic_not_registered" : "lic_upstream:" + (errMsg || r.status));
+  return licItems(j);
+}
+async function licOpnCd(sido: string, gu: string) {
+  const rkey = sido + "|" + gu;
+  const { data } = await db.from("boit_lic_rgn").select("opn_cd").eq("rkey", rkey).maybeSingle();
+  if (data?.opn_cd) return data.opn_cd as string;
+  const tries = [`${sido} ${gu}`, ...(SIDO_ALIAS[sido] || []).map((v) => `${v} ${gu}`)];
+  for (const a of tries) {
+    const { items } = await licGet("rest", { pageNo: "1", numOfRows: "5", "cond[ROAD_NM_ADDR::LIKE]": a });
+    const cd = items.map((x) => gv(x, "OPN_ATMY_GRP_CD")).find(Boolean);
+    if (cd) { await db.from("boit_lic_rgn").upsert({ rkey, opn_cd: cd, at: new Date().toISOString() }); return cd; }
+  }
+  return "";
+}
+// 2026-12-05 확인: 아산 일반음식점 12,330건(영업 4,842) — 한 번에 다 받으면 서버 자원 한도 초과 → 30쪽(3,000건)씩 나눠 받고 이어서 받음
+const LIC_STEP = 30;
+const licRow = (kind: string, opn: string, x: any, at: string) => {
+  const name = gv(x, "BPLC_NM"), addr = gv(x, "ROAD_NM_ADDR") || gv(x, "LOTNO_ADDR"), lc = gv(x, "LCPMT_YMD");
+  return { kind, opn_cd: opn, uid: (gv(x, "MNG_NO", "MGT_NO") || [name, addr, lc].join("|")).slice(0, 200), name, nname: nmKey(name), addr, road: roadKey(gv(x, "ROAD_NM_ADDR")), stts: licStts(x), close_ymd: gv(x, "CLSBIZ_YMD", "DCB_YMD").replace(/\D/g, ""), lcpmt_ymd: lc.replace(/\D/g, ""), synced_at: at };
+};
+const licBusy = new Set<string>();
+// 한 단계 받기. 반환: { done, pct }
+async function licStep(kind: string, opn: string): Promise<{ done: boolean; pct: number }> {
+  const { data: st } = await db.from("boit_lic_sync").select("*").eq("kind", kind).eq("opn_cd", opn).maybeSingle();
+  if (st?.done && st.synced_at && Date.now() - new Date(st.synced_at).getTime() < 24 * 3600e3) return { done: true, pct: 100 };
+  const key = kind + "|" + opn; if (licBusy.has(key)) return { done: false, pct: st?.pages ? Math.round(((st.next_pg || 1) - 1) / st.pages * 100) : 0 };
+  licBusy.add(key);
+  try {
+    let run = st && !st.done && st.run_at && Date.now() - new Date(st.run_at).getTime() < 6 * 3600e3 ? st : null;
+    const base = { numOfRows: "100", "cond[OPN_ATMY_GRP_CD::EQ]": opn };
+    if (!run) {
+      const at = new Date().toISOString();
+      const first = await licGet(kind, { ...base, pageNo: "1" });
+      const pages = Math.max(1, Math.min(Math.ceil(first.total / 100), 600));
+      await db.from("boit_lic").upsert(first.items.map((x) => licRow(kind, opn, x, at)).filter((x) => x.nname));
+      run = { kind, opn_cd: opn, run_at: at, next_pg: 2, pages, done: false, synced_at: st?.synced_at || null, total: st?.total || 0 };
+    }
+    const from = run.next_pg, to = Math.min(run.pages, from + LIC_STEP - 1);
+    for (let pg = from; pg <= to; pg += 6) {
+      const got = await Promise.all([0, 1, 2, 3, 4, 5].map((k) => pg + k).filter((n) => n <= to).map((n) => licGet(kind, { ...base, pageNo: String(n) }).catch(() => licGet(kind, { ...base, pageNo: String(n) }))));
+      const seen = new Set<string>();
+      const rows = got.flatMap((g) => g.items.map((x) => licRow(kind, opn, x, run.run_at))).filter((x) => x.nname && !seen.has(x.uid) && seen.add(x.uid));
+      if (rows.length) await db.from("boit_lic").upsert(rows);
+    }
+    run.next_pg = to + 1;
+    if (run.next_pg > run.pages) {
+      await db.from("boit_lic").delete().eq("kind", kind).eq("opn_cd", opn).lt("synced_at", run.run_at);
+      const { count } = await db.from("boit_lic").select("uid", { count: "exact", head: true }).eq("kind", kind).eq("opn_cd", opn);
+      await db.from("boit_lic_sync").upsert({ ...run, done: true, synced_at: run.run_at, total: count || 0 });
+      return { done: true, pct: 100 };
+    }
+    await db.from("boit_lic_sync").upsert(run);
+    return { done: false, pct: Math.round((run.next_pg - 1) / run.pages * 100) };
+  } finally { licBusy.delete(key); }
+}
+// rows 중 사업자번호 없는 음식점·숙박·민박에 인허가 영업상태(bs)를 붙임. 결과 요약을 돌려줌
+async function licMatch(rows: any[], sido: string, gu: string) {
+  const out = { ok: null as boolean | null, msg: "", tried: 0, matched: 0, opn: "", pending: false, pct: 0 };
+  const tg = rows.filter((x) => !x.bs && !(x.brno && x.brno.length === 10) && licKinds(x.biz).length);
+  if (!tg.length) return out;
+  if (!gu) { out.msg = "시·군·구를 넣어야 인허가 영업상태를 확인합니다"; return out; }
+  try {
+    const opn = await licOpnCd(sido, gu); out.opn = opn;
+    if (!opn) { out.ok = false; out.msg = "인허가 지역코드를 찾지 못했습니다"; return out; }
+    const want = [...new Set(tg.flatMap((x) => licKinds(x.biz)))];
+    // 자료를 다 받은 업종만 맞춤 (덜 받은 상태로 맞추면 폐업 기록만 보고 잘못 뺄 수 있음). 덜 받았으면 pending → 화면이 이어 받기(action licsync) 후 다시 조회
+    const steps = await Promise.all(want.map((k) => k === "rest" ? licStep(k, opn) : licStep(k, opn).catch(() => ({ done: true, pct: 100 }))));
+    const kinds = want.filter((_, i) => steps[i].done);
+    const pend = steps.filter((x) => !x.done);
+    if (pend.length) { out.pending = true; out.pct = Math.round(steps.reduce((a, x) => a + x.pct, 0) / steps.length); }
+    if (!kinds.length) { out.ok = true; return out; }
+    const names = [...new Set(tg.map((x) => nmKey(x.name)).filter(Boolean))];
+    // 이름이 많으면 주소창 길이 한도를 넘어 조회가 빈 값으로 끝남(2026-12-05 확인) → rpc(POST)로 한 번에
+    const found: any[] = [];
+    for (let i = 0; i < names.length; i += 250) { // 한 번에 돌려받는 줄 수 한도(1,000) 때문에 250개 이름씩
+      const { data, error: fe } = await db.rpc("boit_lic_lookup", { p_opn: opn, p_kinds: kinds, p_names: names.slice(i, i + 250) });
+      if (fe) throw new Error("lic_lookup"); found.push(...(data || []));
+    }
+    const by = new Map<string, any[]>(); for (const f of found) { const k = f.kind + "|" + f.nname; by.set(k, [...(by.get(k) || []), f]); }
+    for (const x of tg) {
+      if (!licKinds(x.biz).some((k) => kinds.includes(k))) continue;
+      out.tried++;
+      let c = licKinds(x.biz).flatMap((k) => by.get(k + "|" + nmKey(x.name)) || []);
+      const rk = roadKey(x.addr); const sameRoad = rk ? c.filter((f) => f.road === rk) : [];
+      if (sameRoad.length) c = sameRoad; else if (c.length > 1 && rk) { const sts = new Set(c.map((f) => f.stts)); if (sts.size > 1) c = []; } // 같은 이름 여러 곳 + 주소 불일치 + 상태가 갈리면 판단 안 함
+      if (!c.length) continue;
+      const open = c.find((f) => /영업|정상/.test(f.stts)), hyu = c.find((f) => /휴업/.test(f.stts)), cl = c.find((f) => /폐업|취소|말소|만료/.test(f.stts));
+      const pick = open || hyu || cl; if (!pick) continue;
+      x.bs = (open ? "영업" : hyu ? "휴업" : "폐업") + "(인허가)"; if (!open && !hyu && pick.close_ymd) x.bsEnd = pick.close_ymd; x.bsSrc = "lic";
+      out.matched++;
+    }
+    out.ok = true;
+  } catch (e) {
+    out.ok = false;
+    out.msg = String((e as Error).message || "").startsWith("lic_not_registered") ? "인허가 공공데이터 활용신청이 아직 반영되지 않았습니다(일반음식점)" : "인허가 영업상태 조회에 실패했습니다";
+  }
+  return out;
+}
+
 // ---------- 개척라이더 · 중대재해 공장 리스트 (2026-12-05) ----------
 // 한국산업단지공단 공장등록 공공데이터를 boit_factory에 적재(현재 충청남도 아산시, 데이터기준일 2026-09-01). 서버만 읽음.
 // 종업원수: 원자료 "1,222"처럼 쉼표가 있는 값을 숫자로 바로잡아 넣음. 원자료 0·빈칸 = null(미기재, 인원 확인 필요)
@@ -449,6 +573,17 @@ Deno.serve(async (req) => {
     } catch (_) { return json({ error: "upstream", message: "국세청에 연결하지 못했습니다. 잠시 후 다시 시도하세요." }); }
   }
 
+  // 2026-12-05: 인허가 자료 이어 받기 (하루 조회 횟수에 세지 않음). 화면이 licPending일 때 다 받을 때까지 부름
+  if (b.action === "licsync") {
+    const sido = SIDO.includes(b.sido) ? b.sido : "", gu = clean(b.gu, 20);
+    if (!sido || !gu) return json({ error: "need_gu", message: "시·도와 시·군·구가 필요합니다." }, 400);
+    try {
+      const opn = await licOpnCd(sido, gu); if (!opn) return json({ ok: true, done: true, pct: 100 });
+      const kinds = (Array.isArray(b.kinds) ? b.kinds : ["rest", "lodg", "tour", "rural"]).filter((k: string) => LIC[k]);
+      const st = await Promise.all(kinds.map((k: string) => licStep(k, opn).catch(() => ({ done: true, pct: 100 }))));
+      return json({ ok: true, done: st.every((x) => x.done), pct: Math.round(st.reduce((a, x) => a + x.pct, 0) / (st.length || 1)) });
+    } catch (_) { return json({ error: "upstream", message: "인허가 자료를 받지 못했습니다. 잠시 후 다시 조회하세요." }); }
+  }
   if (b.action === "pfc") return await pfc(b, user.id);
   if (b.action === "elev") return await elev(b, user.id);
   if (b.action === "diag") return await diag(b, user.id);
@@ -542,10 +677,12 @@ Deno.serve(async (req) => {
       bsOk = !!st;
       if (st) rows = rows.map((x: any) => ({ ...x, bs: st[x.brno] || "" }));
     }
-    const bsSum = { open: 0, hyu: 0, closed: 0, none: 0 };
-    for (const x of rows) { const v = String(x.bs || ""); if (/폐업/.test(v)) bsSum.closed++; else if (/휴업/.test(v)) bsSum.hyu++; else if (/계속/.test(v)) bsSum.open++; else bsSum.none++; }
+    // 사업자번호 없는 음식점·숙박·민박은 인허가 영업상태로 확인
+    const lic = await licMatch(rows, sido, gu);
+    const bsSum = { open: 0, hyu: 0, closed: 0, none: 0, licTried: lic.tried, licMatched: lic.matched };
+    for (const x of rows) { const v = String(x.bs || ""); if (/폐업/.test(v)) bsSum.closed++; else if (/휴업/.test(v)) bsSum.hyu++; else if (/계속|영업/.test(v)) bsSum.open++; else bsSum.none++; }
     const n1 = rows.length;
-    rows = rows.filter((x: any) => { const v = String(x.bs || ""); if (/폐업/.test(v)) return false; if (bsf === "nohyu" && /휴업/.test(v)) return false; if (bsf === "open" && !/계속/.test(v)) return false; return true; });
+    rows = rows.filter((x: any) => { const v = String(x.bs || ""); if (/폐업/.test(v)) return false; if (bsf === "nohyu" && /휴업/.test(v)) return false; if (bsf === "open" && !/계속|영업/.test(v)) return false; return true; });
     const closed = bsSum.closed;
     if (sorted) {
       const pri = (c: string) => ({ "05": 0, "06": 1, "14": 1, "21": 1 } as Record<string, number>)[c] ?? 5;
@@ -560,7 +697,7 @@ Deno.serve(async (req) => {
       for (let i = 0; i < rows.length; i += 10) phones.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(x.name, x.addr)))); // 10개씩 나눠 요청
       rows = rows.map((x: any, i: number) => ({ ...x, tel: phones[i] }));
     }
-    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk, closed, bsSum, bsf, rgn: pre ? pre.join("·") : "" });
+    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk, closed, bsSum, bsf, licOk: lic.ok, licMsg: lic.msg, licPending: lic.pending, licPct: lic.pct, rgn: pre ? pre.join("·") : "" });
   } catch (_) {
     return json({ error: "upstream", message: "공공데이터포털에 연결하지 못했습니다. 잠시 후 다시 조회하세요." });
   }
