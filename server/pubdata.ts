@@ -1,5 +1,5 @@
 // 보잇 · 공공데이터 조회 서버 기능 (Supabase Edge Function 'pubdata') — 2026-11-25
-// 2026-12-05 개척라이더: 중대재해 공장 리스트(action factory, boit_factory) · 특수건물 연면적(action bldg, 건축HUB 건축물대장) · 특수건물 후보 지역 목록(action spb/spbsync, boit_bld)
+// 2026-12-05 개척레이더: 중대재해 공장 리스트(action factory, boit_factory) · 특수건물 연면적(action bldg, 건축HUB 건축물대장) · 특수건물 후보 지역 목록(action spb/spbsync, boit_bld)
 // 지금 기능: 가게 자동 진단(action diag, 카카오) · 승강기(action elev) · 어린이놀이시설 목록(action pfc, 2026-12-02) · 재난배상책임보험 대상 사업장 (행정안전부_재난배상책임보험 사업장 정보, 공공데이터포털 15125655, Base URL apis.data.go.kr/1741000/ndms)
 //   mode "expire" = /insrInfo        가입시설물보험정보에서 만기(insrnc_end_ymd)가 오늘~N일 안인 곳
 //   mode "lapse"  = /closeBizStatus  미가입 시설물 중 폐업·휴업자 뺀 곳 (음식점·숙박은 영업상태 빈칸이 대부분)
@@ -531,7 +531,7 @@ async function licMatch(rows: any[], sido: string, gu: string) {
   return out;
 }
 
-// ---------- 개척라이더 · 중대재해 공장 리스트 (2026-12-05) ----------
+// ---------- 개척레이더 · 중대재해 공장 리스트 (2026-12-05) ----------
 // 한국산업단지공단 공장등록 공공데이터를 boit_factory에 적재(현재 충청남도 아산시, 데이터기준일 2026-09-01). 서버만 읽음.
 // 종업원수: 원자료 "1,222"처럼 쉼표가 있는 값을 숫자로 바로잡아 넣음. 원자료 0·빈칸 = null(미기재, 인원 확인 필요)
 // 근거: 중대재해처벌법 제3조(상시근로자 5명 미만 사업 적용 제외). 공장등록 종업원수는 신고값이라 '추정'으로만 표시

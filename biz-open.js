@@ -37,7 +37,7 @@ let TAB="shops", CUR=null, DI=null; /* DI: 진단 입력 중인 가게 id */
 function root(){ return $("#bo-root"); }
 /* 2026-12-03 메뉴 정리: 개척 가게 목록 / 재난배상 / 놀이시설 / 승강기 / 스크립트(접촉 문구+개척 스크립트) / 사장님 서비스(진단 리포트·블로그·소식글·리뷰·QR) / 지원사업 */
 const SVC=[["diag","가게 진단 리포트"],["post","블로그 글 (AI)"],["write","소식글·리뷰 답글"],["qr","리뷰 요청 QR"],["self","사장님 도우미 링크"]];
-/* 2026-12-05 개척라이더(메뉴명 '개척라이더', 보잇 영업 메뉴): 사업장·사장님 의무보험 개척을 한 곳에 — 의무보험(재난배상·승강기·놀이시설·특수건물 화재) / 중대재해(공장 리스트·의무가입 대상) */
+/* 2026-12-05 개척레이더(메뉴명 '개척레이더', 보잇 영업 메뉴): 사업장·사장님 의무보험 개척을 한 곳에 — 의무보험(재난배상·승강기·놀이시설·특수건물 화재) / 중대재해(공장 리스트·의무가입 대상) */
 const DUTY=[["dis","🔥 재난배상"],["elev","🛗 승강기"],["pfc","🧸 어린이놀이시설"],["spb","🏭 특수건물 화재"]];
 /* 2026-12-05 대표: 의무가 아닌 화재보험 개척은 별도 탭(의무보험 / 중대재해 / 화재보험) */
 const FIRE=[["acc","🏨 숙박업소 만기"]];
@@ -50,7 +50,7 @@ function render(){
   const T=[["shops","📋 내 개척 목록"],["duty","🛡 의무보험"],["sapa","⚠ 중대재해"],["fire","🧯 화재보험"],["script","💬 스크립트"],["svc","🏪 사장님 서비스"],["fund","🎁 지원사업"]];
   const grpOf=k=>Object.keys(GRP).find(g=>GRP[g].some(([x])=>x===k))||"";
   const cur=grpOf(TAB); if(cur) LAST[cur]=TAB; SVC_LAST=LAST.svc;
-  /* 2026-12-06: 왼쪽 개척라이더 메뉴(큰 묶음)에서 지금 탭만 표시 */
+  /* 2026-12-06: 왼쪽 개척레이더 메뉴(큰 묶음)에서 지금 탭만 표시 */
   setTimeout(()=>document.querySelectorAll('[data-go="bizopen"][data-botgo]').forEach(b=>{ if(!b.closest("#nav,#msheet")) return; if(b.dataset.botgo===(cur||TAB)) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); }),0);
   R.innerHTML=`<div class="tabs">${T.map(([k,t])=>{ const g=GRP[k]; return `<button class="btn" type="button" data-bot="${g?LAST[k]:k}" data-botm="${k}" aria-pressed="${g?cur===k:TAB===k}">${t}${g?" ▾":""}</button>`; }).join("")}</div>
   ${cur?`<div class="tabs sub">${GRP[cur].map(([k,t])=>`<button class="btn" type="button" data-bot="${k}" aria-pressed="${TAB===k}">${t}</button>`).join("")}</div>`:""}
@@ -609,7 +609,7 @@ const termY=(a,z)=>{ const d=(dUTC(z)-dUTC(a))/864e5; return isNaN(d)?0:Math.max
 const sinceY=a=>{ const d=(Date.now()-dUTC(a))/864e5; return isNaN(d)?"":(d/365.25).toFixed(1); }; // 가입 후 경과(년)
 const leftD=z=>{ const d=Math.ceil((dUTC(z)-Date.now())/864e5); return isNaN(d)?"":d; };
 const snY=sn=>{ const m=/^C(\d{2})/.exec(sn||""); return m?"20"+m[1]:""; }; // 행안부 시설번호 앞자리 = 시스템 등록 연도
-/* 2026-12-05 대표 요청: 조회 중이면 화면 가운데 '조회 중' 팝업(경과 초) — 개척라이더 공공데이터 조회 전부 */
+/* 2026-12-05 대표 요청: 조회 중이면 화면 가운데 '조회 중' 팝업(경과 초) — 개척레이더 공공데이터 조회 전부 */
 const LD={n:0,t0:0,sub:"",tick:null,hide:null};
 const LD_SUB={ndms:"재난배상 공공데이터 받고 휴·폐업 확인 중 · 보통 10~40초",licsync:"구청 인허가 자료 받는 중",elev:"승강기·보험 정보 받는 중 · 보통 10~20초",pfc:"어린이놀이시설 목록 받는 중",pfcsync:"전국 어린이놀이시설 목록 받는 중",spb:"특수건물 후보 목록 만드는 중",spbsync:"건축물대장 받는 중",accom:"숙박시설 화재보험 목록 확인 중",accomsync:"숙박시설 목록 받는 중",factory:"공장 목록 받는 중",facsync:"공장등록정보 받는 중",bldg:"건축물대장 연면적 확인 중",diag:"가게 진단 중",bizstatus:"국세청 휴·폐업 확인 중"};
 function ldDraw(){ let o=document.getElementById("boit-ld");
@@ -1030,7 +1030,7 @@ function vFund(){
 }
 
 
-/* ---------- 개척라이더 · 중대재해 (2026-12-05) ----------
+/* ---------- 개척레이더 · 중대재해 (2026-12-05) ----------
    서버 'pubdata' action factory → boit_factory (한국산업단지공단 공장등록 공공데이터, 지금은 충청남도 아산시 · 기준일 2026-09-01)
    종업원수는 공장등록 신고값 → 중대재해 대상은 '추정'으로만 표시. 0·빈칸 = 인원 미기재(확인 필요)
    근거: 중대재해처벌법 제3조(상시근로자 5명 미만 적용 제외) · 화재보험법 시행령 제2조(공장 연면적 합계 3천㎡ 이상 = 특수건물) */
@@ -1279,7 +1279,7 @@ function facXls(){
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`중대재해_공장_${(FC.gu||FC.sido||"").replace(/\s/g,"")}_${td()}_${r.page}쪽.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-/* ---------- 개척라이더 · 특수건물 화재보험 (2026-12-05) ----------
+/* ---------- 개척레이더 · 특수건물 화재보험 (2026-12-05) ----------
    기준은 화재보험법 시행령 제2조에서 확인한 항목만 표시. 연면적은 국토교통부 건축HUB 건축물대장(표제부) — 서버 action bldg */
 const SPB_RULES=[["공장","연면적 합계 3천㎡ 이상 (한 부지 여러 동 합산)"],["병원급 의료기관","연면적 합계 3천㎡ 이상"],["관광숙박업","연면적 합계 3천㎡ 이상"],["숙박업","해당 부분 바닥면적 합계 3천㎡ 이상"],["대규모점포","해당 부분 바닥면적 합계 3천㎡ 이상"],["공연장 · 방송사업","연면적 합계 3천㎡ 이상"],["학원","해당 부분 바닥면적 합계 2천㎡ 이상"],["목욕장업 · 영화상영관","해당 부분 바닥면적 합계 2천㎡ 이상"],["도시철도 역사·역 시설","해당 부분 바닥면적 합계 3천㎡ 이상"],["실내사격장","면적 기준 없음"]];
 const SB={addr:"",busy:false,res:null,msg:"",sido:"",gu:"",cat:"ALL",kw:"",per:100,page:1,list:null,lbusy:false,lmsg:"",sel:new Set(),one:false};
@@ -1383,7 +1383,7 @@ async function spbGo(){
 }
 
 
-/* ---------- 개척라이더 · 숙박시설 화재보험 만기 (2026-12-05 대표 요청) ----------
+/* ---------- 개척레이더 · 숙박시설 화재보험 만기 (2026-12-05 대표 요청) ----------
    서버 action accom/accomsync — 소방청_특정소방대상물정보서비스(공공데이터포털 15155780) 숙박시설: 화재보험 가입일·만기일·보험사(소방청 신고값) */
 const AC={sido:"",gu:"",kw:"",mode:"soon",days:90,per:100,res:null,busy:false,msg:"",sel:new Set()};
 const acKey=x=>"acc|"+x.id;
