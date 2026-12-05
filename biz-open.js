@@ -1075,20 +1075,19 @@ function facOut(){
     .xl td.w{white-space:normal;min-width:150px;max-width:260px}.xl .sub{display:block;color:#8a958f;font-size:11.5px;white-space:normal}.xl .sv{color:#0f7a5f;font-weight:700}
   </style>
   <div class="panel">
-    <div class="fc-sum"><span>전체 <b>${num(s.all)}</b>곳</span><span>5인 이상 <b>${num(s.e5)}</b></span><span>50인 이상 <b>${num(s.e50)}</b></span><span>인원 미기재 <b>${num(s.none)}</b></span><span>연면적 3천㎡ 이상(조회된 곳) <b>${num(s.a3)}</b></span><span class="note" style="margin-left:auto">조건에 맞는 곳 ${num(r.total)}곳 · ${r.page}/${last}쪽 · 오늘 남은 조회 ${r.left}회</span></div>
+    <div class="fc-sum"><span>전체 <b>${num(s.all)}</b>곳</span><span>5인 이상 <b>${num(s.e5)}</b></span><span>50인 이상 <b>${num(s.e50)}</b></span><span>인원 미기재 <b>${num(s.none)}</b></span><span>특수건물(연면적 3천㎡↑) <b>${num(s.a3)}</b></span><span class="note" style="margin-left:auto">조건에 맞는 곳 ${num(r.total)}곳 · ${r.page}/${last}쪽 · 오늘 남은 조회 ${r.left}회</span></div>
     <div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap;align-items:center">
       <button class="btn primary" type="button" id="fc-savesel"${nSel?"":" disabled"}>선택 ${nSel}곳 내 개척 목록에 저장</button>
       <button class="btn" type="button" id="fc-xls">엑셀로 받기 (이 쪽 ${r.rows.length}곳)</button>
-      <button class="btn" type="button" id="fc-areaall">이 쪽 연면적 한 번에 조회</button>
-      <span class="note">출처: 한국산업단지공단 공장등록정보(팩토리온, 시·군·구 조회 때 받음 · 인원은 신고값) · 전화 없는 곳은 카카오 지도 번호${r.fonMsg?` · <b style="color:#b42318">${E(r.fonMsg)}</b>`:""}</span>
+      <span class="note">출처: 한국산업단지공단 공장등록정보(팩토리온 · 인원은 신고값) · 특수건물 = 건축물대장 같은 필지 연면적 합계 3천㎡ 이상(화재보험법 시행령 제2조) · 전화 없는 곳은 카카오 지도 번호${r.fonMsg?` · <b style="color:#b42318">${E(r.fonMsg)}</b>`:""}</span>
     </div>
-    <div class="xl-wrap"><table class="xl"><thead><tr><th class="c"><input type="checkbox" id="fc-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>회사명</th><th>단지</th><th>인원</th><th>중대재해</th><th>특수건물(연면적)</th><th>전화</th><th>주소</th>${duty?"":"<th>생산품</th>"}</tr></thead><tbody>
+    <div class="xl-wrap"><table class="xl"><thead><tr><th class="c"><input type="checkbox" id="fc-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>회사명</th><th>단지</th><th>인원</th><th>중대재해</th><th>특수건물</th><th>대표자</th><th>전화</th><th>주소</th>${duty?"":"<th>생산품</th>"}</tr></thead><tbody>
     ${r.rows.map((x,i)=>{ const sv=saved.has(facKey(x)), [sj,sn]=sapaOf(x), [pj,pa]=spbOf(x);
       return `<tr><td class="c">${sv?'<span class="sv" title="저장됨">✓</span>':`<input type="checkbox" data-fsel="${x.id}"${FC.sel.has(x.id)?" checked":""} aria-label="${E(x.name)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td>
       <td class="w"><b>${E(x.name)}</b><span class="sub">${E(x.industry||"")}</span></td><td>${E((x.complex||"").replace(/일반산업단지$/,"산단").replace(/농공단지$/,"농공"))}</td>
       <td class="r">${x.emp==null?'<span class="note">미기재</span>':num(x.emp)+"명"}</td>
       <td>${sj==="대상(추정)"?`<b>${sj}</b>`:sj==="확인 필요"?`<span class="fc-chk">${sj}</span>`:'<span class="note">-</span>'}<span class="sub">${sn}</span></td>
-      <td>${x.area_tot==null?`<button class="btn sm" type="button" data-farea="${x.id}">연면적 조회</button>`:`${pj==="해당 가능"?`<b>${pj}</b>`:`<span class="note">${pj}</span>`}<span class="sub">${pa}</span>`}</td>
+      <td>${x.area_tot!=null&&x.area_tot>=3000?'<b>특수건물</b>':'<span class="note">-</span>'}</td><td>${E(x.ceo||"")}</td>
       <td>${x.tel?`<a href="tel:${E(x.tel.replace(/[^\d]/g,""))}">${E(x.tel)}</a>`:'<span class="note">-</span>'}</td>
       <td class="w">${E(x.addr.replace(/^충청남도\s/,""))} <a href="${map(x)}" target="_blank" rel="noopener" class="note">지도</a></td>${duty?"":`<td class="w">${E(x.product||"")}</td>`}</tr>`; }).join("")}
     </tbody></table></div>
@@ -1103,7 +1102,7 @@ async function facGo(page){
   const q=()=>disApi({action:"factory",sido:FC.sido,gu:FC.gu,complex:FC.cx,emp:FC.emp,area:FC.area,kw:FC.kw,per:FC.per,page:page||1});
   let r=await q();
   // 2026-12-05: 시·군·구 처음 조회 때 팩토리온 공장등록정보(인원·전화·업종)를 다 받은 뒤 다시 조회
-  if(r&&r.ok&&r.pending){ let pct=r.pct||0; ldOn(); try{ for(let i=0;i<60&&r&&r.ok&&r.pending;i++){ LD.sub=`${FC.gu} 공장등록정보 받는 중 ${pct}% · 이 지역 처음 한 번만`; ldDraw();
+  if(r&&r.ok&&r.pending){ let pct=r.pct||0; ldOn(); try{ for(let i=0;i<60&&r&&r.ok&&r.pending;i++){ LD.sub=`${FC.gu} 공장·건축물대장 받는 중 ${pct}% · 이 지역 처음 한 번만 몇 분`; ldDraw();
       const s=await disApi({action:"facsync",sido:FC.sido,gu:FC.gu}); if(!s||!s.ok){ r=s; break; } pct=s.pct||pct; if(s.done) r=await q(); } } finally { ldOff(); } }
   FC.busy=false;
   if(r&&r.ok){ if(FC.cx&&r.complexes&&!r.complexes.includes(FC.cx)) FC.cx=""; FC.res=r; FC.sel=new Set(); } else FC.msg=(r&&r.message)||"조회하지 못했습니다.";
@@ -1134,8 +1133,8 @@ function facSaveSel(){
 function facXls(){
   const r=FC.res; if(!r||!r.rows.length) return;
   const q=v=>{ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-  const head=["회사명","단지","업종","생산품","인원(신고)","중대재해","연면적합계(㎡)","특수건물","전화번호","주소","최초등록일","자료기준일"];
-  const lines=[head.join(",")].concat(r.rows.map(x=>[x.name,x.complex,x.industry,x.product,x.emp==null?"미기재":x.emp,sapaOf(x)[0],x.area_tot==null?"":Math.round(x.area_tot),spbOf(x)[0],x.tel,x.addr,x.reg_date,x.base_date].map(q).join(",")));
+  const head=["회사명","대표자","단지","업종","생산품","인원(신고)","중대재해","특수건물","연면적합계(㎡)","전화번호","팩스","주소","최초등록일","자료기준일"];
+  const lines=[head.join(",")].concat(r.rows.map(x=>[x.name,x.ceo||"",x.complex,x.industry,x.product,x.emp==null?"미기재":x.emp,sapaOf(x)[0],x.area_tot>=3000?"특수건물":"",x.area_tot?Math.round(x.area_tot):"",x.tel,x.fax||"",x.addr,x.reg_date,x.base_date].map(q).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`중대재해_공장_${(FC.gu||FC.sido||"").replace(/\s/g,"")}_${td()}_${r.page}쪽.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }

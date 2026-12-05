@@ -547,13 +547,14 @@ async function factory(b: Record<string, any>, uid: string) {
   let fonMsg = "";
   if (gu && gu.length >= 2) {
     const fk = fonKey(sido, gu);
-    try { const r0 = await fonStep(fk.rkey, fk.adres, Date.now() + 20e3); if (!r0.done) return json({ ok: true, pending: true, pct: r0.pct, mode: "factory" }); }
+    try { const r0 = await fonStep(fk.rkey, fk.adres, Date.now() + 20e3); if (!r0.done) return json({ ok: true, pending: true, pct: Math.round(r0.pct / 2), mode: "factory" });
+      const a0 = await facAreaStep(sido, gu, fk.rkey, Date.now() + 15e3); if (!a0.done) return json({ ok: true, pending: true, pct: 50 + Math.round(a0.pct / 2), mode: "factory" }); }
     catch (e) { const m = String((e as Error).message || e); fonMsg = m === "fon_not_registered" ? "공장등록정보 API 승인 반영 전입니다" : m === "fon_limit" ? "공장등록정보 API 오늘 사용량을 다 썼습니다" : "공장등록정보 최신 자료를 받지 못했습니다"; }
   }
   const left = await useOne(uid);
   if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
   const base = () => { let q = db.from("boit_factory").select("*", { count: "exact", head: true }).in("sido", sl); if (gu) q = q.ilike("gu", `%${gu}%`); if (cx) q = q.eq("complex", cx); return q; };
-  let q = db.from("boit_factory").select("id,name,addr,industry,product,reg_date,tel,fax,emp,complex,base_date,area_tot,area_note,src", { count: "exact" }).in("sido", sl);
+  let q = db.from("boit_factory").select("id,name,ceo,addr,industry,product,reg_date,tel,fax,emp,complex,base_date,area_tot,area_note,src", { count: "exact" }).in("sido", sl);
   if (gu) q = q.ilike("gu", `%${gu}%`);
   if (cx) q = q.eq("complex", cx);
   if (kw) q = q.or(`name.ilike.%${kw}%,industry.ilike.%${kw}%,product.ilike.%${kw}%,addr.ilike.%${kw}%`);
@@ -936,7 +937,7 @@ async function overlap(rows: any[], nmOf: (x: any) => string, addrOf: (x: any) =
 // ---------- 공장 최신 자료: 한국산업단지공단 공장등록생산정보조회서비스 (2026-12-05 대표 요청: 중대재해 5인·50인 구분, 직원수·전화·업종 전국) ----------
 // 공공데이터포털 15087611 apis.data.go.kr/B550624/fctryRegistInfo/getFctryPrdctnService_v2 — 팩토리온 실시간 등록 공장
 // 2026-12-05 확인: cmpnyNm '%' + adres '경기도 화성시' 로 그 시·군·구 공장 전체(17,118곳)가 나옴. 칸: fctryManageNo cmpnyNm rnAdres cmpnyTelno cmpnyFxnum allEmplyCo(전체 종업원 수, 신고값)
-//   frstFctryRegistDe indutyNm mainProductCn irsttNm. 대표자명은 저장하지 않음
+//   frstFctryRegistDe indutyNm mainProductCn irsttNm rprsntvNm(대표자, 공개 API 값)
 // 시·군·구 처음 조회 때 전부 받아 boit_factory(src fon)에 넣고 30일마다 새로 받음. 받은 지역의 전국등록공장 파일(src kicox2025) 행은 지움(같은 자료의 옛 판)
 const FON = "https://apis.data.go.kr/B550624/fctryRegistInfo/getFctryPrdctnService_v2";
 const FON_PER = 1000; // 2026-12-05 확인: 한 번 호출이 크기와 상관없이 약 10초 → 1,000곳씩
@@ -969,6 +970,7 @@ const fonRow = (x: any, at: string) => {
     industry: String(x.indutyNm || "").trim().slice(0, 120) || null, product: String(x.mainProductCn || "").trim().slice(0, 200) || null,
     reg_date: /^\d{8}$/.test(String(x.frstFctryRegistDe || "")) ? String(x.frstFctryRegistDe).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3") : null,
     tel: String(x.cmpnyTelno || "").replace(/[^\d-]/g, "").slice(0, 20) || null, fax: String(x.cmpnyFxnum || "").replace(/[^\d-]/g, "").slice(0, 20) || null,
+    ceo: String(x.rprsntvNm || "").trim().slice(0, 60) || null, // 2026-12-05 대표: 공개 API 공시 정보 → 표시
     emp: /^\d+$/.test(emp) ? Number(emp) : null, complex: String(x.irsttNm || "").trim() || null, base_date: ymd(new Date()).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3"), seen_at: at };
 };
 async function fonStep(rkey: string, adres: string[], end: number): Promise<{ done: boolean; pct: number }> {
@@ -998,7 +1000,7 @@ async function fonStep(rkey: string, adres: string[], end: number): Promise<{ do
     if (s.next_pg > s.pages) {
       const [sd, g] = rkey.split("|"); const sl = sd === "전남광주통합특별시" ? ["전남광주통합특별시", "광주광역시", "전라남도"] : [sd];
       await db.from("boit_factory").delete().eq("src", "fon").in("sido", sl).ilike("gu", `${g}%`).lt("seen_at", s.run_at); // 없어진 공장
-      await db.from("boit_factory").delete().eq("src", "kicox2025").in("sido", sl).ilike("gu", `${g}%`); // 같은 자료의 옛 판(2025-12-31 파일)
+      await db.from("boit_factory").delete().in("src", ["kicox2025", "asan"]).in("sido", sl).ilike("gu", `${g}%`); // 같은 자료의 옛 판(파일)
       const { count } = await db.from("boit_factory").select("id", { count: "exact", head: true }).eq("src", "fon").in("sido", sl).ilike("gu", `${g}%`);
       await db.from("boit_fac_sync").upsert({ ...s, done: true, synced_at: s.run_at, total: count || 0 });
       return { done: true, pct: 100 };
@@ -1006,6 +1008,40 @@ async function fonStep(rkey: string, adres: string[], end: number): Promise<{ do
     await db.from("boit_fac_sync").upsert({ ...s });
     return { done: false, pct: Math.min(99, Math.round((s.next_pg - 1) / Math.max(1, s.pages) * 100)) };
   } finally { fonBusy.delete(rkey); }
+}
+
+// 2026-12-05 대표: 특수건물(연면적 3천㎡ 이상)은 처음부터 표시 — 그 시·군·구 건축물대장(boit_bld, 연면적 2천㎡↑ 필지)과 공장 주소(도로명 또는 지번)를 맞춰 area_tot 기록
+const jibunKey = (a: unknown) => { const m = String(a || "").match(/(\S+(?:동|리|가))\s+(산\s?)?(\d+(?:-\d+)?)(?:번지)?(?:\s|$|,)/); return m ? norm(m[1] + (m[2] ? "산" : "") + m[3]) : ""; };
+async function facArea(sido: string, gu: string, rkey: string) {
+  const rg = await bldRegion(sido, gu); if (!rg) return;
+  const sggs = rg.map((x) => x.sgg);
+  const by = new Map<string, number>();
+  for (let i = 0; i < 40; i++) {
+    const { data } = await db.from("boit_bld").select("addr,road,area").in("sgg", sggs).order("lot").range(i * 1000, i * 1000 + 999);
+    for (const b of data || []) { const a = Number(b.area) || 0; for (const k of [roadKey(b.road), jibunKey(b.addr)]) if (k && a > (by.get(k) || 0)) by.set(k, a); }
+    if ((data || []).length < 1000) break;
+  }
+  const [sd, g] = rkey.split("|"); const sl = sd === "전남광주통합특별시" ? ["전남광주통합특별시", "광주광역시", "전라남도"] : [sd];
+  const ups: any[] = [];
+  for (let i = 0; i < 60; i++) {
+    const { data } = await db.from("boit_factory").select("id,addr").eq("src", "fon").in("sido", sl).ilike("gu", `${g}%`).order("id").range(i * 1000, i * 1000 + 999);
+    for (const f of data || []) { const a = by.get(roadKey(f.addr)) || by.get(jibunKey(f.addr)) || 0; ups.push({ id: f.id, area_tot: a >= 2000 ? Math.round(a * 100) / 100 : 0, area_note: a >= 2000 ? "건축물대장 필지 연면적 합계" : "연면적 2천㎡ 미만 또는 주소 불일치", area_at: new Date().toISOString() }); }
+    if ((data || []).length < 1000) break;
+  }
+  for (let i = 0; i < ups.length; i += 500) await db.rpc("boit_fac_area", { r: ups.slice(i, i + 500) });
+}
+
+// 공장 지역: 건축물대장 받기(특수건물과 같은 boit_bld) → 다 받으면 면적 맞춤 1번
+async function facAreaStep(sido: string, gu: string, rkey: string, end: number): Promise<{ done: boolean; pct: number }> {
+  const { data: st } = await db.from("boit_fac_sync").select("bld_at,synced_at").eq("rkey", rkey).maybeSingle();
+  if (st?.bld_at && st.synced_at && new Date(st.bld_at) >= new Date(st.synced_at)) return { done: true, pct: 100 };
+  const rg = await bldRegion(sido, gu).catch(() => null); if (!rg) return { done: true, pct: 100 };
+  const r = await bldRun(rg.map((x) => x.sgg), Math.max(1000, end - Date.now()));
+  if (r.err === "hub_limit") return { done: true, pct: 100 }; // 오늘 건축물대장 한도 — 면적 없이 보여 줌
+  if (!r.done) return { done: false, pct: r.pct };
+  await facArea(sido, gu, rkey);
+  await db.from("boit_fac_sync").update({ bld_at: new Date().toISOString() }).eq("rkey", rkey);
+  return { done: true, pct: 100 };
 }
 function fonKey(sido: string, gu: string) {
   const g = nsp(gu).replace(/\s+/g, " ");
@@ -1094,7 +1130,8 @@ Deno.serve(async (req) => {
     const sido = SIDO.includes(b.sido) ? b.sido : "", gu = clean(b.gu, 20);
     if (!sido || !gu) return json({ error: "need_gu", message: "시·도와 시·군·구가 필요합니다." }, 400);
     const fk = fonKey(sido, gu);
-    try { const r = await fonStep(fk.rkey, fk.adres, Date.now() + 100e3); return json({ ok: true, done: r.done, pct: r.pct }); }
+    try { const r = await fonStep(fk.rkey, fk.adres, Date.now() + 90e3); if (!r.done) return json({ ok: true, done: false, pct: Math.round(r.pct / 2) });
+      const a = await facAreaStep(sido, gu, fk.rkey, Date.now() + 90e3); return json({ ok: true, done: a.done, pct: a.done ? 100 : 50 + Math.round(a.pct / 2) }); }
     catch (e) { const m = String((e as Error).message || e); return json({ error: "upstream", message: m === "fon_limit" ? "공장등록정보 API 오늘 사용량을 다 썼습니다. 내일 이어서 받습니다." : m === "fon_not_registered" ? "공장등록정보 API 승인이 아직 반영되지 않았습니다." : "공장등록정보를 받지 못했습니다: " + m }); }
   }
   if (b.action === "bldg") return await bldg(b, user.id);
