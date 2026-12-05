@@ -939,13 +939,13 @@ async function overlap(rows: any[], nmOf: (x: any) => string, addrOf: (x: any) =
 //   frstFctryRegistDe indutyNm mainProductCn irsttNm. 대표자명은 저장하지 않음
 // 시·군·구 처음 조회 때 전부 받아 boit_factory(src fon)에 넣고 30일마다 새로 받음. 받은 지역의 전국등록공장 파일(src kicox2025) 행은 지움(같은 자료의 옛 판)
 const FON = "https://apis.data.go.kr/B550624/fctryRegistInfo/getFctryPrdctnService_v2";
-const FON_PER = 500;
+const FON_PER = 1000; // 2026-12-05 확인: 한 번 호출이 크기와 상관없이 약 10초 → 1,000곳씩
 const fonBusy = new Set<string>();
 async function fonGet(adres: string, pg: number) {
   const url = FON + "?serviceKey=" + encodeURIComponent(KEY) + "&" + new URLSearchParams({ cmpnyNm: "%", adres, pageNo: String(pg), numOfRows: String(FON_PER), type: "json" });
-  for (let k = 0; k < 4; k++) {
-    if (k) await new Promise((ok) => setTimeout(ok, 1000 * k));
-    const r = await fetch(url).catch(() => null); if (!r) continue;
+  for (let k = 0; k < 5; k++) {
+    if (k) await new Promise((ok) => setTimeout(ok, 1500 * k));
+    const r = await fetch(url, { signal: AbortSignal.timeout(40e3) }).catch(() => null); if (!r) continue;
     const t = await r.text();
     if (/<resultCode>00<\/resultCode>/.test(t) || /"resultCode"\s*:\s*"00"/.test(t)) {
       let items: any[] = []; let total = 0;
@@ -987,7 +987,7 @@ async function fonStep(rkey: string, adres: string[], end: number): Promise<{ do
     const where = (n: number) => { let k = n; for (let i = 0; i < adres.length; i++) { const c = per[i] ?? 0; if (k <= c) return [adres[i], k] as [string, number]; k -= c; } return null; };
     if (!per.length) { for (const a of adres) per.push(Math.ceil((await fonGet(a, 1)).total / FON_PER)); }
     while (s.next_pg <= s.pages && Date.now() < end) {
-      const pgs = [s.next_pg, s.next_pg + 1, s.next_pg + 2].filter((n) => n <= s.pages);
+      const pgs = [s.next_pg, s.next_pg + 1].filter((n) => n <= s.pages); // 2쪽씩(동시 호출 많으면 실패)
       const got = await Promise.all(pgs.map((n) => { const w = where(n)!; return fonGet(w[0], w[1]); }));
       const seen = new Set<string>();
       const rows = got.flatMap((g) => g.items.map((x: any) => fonRow(x, s.run_at))).filter((x) => x.mng_no && x.sido && x.gu && !seen.has(x.mng_no) && seen.add(x.mng_no));
