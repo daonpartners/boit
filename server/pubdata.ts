@@ -205,8 +205,8 @@ async function elvGet(path: string, params: Record<string, string>) {
 // 2026-12-03: 시·도/시·군·구/읍면동 + 승강기 종류 + 건물 유형(건물명 글자 기준)으로 조회. 공단 API 조건은 주소(포함 검색)뿐이라 종류·유형은 받아 온 뒤 거름
 const BTYPE: Record<string, RegExp> = { apt: /아파트|apt|주공|빌리지/i, offi: /오피스텔/, hosp: /병원|의원|메디|클리닉|요양/, hotel: /호텔|모텔|리조트|콘도|펜션/, school: /학교|대학|학원|유치원|어린이집/, rel: /교회|성당|사찰|절$|선원/, mall: /상가|빌딩|타워|프라자|플라자|센터|스퀘어|몰|마트/, fac: /공장|창고|물류|산업|테크노|지식산업/, park: /주차/, pub: /청사|행정복지|주민센터|도서관|체육관|복지관|경로당/ };
 // 유지관리업체 이름 → 구청 등록 업체 전화. 활용신청 전이면 null, 못 찾으면 빈 값. 하루 기억
-const maintSeen = new Map<string, { v: { tel: string; addr: string }; at: number }>();
-async function maintTel(nm: string): Promise<{ tel: string; addr: string } | null> {
+const maintSeen = new Map<string, { v: { tel: string; addr: string; hq?: boolean }; at: number }>();
+async function maintTel(nm: string): Promise<{ tel: string; addr: string; hq?: boolean } | null> {
   const h = maintSeen.get(nm); if (h && Date.now() - h.at < 24 * 3600e3) return h.v;
   const key = nmKey(nm.replace(/\(.*?\)/g, "")); // 예: 오티스엘리베이터(유)충북 → 오티스엘리베이터충북
   const base = nm.replace(/\(.*?\)|주식회사|㈜|\(주\)|\(유\)/g, " ").trim().split(/\s+/)[0] || nm;
@@ -216,8 +216,14 @@ async function maintTel(nm: string): Promise<{ tel: string; addr: string } | nul
     let j: any = null; try { j = JSON.parse(t); } catch (_) { return { tel: "", addr: "" }; }
     const { items } = licItems(j);
     const live = items.filter((x) => !/폐업|취소|말소/.test(licStts(x)));
-    const best = live.find((x) => nmKey(gv(x, "BPLC_NM")) === key) || live.find((x) => key.includes(nmKey(gv(x, "BPLC_NM"))) || nmKey(gv(x, "BPLC_NM")).includes(key)) || null;
-    const v = best ? { tel: gv(best, "TELNO", "SITE_TEL"), addr: gv(best, "ROAD_NM_ADDR") || gv(best, "LOTNO_ADDR") } : { tel: "", addr: "" };
+    // 지사 이름(예: '충북')이 들어간 등록을 먼저, 없으면 같은 회사 본사 등록(번호 옆에 '본사' 표시)
+    const branch = key.replace(nmKey(base), "");
+    const nk = (x: any) => nmKey(gv(x, "BPLC_NM"));
+    const exact = live.find((x) => nk(x) === key);
+    const br = branch ? live.find((x) => nk(x).includes(nmKey(base)) && nk(x).includes(branch)) : null;
+    const hq = live.find((x) => key.includes(nk(x)) || nk(x).includes(key)) || live.find((x) => nk(x).includes(nmKey(base)));
+    const best = exact || br || hq || null;
+    const v = best ? { tel: gv(best, "TELNO", "SITE_TEL"), addr: gv(best, "ROAD_NM_ADDR") || gv(best, "LOTNO_ADDR"), hq: !(exact || br) && !!branch } : { tel: "", addr: "" };
     maintSeen.set(nm, { v, at: Date.now() }); return v;
   } catch (_) { return { tel: "", addr: "" }; }
 }
@@ -286,7 +292,7 @@ async function elev(b: Record<string, any>, uid: string) {
       for (const nm of names) {
         const t = await maintTel(nm);
         if (t === null) { maintOk = false; break; }
-        maintOk = true; for (const x of rows) if (x.maint === nm && t) { x.maintTel = t.tel; x.maintAddr = t.addr; }
+        maintOk = true; for (const x of rows) if (x.maint === nm && t) { x.maintTel = t.tel; x.maintAddr = t.addr; x.maintHq = !!t.hq; }
       } }
     if (KAKAO) {
       const keys = [...new Set(rows.map((x: any) => x.bld + "|" + x.addr))] as string[];
