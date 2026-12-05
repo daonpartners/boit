@@ -50,6 +50,8 @@ function render(){
   const T=[["shops","📋 내 개척 목록"],["duty","🛡 의무보험"],["sapa","⚠ 중대재해"],["fire","🧯 화재보험"],["script","💬 스크립트"],["svc","🏪 사장님 서비스"],["fund","🎁 지원사업"]];
   const grpOf=k=>Object.keys(GRP).find(g=>GRP[g].some(([x])=>x===k))||"";
   const cur=grpOf(TAB); if(cur) LAST[cur]=TAB; SVC_LAST=LAST.svc;
+  /* 2026-12-06: 왼쪽 개척라이더 메뉴(큰 묶음)에서 지금 탭만 표시 */
+  setTimeout(()=>document.querySelectorAll('[data-go="bizopen"][data-botgo]').forEach(b=>{ if(!b.closest("#nav,#msheet")) return; if(b.dataset.botgo===(cur||TAB)) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); }),0);
   R.innerHTML=`<div class="tabs">${T.map(([k,t])=>{ const g=GRP[k]; return `<button class="btn" type="button" data-bot="${g?LAST[k]:k}" data-botm="${k}" aria-pressed="${g?cur===k:TAB===k}">${t}${g?" ▾":""}</button>`; }).join("")}</div>
   ${cur?`<div class="tabs sub">${GRP[cur].map(([k,t])=>`<button class="btn" type="button" data-bot="${k}" aria-pressed="${TAB===k}">${t}</button>`).join("")}</div>`:""}
   ${cur==="svc"||TAB==="shops"?`<div class="bo-rule">마케팅 도움은 <b>보험 가입과 무관하게</b> 드립니다. 가입을 조건으로 무료 도움·혜택을 약속하면 특별이익 제공(보험업법 제98조)이 될 수 있습니다. · 가짜 리뷰는 만들지 않습니다.</div>`:""}
@@ -1490,7 +1492,7 @@ function vSelf(loaded){
 /* ---------- 이벤트 ---------- */
 document.addEventListener("click",e=>{
   const t=e.target; if(!t.closest) return;
-  const nav=t.closest('[data-go="bizopen"]'); if(nav){ setTimeout(render,0); return; }
+  const nav=t.closest('[data-go="bizopen"]'); if(nav){ const k=nav.dataset.botgo; if(k){ CUR=null; TAB=GRP[k]?LAST[k]:k; } setTimeout(render,0); return; }
   if(!t.closest("#bo-root")) return;
   const fl=t.closest("[data-bofl]"); if(fl){ SF_STAGE=fl.dataset.bofl; vShops(); return; }
   const b=t.closest("[data-bot]"); if(b){ if(b.dataset.bot==="shops"&&TAB==="shops") CUR=null; TAB=b.dataset.bot; render(); return; }
@@ -1615,7 +1617,7 @@ function toCustomer(s){
 /* 스타일 */
 const css=document.createElement("style"); css.textContent=`
 #bo-root .tbl{width:100%;border-collapse:collapse;font-size:13px}#bo-root .tbl th,#bo-root .tbl td{border-bottom:1px solid var(--line,#e3e8e6);padding:7px 8px;text-align:left;vertical-align:top}#bo-root .tbl th{white-space:nowrap;font-weight:700}#bo-root .tbl td:last-child{white-space:nowrap}
-.nav .grp[data-g="6"]{--g:var(--c4)}
+.nav .grp[data-g="6"]{--g:#DB2777}
 .bo-rule{margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:13.5px}
 .bo-rule b{color:inherit}
 .bo-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
