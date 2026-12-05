@@ -349,8 +349,8 @@ async function regionCodes(sido: string, gu: string): Promise<string[] | null> {
 //   일반음식점 15154916 /1741000/general_restaurants/info · 숙박업 15155124 /1741000/lodgings/info · 관광숙박업 15155090 /1741000/tourist_accommodations/info
 //   · 농어촌민박업 15155113 /1741000/rural_homestays/info (매일 갱신, 2일 전 기준). 2026-12-05 실제 응답 확인: BPLC_NM·ROAD_NM_ADDR·SALS_STTS_NM('영업/정상')·CLSBIZ_YMD·MNG_NO·OPN_ATMY_GRP_CD(아산 4520000)
 //   시·군·구(개방자치단체코드)별로 하루 1번 전체를 받아 boit_lic에 두고, 상호(같은 이름) + 도로명주소로 맞춤. 이름이 다르면 맞추지 않음(추정 안 함)
-const LIC: Record<string, string> = { rest: "general_restaurants", lodg: "lodgings", tour: "tourist_accommodations", rural: "rural_homestays" };
-const licKinds = (biz: string): string[] => /음식점/.test(biz) ? ["rest"] : /농어촌민박/.test(biz) ? ["rural"] : /숙박/.test(biz) ? ["lodg", "tour"] : [];
+const LIC: Record<string, string> = { rest: "general_restaurants", cafe: "rest_cafes", lodg: "lodgings", tour: "tourist_accommodations", rural: "rural_homestays" }; // cafe = 휴게음식점 15154921 (2026-12-05 활용신청)
+const licKinds = (biz: string): string[] => /음식점/.test(biz) ? ["rest", "cafe"] : /농어촌민박/.test(biz) ? ["rural"] : /숙박/.test(biz) ? ["lodg", "tour"] : [];
 const nmKey = (s: unknown) => String(s || "").replace(/\(.*?\)|\[.*?\]/g, "").replace(/주식회사|㈜/g, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 const roadKey = (a: unknown) => { const m = String(a || "").match(/(\S+(?:로|길))\s*(\d+(?:-\d+)?)/); return m ? norm(m[1] + m[2]) : ""; };
 const gv = (o: any, ...ks: string[]) => { for (const k of ks) { const c = k.toLowerCase().replace(/_(\w)/g, (_, x) => x.toUpperCase()); const v = o?.[k] ?? o?.[k.toLowerCase()] ?? o?.[c]; if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim(); } return ""; };
@@ -579,7 +579,7 @@ Deno.serve(async (req) => {
     if (!sido || !gu) return json({ error: "need_gu", message: "시·도와 시·군·구가 필요합니다." }, 400);
     try {
       const opn = await licOpnCd(sido, gu); if (!opn) return json({ ok: true, done: true, pct: 100 });
-      const kinds = (Array.isArray(b.kinds) ? b.kinds : ["rest", "lodg", "tour", "rural"]).filter((k: string) => LIC[k]);
+      const kinds = (Array.isArray(b.kinds) ? b.kinds : ["rest", "cafe", "lodg", "tour", "rural"]).filter((k: string) => LIC[k]);
       const st = await Promise.all(kinds.map((k: string) => licStep(k, opn).catch(() => ({ done: true, pct: 100 }))));
       return json({ ok: true, done: st.every((x) => x.done), pct: Math.round(st.reduce((a, x) => a + x.pct, 0) / (st.length || 1)) });
     } catch (_) { return json({ error: "upstream", message: "인허가 자료를 받지 못했습니다. 잠시 후 다시 조회하세요." }); }
