@@ -89,6 +89,21 @@ async function ntsStatus(nos: string[]): Promise<Record<string, string> | null> 
   } catch (_) { return null; }
 }
 
+// 2026-12-05: 목록 전체(최대 5,000곳)를 국세청에 100개씩 나눠 조회. 같은 번호는 하루 동안 기억해 다시 묻지 않음
+const ntsSeen = new Map<string, { s: string; at: number }>();
+async function ntsMany(all: string[]): Promise<Record<string, string> | null> {
+  const out: Record<string, string> = {}; const need: string[] = [];
+  for (const n of all) { const h = ntsSeen.get(n); if (h && Date.now() - h.at < 24 * 3600e3) out[n] = h.s; else need.push(n); }
+  const chunks: string[][] = []; for (let i = 0; i < need.length; i += 100) chunks.push(need.slice(i, i + 100));
+  let fail = 0;
+  for (let i = 0; i < chunks.length; i += 5) {
+    const got = await Promise.all(chunks.slice(i, i + 5).map(ntsStatus));
+    got.forEach((m, k) => { if (!m) { fail++; return; } for (const n of chunks[i + k]) { const v = m[n] || ""; out[n] = v; if (v) ntsSeen.set(n, { s: v, at: Date.now() }); } });
+    if (fail && fail === i + got.length) return null; // 처음부터 계속 실패하면(사용 신청 안 됨 등) 중단
+  }
+  return chunks.length && fail === chunks.length ? null : out;
+}
+
 // ---------- 어린이놀이시설 (2026-12-02) ----------
 // 행정안전부_어린이놀이시설 정보서비스 pfc3/getPfctInfo3 (공공데이터포털 15124519). 조건은 설치장소(instlPlaceCd)·시설명만 되고 지역 조건이 없어
 // 설치장소별로 하루 1번 전체를 받아 boit_pfct에 두고 지역(rgn_cd 앞자리)으로 고름. 한 번에 최대 1,000곳씩.
@@ -517,31 +532,35 @@ Deno.serve(async (req) => {
     }));
     let total = j.matchCount ?? 0, capped = false;
     if (mode === "lapse") { const n0 = rows.length; rows = rows.filter((x: any) => !/폐업|휴업/.test(x.st)); total -= n0 - rows.length; }
+    // 2026-12-05 대표 지시: 휴·폐업 확인 — 쪽을 나누기 전에 목록 전체를 국세청에 조회해서 폐업은 빼고, 휴업은 선택(bsf)에 따라 뺌
+    //   bsf: all = 휴업 포함 · nohyu = 휴업 빼기 · open = 국세청 '계속사업자'만 (사업자번호 없는 곳도 빠짐)
+    const bsf = ["nohyu", "open"].includes(b.bsf) ? b.bsf : "all";
+    let bsOk: boolean | null = null;
+    const nos = [...new Set(rows.map((x: any) => x.brno).filter((n: string) => n.length === 10))] as string[];
+    if (nos.length) {
+      const st = await ntsMany(nos);
+      bsOk = !!st;
+      if (st) rows = rows.map((x: any) => ({ ...x, bs: st[x.brno] || "" }));
+    }
+    const bsSum = { open: 0, hyu: 0, closed: 0, none: 0 };
+    for (const x of rows) { const v = String(x.bs || ""); if (/폐업/.test(v)) bsSum.closed++; else if (/휴업/.test(v)) bsSum.hyu++; else if (/계속/.test(v)) bsSum.open++; else bsSum.none++; }
+    const n1 = rows.length;
+    rows = rows.filter((x: any) => { const v = String(x.bs || ""); if (/폐업/.test(v)) return false; if (bsf === "nohyu" && /휴업/.test(v)) return false; if (bsf === "open" && !/계속/.test(v)) return false; return true; });
+    const closed = bsSum.closed;
     if (sorted) {
       const pri = (c: string) => ({ "05": 0, "06": 1, "14": 1, "21": 1 } as Record<string, number>)[c] ?? 5;
       if (mode === "expire") rows.sort((a: any, b: any) => (a.end || "99999999").localeCompare(b.end || "99999999") || a.name.localeCompare(b.name, "ko"));
       else if (mode === "renew") rows.sort((a: any, b: any) => (b.end || "").localeCompare(a.end || "") || a.name.localeCompare(b.name, "ko")); // 최근에 만기 지난 곳 먼저
       else rows.sort((a: any, b: any) => pri(a.tp) - pri(b.tp) || a.biz.localeCompare(b.biz, "ko") || a.name.localeCompare(b.name, "ko"));
-      capped = total > rows.length; total = rows.length;
+      capped = total > n1; total = rows.length;
       rows = rows.slice((page - 1) * PER, page * PER);
-    }
-    // 사업자번호가 있는 줄은 국세청 휴·폐업 상태를 함께 붙임 (한 번에 최대 100개, 하루 조회 횟수에 따로 세지 않음)
-    let bsOk: boolean | null = null;
-    const nos = [...new Set(rows.map((x: any) => x.brno).filter((n: string) => n.length === 10))];
-    if (nos.length) {
-      const st = await ntsStatus(nos as string[]);
-      bsOk = !!st;
-      if (st) rows = rows.map((x: any) => ({ ...x, bs: st[x.brno] || "" }));
-    }
-    // 2026-12-05 대표 지시: 국세청 폐업자는 영업 대상이 아니므로 목록에서 뺌 (이 쪽에서 뺀 수는 closed로 알려 줌)
-    const n1 = rows.length; rows = rows.filter((x: any) => !/폐업/.test(String(x.bs || "")));
-    const closed = n1 - rows.length;
+    } else total = Math.max(rows.length, total - (n1 - rows.length));
     if (KAKAO) {
       const phones: string[] = [];
       for (let i = 0; i < rows.length; i += 10) phones.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(x.name, x.addr)))); // 10개씩 나눠 요청
       rows = rows.map((x: any, i: number) => ({ ...x, tel: phones[i] }));
     }
-    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk, closed, rgn: pre ? pre.join("·") : "" });
+    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk, closed, bsSum, bsf, rgn: pre ? pre.join("·") : "" });
   } catch (_) {
     return json({ error: "upstream", message: "공공데이터포털에 연결하지 못했습니다. 잠시 후 다시 조회하세요." });
   }
