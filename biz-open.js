@@ -589,109 +589,152 @@ function vTalk(){
    만기 임박 = 가입시설물보험정보의 보험 종료일이 오늘~N일 / 미가입 = 미가입 시설물 중 계속사업자 */
 const SIDO=["서울특별시","부산광역시","대구광역시","인천광역시","광주광역시","대전광역시","울산광역시","세종특별자치시","경기도","강원특별자치도","충청북도","충청남도","전북특별자치도","전라남도","경상북도","경상남도","제주특별자치도"];
 const DTP=[["","업종 전체"],["05","음식점"],["06","숙박업"],["14","관광숙박업"],["21","농어촌민박"],["02","주유소"],["07","물류창고"],["08","공동주택"],["03","장례식장"],["01","지하상가"],["04","여객자동차터미널"],["19","전시시설"]];
-/* 2026-12-05: 행안부 API 4종 — 만기 임박(insrInfo) · 갱신 안 됨(renewFacilInfo: 마지막 보험 만기가 지났는데 갱신 기록 없음) · 신규 대상(newFacilInfo: 새로 인허가, 첫 가입 필요) · 미가입(closeBizStatus) */
-const DMODE=[["expire","만기 임박"],["renew","갱신 시기"],["new","신규 대상"],["lapse","미가입"]];
-const DNOTE={expire:"보험 종료일이 다가오는 의무가입 시설 · <b>공공데이터에 가입 정보가 등록된 곳만</b> 나옵니다 — 기간을 넓혀 보세요.",
-  renew:"<b>공공데이터에 마지막 보험 만기만 남아 있는 시설</b> · 대부분은 매년 갱신하고 있으나 공공데이터에 새 계약이 반영되지 않은 곳입니다(아산 확인: 2025년 이후 시작한 계약이 0건) · 마지막 만기일과 같은 날짜가 <b>매년 갱신일일 가능성이 높아</b> 갱신 예상일이 가까운 순으로 보여 줍니다 · 실제 보험사·만기는 사장님께 확인하세요.",
-  new:"<b>가입 대상인데 행안부에 재난배상 가입 기록이 없는 시설</b>(행안부 '신규가입대상') · 이름과 달리 새 가게만이 아닙니다 — 인허가일이 오래된 곳도 섞여 있어 <b>인허가일 최근 순</b>으로 보여 줍니다 · 공공데이터에 최근 계약이 늦게 반영되므로 가입 여부는 사장님께 확인하세요.",
-  lapse:"가입이 확인되지 않은 의무가입 시설 · 행정 반영이 늦을 수 있으니 <b>가입 여부를 먼저 확인</b>하세요."};
-const DS={mode:"expire",bsf:"all",sido:"",gu:"",road:"",tp:"",days:60,page:1,res:null,busy:false,msg:""};
+/* 2026-12-05: 행안부 재난배상 API — 만기 임박(insrInfo) · 장기계약(insrInfo 중 장기·오래된 곳) · 갱신 시기(renewFacilInfo) · 가입기록 없음(newFacilInfo) · 미가입(closeBizStatus)
+   2026-12-05 대표 요청: 엑셀표처럼 한 칸에 한 값, 빈 공간 줄이기, 조회 중/완료 표시 */
+const DMODE=[["expire","만기 임박"],["long","장기계약 점검"],["renew","갱신 시기"],["new","가입기록 없음"],["lapse","미가입"]];
+const DNOTE={expire:"지금 유효한 보험 중 만기가 가까운 곳 (만기일 가까운 순).",
+  long:"<b>장기(1년 넘는) 계약을 오래전에 든 곳</b> — 화재보험 안에 재난배상을 넣은 장기계약 등. 오래 가입한 순. 보장·보험료 점검 제안용.",
+  renew:"공공데이터에 <b>마지막 만기만 남은 곳</b>. 공공데이터에 2024년 2월 이후 계약이 거의 반영되지 않아(전국 확인) 대부분은 실제로 갱신 중입니다. 마지막 만기와 같은 월·일을 <b>매년 갱신일</b>로 보고 가까운 순.",
+  new:"가입 대상인데 행안부에 <b>가입 기록이 한 번도 없는 곳</b>(행안부 '신규가입대상'). 새 가게만이 아니라 오래된 곳도 섞여 있어 인허가일 최근 순.",
+  lapse:"행안부 미가입 시설 명단. 행정 반영이 늦을 수 있어 가입 여부 확인 필요."};
+const DS={mode:"expire",bsf:"all",sido:"",gu:"",road:"",tp:"",days:60,age:3,page:1,res:null,busy:false,msg:"",t0:0,done:""};
 const ymd8=s=>/^\d{8}$/.test(s||"")?s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6):"";
 const brnoF=s=>/^\d{10}$/.test(s||"")?s.slice(0,3)+"-"+s.slice(3,5)+"-"+s.slice(5):"-";
+const dUTC=s=>/^\d{8}$/.test(s||"")?Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6)):NaN;
+const termY=(a,z)=>{ const d=(dUTC(z)-dUTC(a))/864e5; return isNaN(d)?0:Math.max(1,Math.round(d/365.25)); }; // 계약기간(년)
+const sinceY=a=>{ const d=(Date.now()-dUTC(a))/864e5; return isNaN(d)?"":(d/365.25).toFixed(1); }; // 가입 후 경과(년)
+const leftD=z=>{ const d=Math.ceil((dUTC(z)-Date.now())/864e5); return isNaN(d)?"":d; };
+const snY=sn=>{ const m=/^C(\d{2})/.exec(sn||""); return m?"20"+m[1]:""; }; // 행안부 시설번호 앞자리 = 시스템 등록 연도
 async function disApi(body){
   try{ const tok=(typeof CLOUD!=="undefined"&&CLOUD.sb)?(await CLOUD.sb.auth.getSession()).data.session?.access_token:null;
     if(!tok) return {error:"login_required",message:"보잇에 로그인한 뒤 조회할 수 있습니다."};
     const r=await fetch(BOIT_CLOUD.url+"/functions/v1/pubdata",{method:"POST",headers:{"Content-Type":"application/json",apikey:BOIT_CLOUD.key,Authorization:"Bearer "+tok},body:JSON.stringify(body)});
     return await r.json().catch(()=>({error:"bad",message:"응답을 읽지 못했습니다."}));
   }catch(e){ return {error:"net",message:"인터넷 연결을 확인하세요."}; } }
+// 모드별 칸: [제목, 화면 값(html), 엑셀 값]
+function disCols(m){
+  const yr=(a,z)=>{ const y=termY(a,z); return y?y+"년":""; };
+  const yrH=(a,z)=>{ const y=termY(a,z); return y?(y>1?`<b class="lg">${y}년 장기</b>`:"1년"):""; };
+  if(m==="expire") return [["보험 시작",x=>ymd8(x.start),x=>ymd8(x.start)],["보험 만기",x=>`<b>${ymd8(x.end)}</b>`,x=>ymd8(x.end)],["남은 일",x=>{const d=leftD(x.end);return d===""?"":d+"일";},x=>leftD(x.end)],["계약기간",x=>yrH(x.start,x.end),x=>yr(x.start,x.end)]];
+  if(m==="long") return [["보험 시작",x=>`<b>${ymd8(x.start)}</b>`,x=>ymd8(x.start)],["보험 만기",x=>ymd8(x.end),x=>ymd8(x.end)],["계약기간",x=>yrH(x.start,x.end),x=>yr(x.start,x.end)],["가입 후",x=>sinceY(x.start)+"년",x=>sinceY(x.start)]];
+  if(m==="renew") return [["갱신 예상일",x=>`<b>${ymd8(x.next||"")}</b>`,x=>ymd8(x.next||"")],["마지막 시작",x=>ymd8(x.start),x=>ymd8(x.start)],["마지막 만기",x=>ymd8(x.end),x=>ymd8(x.end)],["계약기간",x=>yrH(x.start,x.end),x=>yr(x.start,x.end)]];
+  if(m==="new") return [["행안부 등록",x=>snY(x.sn),x=>snY(x.sn)],["인허가일",x=>x.licYmd?`<b>${ymd8(x.licYmd)}</b>`:`<span class="mute">확인 안 됨</span>`,x=>x.licYmd?ymd8(x.licYmd):""],["가입 기록",x=>x.ins==="가입"?`<span class="pill ok">가입 중</span>`:x.ins==="만료"?`<span class="pill warn">만료</span>`:x.ins?`<span class="pill ex">없음</span>`:"",x=>x.ins==="가입"?"가입 중":x.ins||""],["기록상 만기",x=>ymd8(x.insE||""),x=>ymd8(x.insE||"")]];
+  return [];
+}
 function vDis(){
   const B=$("#bo-body");
-  const sel=(id,opts,cur,w)=>`<select id="${id}" style="width:${w}">${opts.map(([v,t])=>`<option value="${v}"${String(cur)===String(v)?" selected":""}>${t}</option>`).join("")}</select>`;
+  const sel=(id,opts,cur,w,lab)=>`<select id="${id}" style="width:${w}" aria-label="${lab||id}">${opts.map(([v,t])=>`<option value="${v}"${String(cur)===String(v)?" selected":""}>${t}</option>`).join("")}</select>`;
   B.innerHTML=`<style>
-    .ds-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-    .ds-bar select,.ds-bar input{height:36px;padding:0 8px;border:1px solid var(--line,#d7dfda);border-radius:8px;background:var(--surface,#fff);font-size:14px}
-    .ds-bar .btn{height:36px;padding:0 12px}
-    .ds-bar .sep{width:1px;height:24px;background:var(--line,#d7dfda);margin:0 2px}
+    .ds-tabs{display:flex;gap:0;border-bottom:2px solid #0f7a5f;margin-bottom:8px;flex-wrap:wrap}
+    .ds-tabs button{border:1px solid #cfd8d3;border-bottom:none;background:#f4f7f5;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer;border-radius:6px 6px 0 0;margin-right:2px;color:#4a5550}
+    .ds-tabs button[aria-pressed="true"]{background:#0f7a5f;color:#fff;border-color:#0f7a5f}
+    .ds-bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+    .ds-bar select,.ds-bar input{height:32px;padding:0 6px;border:1px solid #cfd8d3;border-radius:4px;background:#fff;font-size:13px}
+    .ds-bar .btn{height:32px;padding:0 14px}
+    .ds-note{font-size:12px;color:#5d6862;margin:6px 0 0;line-height:1.5}
+    .ds-stat{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:4px;font-size:13px;margin-top:8px}
+    .ds-stat.run{background:#fff7e0;border:1px solid #f0d58a;color:#7a5a00}
+    .ds-stat.ok{background:#e8f5ee;border:1px solid #b5dcc6;color:#0f5f47}
+    .ds-stat.err{background:#fdecec;border:1px solid #f0b8b8;color:#9b2222}
+    .ds-spin{width:14px;height:14px;border:2px solid #e0c46a;border-top-color:#7a5a00;border-radius:50%;animation:dsspin .8s linear infinite}
+    @keyframes dsspin{to{transform:rotate(360deg)}}
   </style>
-  <div class="panel" style="padding:12px 14px">
+  <div class="panel" style="padding:10px 12px">
+    <div class="ds-tabs" role="tablist">${DMODE.map(([k,t])=>`<button type="button" data-dism="${k}" aria-pressed="${DS.mode===k}">${t}</button>`).join("")}</div>
     <div class="ds-bar">
-      ${DMODE.map(([k,t])=>`<button class="btn" type="button" data-dism="${k}" aria-pressed="${DS.mode===k}">${t}</button>`).join("")}
-      <span class="sep"></span>
-      ${sel("ds-s",[["","시·도"]].concat(SIDO.map(x=>[x,x])),DS.sido,"128px")}
-      <input id="ds-g" value="${E(DS.gu)}" placeholder="시·군·구" maxlength="20" style="width:110px" aria-label="시·군·구">
-      <input id="ds-r" value="${E(DS.road)}" placeholder="도로명(선택)" maxlength="30" style="width:120px" aria-label="도로명">
-      ${sel("ds-t",DTP,DS.tp,"120px")}
-      ${DS.mode==="expire"?sel("ds-d",[[30,"30일 안"],[60,"60일 안"],[90,"90일 안"],[180,"6개월 안"],[365,"1년 안"]],DS.days,"100px"):""}
-      ${sel("ds-bsf",[["all","휴업 포함"],["nohyu","휴업 빼기"],["open","영업 중만"]],DS.bsf||"all","104px")}
-      ${sel("ds-pp",[[30,"30곳씩"],[100,"100곳씩"]],DS.per||100,"90px")}
+      ${sel("ds-s",[["","시·도 선택"]].concat(SIDO.map(x=>[x,x])),DS.sido,"124px","시·도")}
+      <input id="ds-g" value="${E(DS.gu)}" placeholder="시·군·구" maxlength="20" style="width:96px" aria-label="시·군·구">
+      <input id="ds-r" value="${E(DS.road)}" placeholder="도로명(선택)" maxlength="30" style="width:110px" aria-label="도로명">
+      ${sel("ds-t",DTP,DS.tp,"112px","업종")}
+      ${DS.mode==="expire"?sel("ds-d",[[30,"만기 30일 안"],[60,"만기 60일 안"],[90,"만기 90일 안"],[180,"만기 6개월 안"],[365,"만기 1년 안"]],DS.days,"118px","만기 기간"):""}
+      ${DS.mode==="long"?sel("ds-age",[[1,"가입 1년 넘음"],[3,"가입 3년 넘음"],[5,"가입 5년 넘음"],[10,"가입 10년 넘음"]],DS.age,"118px","가입 후 기간"):""}
+      ${sel("ds-bsf",[["all","휴업 포함"],["nohyu","휴업 빼기"],["open","영업 중만"]],DS.bsf||"all","96px","휴업")}
+      ${sel("ds-pp",[[30,"30곳씩"],[100,"100곳씩"]],DS.per||100,"82px","쪽당")}
       <button class="btn primary" type="button" id="ds-go"${DS.busy?" disabled":""}>${DS.busy?"조회 중…":"조회"}</button>
-      <span class="note" id="ds-msg">${E(DS.msg)}</span>
     </div>
-    <p class="note" style="margin:8px 0 0;font-size:12px">${DNOTE[DS.mode]||""} · 휴·폐업 확인: 사업자번호 있는 곳은 국세청, 음식점·숙박·민박·주유소·물류창고·박물관은 구청 인허가(상호+주소 일치)로 확인해 <b>폐업은 뺍니다</b>(휴업은 선택) · 근거 재난안전법 제76조의5 · 출처 행정안전부(공공데이터포털)</p>
+    <p class="ds-note">${DNOTE[DS.mode]||""} 폐업은 자동으로 뺌(국세청·구청 인허가). <a href="#" id="ds-help" class="note">근거·출처</a></p>
+    <p class="ds-note" id="ds-helpbox" hidden>근거 재난안전법 제76조의5·시행령 별표3, 과태료 시행령 별표5(최대 300만원) · 출처 행정안전부 재난배상책임보험 API(공공데이터포털) · 영업상태: 사업자번호 있으면 국세청, 없으면 구청 인허가(상호+도로명주소 일치할 때만) · 전화: 카카오 지도 등록 번호 · 행안부 등록 = 행안부 시설번호 앞자리 연도</p>
+    <div id="ds-stat"></div>
   </div>
-  <div id="ds-out" style="margin-top:14px"></div>`;
-  disOut();
+  <div id="ds-out" style="margin-top:8px"></div>`;
+  disStat(); disOut();
+}
+// 조회 상태 줄: 조회 중(경과 초) / 완료(시각·건수) / 오류
+let disTick=null;
+function disStat(){
+  const S=$("#ds-stat"); if(!S) return;
+  clearInterval(disTick); disTick=null;
+  if(DS.busy){ const draw=()=>{ const el=$("#ds-stat"); if(!el){ clearInterval(disTick); return; } el.innerHTML=`<div class="ds-stat run"><span class="ds-spin"></span><b>조회 중</b> · ${Math.round((Date.now()-DS.t0)/1000)}초 경과 · ${E(DS.msg||"공공데이터를 받고 휴·폐업을 확인하는 중 (보통 10~40초)")}</div>`; }; draw(); disTick=setInterval(draw,1000); return; }
+  if(DS.msg){ S.innerHTML=`<div class="ds-stat err">${E(DS.msg)}</div>`; return; }
+  S.innerHTML=DS.done?`<div class="ds-stat ok">✔ <b>조회 완료</b> · ${E(DS.done)}</div>`:"";
 }
 function disOut(){
   const O=$("#ds-out"); if(!O) return; const r=DS.res;
   if(!r){ O.innerHTML=""; return; }
-  if(!r.rows.length){ O.innerHTML=`<div class="panel note">조건에 맞는 사업장이 없습니다.</div>`; return; }
-  const last=Math.max(1,Math.ceil((r.total||0)/r.per)), ex=r.mode==="expire"||r.mode==="renew", mlab=(DMODE.find(m=>m[0]===r.mode)||DMODE[0])[1];
+  if(!r.rows.length){ O.innerHTML=`<div class="panel note" style="padding:10px 12px">조건에 맞는 사업장이 없습니다.</div>`; return; }
+  const last=Math.max(1,Math.ceil((r.total||0)/r.per)), mlab=(DMODE.find(m=>m[0]===r.mode)||DMODE[0])[1], cols=disCols(r.mode);
   const saved=new Set(D().shops.map(x=>x.dis).filter(Boolean));
   DS.sel=DS.sel||new Set();
   const map=x=>`https://map.kakao.com/?q=${encodeURIComponent(x.name+" "+x.addr.split(/\s+/).slice(1,3).join(" "))}`;
   const bsC=s=>!s?"":/계속|영업/.test(s)?"ok":/휴업/.test(s)?"warn":"ex";
   const nSel=r.rows.filter((x,i)=>DS.sel.has(i)&&!saved.has(x.name+"|"+x.addr)).length;
+  const bs=r.bsSum;
   O.innerHTML=`<style>
-    .xl-wrap{overflow:auto;max-height:70vh;border:1px solid #cfd8d3;border-radius:6px;background:#fff}
+    .xl-wrap{overflow:auto;max-height:72vh;border:1px solid #b9c6bf;background:#fff}
     .xl{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
-    .xl th,.xl td{border:1px solid #dfe5e1;padding:6px 8px;text-align:left;vertical-align:middle}
-    .xl thead th{position:sticky;top:0;background:#eef3f0;font-weight:700;z-index:1}
-    .xl tbody tr:nth-child(even) td{background:#fafcfb}.xl tbody tr:hover td{background:#eef7f2}
+    .xl th,.xl td{border:1px solid #d9e0dc;padding:4px 7px;text-align:left;vertical-align:middle;line-height:1.35}
+    .xl thead th{position:sticky;top:0;background:#e4ece8;font-weight:700;z-index:1;font-size:12px;color:#33403a}
+    .xl tbody tr:nth-child(even) td{background:#f8faf9}.xl tbody tr:hover td{background:#eaf5ef}
     .xl td.n{color:#8a958f;text-align:right;width:1%}.xl td.c,.xl th.c{width:1%;text-align:center}
-    .xl td.addr{white-space:normal;min-width:220px}.xl .sv{color:#0f7a5f;font-weight:700}
+    .xl td.addr{white-space:normal;min-width:200px;max-width:320px}.xl .sv{color:#0f7a5f;font-weight:700}
+    .xl .lg{color:#b45309}.xl .mute{color:#9aa49f}.xl .pill{padding:1px 6px;font-size:12px}
+    .ds-top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 10px;border:1px solid #b9c6bf;border-bottom:none;background:#f4f7f5;font-size:13px}
+    .ds-top .btn{height:30px;padding:0 10px;font-size:13px}
+    .ds-top .sp{flex:1}
   </style>
-  <div class="panel"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${mlab} ${Number(r.total||0).toLocaleString()}곳</b><span class="note">${r.mode==="expire"?"만기일 가까운 순":r.mode==="renew"?"갱신 예상일 가까운 순":r.mode==="new"?"인허가일 최근 순":"음식점·숙박 먼저"}${r.rgn?" · 지역 전체(법정동코드 "+E(r.rgn)+")":""} · ${r.page} / ${last}쪽 · 오늘 남은 조회 ${r.left}회</span></div>
-    ${r.bsSum?`<div class="note" style="margin-top:6px">휴·폐업 확인(국세청·구청 인허가): <span class="pill ok">계속 ${r.bsSum.open}</span> <span class="pill warn">휴업 ${r.bsSum.hyu}${r.bsf!=="all"?" (뺌)":""}</span> <span class="pill ex">폐업 ${r.bsSum.closed} (뺌)</span> <span class="note">확인 불가 ${r.bsSum.none}${r.bsf==="open"?" (뺌)":""}</span>${r.bsOk===false?" · 국세청 조회 실패":""}${r.bsSum.licTried?` · 사업자번호 없는 ${r.bsSum.licTried}곳 중 ${r.bsSum.licMatched}곳 구청 인허가로 확인`:""}${r.licMsg?` · <b>${E(r.licMsg)}</b>`:""}</div>`:""}
-  ${r.capped?`<p class="note" style="margin:6px 0 0">결과가 많아 앞쪽 ${Number(r.total).toLocaleString()}곳만 정렬했습니다. 시·군·구나 도로명으로 좁혀 보세요.</p>`:""}
-  <div class="row" style="margin:10px 0 8px;gap:8px;flex-wrap:wrap;align-items:center">
-    <button class="btn primary" type="button" id="ds-savesel"${nSel?"":" disabled"}>선택 ${nSel}곳 개척 가게에 저장</button>
-    <button class="btn" type="button" id="ds-xls">엑셀로 받기 (이 쪽 ${r.rows.length}곳)</button>
-    <span class="note">전화번호: ${r.tel===false?"자동 연결 준비 중 — [지도]로 확인":"카카오 지도 등록 번호(없으면 빈칸)"} · 영업상태: ${r.bsOk===false?"국세청 조회 사용 신청 필요":"사업자번호 → 국세청, 없으면 구청 인허가(상호+주소 일치할 때만)"} · 대표자명은 공개 자료가 없어 방문 시 확인</span>
+  <div class="ds-top">
+    <b style="font-size:15px">${mlab} ${Number(r.total||0).toLocaleString()}곳</b>
+    ${bs?`<span>영업 ${bs.open} · 휴업 ${bs.hyu}${r.bsf!=="all"?"(뺌)":""} · <span style="color:#9b2222">폐업 ${bs.closed}(뺌)</span> · 확인 불가 ${bs.none}${r.bsf==="open"?"(뺌)":""}</span>`:""}
+    ${r.licMsg?`<b style="color:#9b2222">${E(r.licMsg)}</b>`:""}
+    <span class="sp"></span>
+    <button class="btn primary" type="button" id="ds-savesel"${nSel?"":" disabled"}>선택 ${nSel}곳 저장</button>
+    <button class="btn" type="button" id="ds-xls">엑셀 받기</button>
+    <button class="btn" type="button" data-dpg="-1"${r.page<=1?" disabled":""}>◀</button><span>${r.page} / ${last}쪽</span><button class="btn" type="button" data-dpg="1"${r.page>=last?" disabled":""}>▶</button>
   </div>
-  <div class="xl-wrap"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="ds-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>상호</th><th>주소</th><th>전화</th><th>영업상태</th>${r.mode==="new"?"<th>인허가일(구청)</th><th>재난배상 가입 기록</th>":""}${ex?`<th>${r.mode==="renew"?"갱신 예상일":"보험 만기"}</th>`:""}<th>저장</th></tr></thead><tbody>
-  ${r.rows.map((x,i)=>{ const k=x.name+"|"+x.addr, sv=saved.has(k); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-dsel="${i}"${DS.sel.has(i)?" checked":""} aria-label="${E(x.name)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td><b>${E(x.name)}</b><span class="sub">${E(x.biz)}${x.brno?" · "+brnoF(x.brno):""}</span></td><td>${E(x.addr)}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:`<a class="note" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td class="nw">${x.bs?`<span class="pill ${bsC(x.bs)}">${E(x.bs)}</span>`:`<span class="note">${(x.st&&x.st!=="null")?E(x.st):"-"}</span>`}</td>${r.mode==="new"?`<td class="nw">${x.licYmd?`<b>${ymd8(x.licYmd)}</b>`:`<span class="note">확인 안 됨</span>`}</td><td class="nw">${x.ins==="가입"?`<span class="pill ok">가입 중</span><span class="sub">~${ymd8(x.insE)}</span>`:x.ins==="만료"?`<span class="pill warn">만료</span><span class="sub">${ymd8(x.insE)}</span>`:x.ins?`<span class="pill ex">기록 없음</span>`:`<span class="note">-</span>`}</td>`:""}${ex?(r.mode==="renew"?`<td class="nw"><b>${ymd8(x.next||"")}</b><span class="sub">마지막 기록 ${ymd8(x.end)}</span></td>`:`<td class="nw"><b>${ymd8(x.end)}</b><span class="sub">${ymd8(x.start)} 시작</span></td>`):""}<td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-dsave="${i}">저장</button>`}</td></tr>`; }).join("")}
-  </tbody></table></div>
-  <div class="row" style="margin-top:10px;gap:8px;justify-content:center"><button class="btn" type="button" data-dpg="-1"${r.page<=1?" disabled":""}>이전</button><button class="btn" type="button" data-dpg="1"${r.page>=last?" disabled":""}>다음</button></div></div>`;
+  ${r.capped?`<div class="ds-note" style="padding:4px 10px;border:1px solid #b9c6bf;border-bottom:none;background:#fff7e0;margin:0">결과가 많아 앞쪽 ${Number(r.total).toLocaleString()}곳만 정렬했습니다. 시·군·구로 좁혀 보세요.</div>`:""}
+  <div class="xl-wrap"><table class="xl"><thead><tr><th class="c"><input type="checkbox" id="ds-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>상호</th><th>업종</th><th>주소</th><th>전화</th><th>영업상태</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}<th>저장</th></tr></thead><tbody>
+  ${r.rows.map((x,i)=>{ const k=x.name+"|"+x.addr, sv=saved.has(k); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-dsel="${i}"${DS.sel.has(i)?" checked":""} aria-label="${E(x.name)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td><b>${E(x.name)}</b></td><td>${E(x.biz)}</td><td class="addr">${E(x.addr)}</td><td>${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:`<a class="mute" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td>${x.bs?`<span class="pill ${bsC(x.bs)}">${E(x.bs)}</span>`:`<span class="mute">${(x.st&&x.st!=="null")?E(x.st):"확인 불가"}</span>`}</td>${cols.map(c=>`<td>${c[1](x)}</td>`).join("")}<td>${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-dsave="${i}">저장</button>`}</td></tr>`; }).join("")}
+  </tbody></table></div>`;
   const all=$("#ds-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(r.rows[i].name+"|"+r.rows[i].addr)); all.checked=can.length>0&&can.every(i=>DS.sel.has(i)); }
 }
 function disXls(){
-  const r=DS.res; if(!r||!r.rows.length) return; const ex=r.mode==="expire"||r.mode==="renew";
-  const head=["상호","업종","주소","전화번호","사업자번호","영업상태"].concat(r.mode==="new"?["인허가일(구청)","재난배상 가입 기록","기록상 만기"]:[]).concat(ex?(r.mode==="renew"?["갱신 예상일","마지막 기록 시작","마지막 기록 만기"]:["보험 시작","보험 만기"]):[]);
+  const r=DS.res; if(!r||!r.rows.length) return; const cols=disCols(r.mode);
+  const head=["상호","업종","주소","전화번호","사업자번호","영업상태"].concat(cols.map(c=>c[0]));
   const q=v=>{ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-  const lines=[head.join(",")].concat(r.rows.map(x=>[x.name,x.biz,x.addr,x.tel||"",x.brno?brnoF(x.brno):"",x.bs||((x.st&&x.st!=="null")?x.st:"")].concat(r.mode==="new"?[x.licYmd?ymd8(x.licYmd):"",x.ins==="가입"?"가입 중":x.ins||"",x.insE?ymd8(x.insE):""]:[]).concat(ex?(r.mode==="renew"?[ymd8(x.next||""),ymd8(x.start),ymd8(x.end)]:[ymd8(x.start),ymd8(x.end)]):[]).map(q).join(",")));
+  const lines=[head.join(",")].concat(r.rows.map(x=>[x.name,x.biz,x.addr,x.tel||"",x.brno?brnoF(x.brno):"",x.bs||((x.st&&x.st!=="null")?x.st:"")].concat(cols.map(c=>c[2](x))).map(q).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`재난배상_${({expire:"만기임박",renew:"갱신시기",new:"신규대상",lapse:"미가입"})[r.mode]||"목록"}_${(DS.sido||"").slice(0,2)}${DS.gu||""}_${td()}_${r.page}쪽.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`재난배상_${({expire:"만기임박",long:"장기계약",renew:"갱신시기",new:"가입기록없음",lapse:"미가입"})[r.mode]||"목록"}_${(DS.sido||"").slice(0,2)}${DS.gu||""}_${td()}_${r.page}쪽.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
-function disRead(){ const v=id=>{const x=$(id);return x?x.value:"";}; DS.sido=v("#ds-s"); DS.gu=v("#ds-g").trim(); DS.road=v("#ds-r").trim(); DS.tp=v("#ds-t"); if($("#ds-d")) DS.days=+v("#ds-d")||60; DS.per=+v("#ds-pp")||100; DS.bsf=v("#ds-bsf")||"all"; }
+function disRead(){ const v=id=>{const x=$(id);return x?x.value:"";}; DS.sido=v("#ds-s"); DS.gu=v("#ds-g").trim(); DS.road=v("#ds-r").trim(); DS.tp=v("#ds-t"); if($("#ds-d")) DS.days=+v("#ds-d")||60; if($("#ds-age")) DS.age=+v("#ds-age")||3; DS.per=+v("#ds-pp")||100; DS.bsf=v("#ds-bsf")||"all"; }
 async function disGo(page){
-  if(DS.busy) return; disRead(); if(!DS.sido){ DS.msg="시·도를 고르세요."; vDis(); return; }
-  DS.busy=true; DS.msg=""; vDis();
-  const r=await disApi({action:"ndms",mode:DS.mode,sido:DS.sido,gu:DS.gu,road:DS.road,tpbiz:DS.tp,days:DS.days,bsf:DS.bsf||"all",per:DS.per||100,page:page||1});
+  if(DS.busy) return; disRead(); if(!DS.sido){ DS.msg="시·도를 고르세요."; DS.done=""; vDis(); return; }
+  DS.busy=true; DS.msg=""; DS.done=""; DS.t0=Date.now(); vDis();
+  const r=await disApi({action:"ndms",mode:DS.mode,sido:DS.sido,gu:DS.gu,road:DS.road,tpbiz:DS.tp,days:DS.days,age:DS.age,bsf:DS.bsf||"all",per:DS.per||100,page:page||1});
   DS.busy=false;
-  if(r&&r.ok){ DS.res=r; DS.page=r.page; DS.msg=""; DS.sel=new Set(); } else { DS.msg=(r&&r.message)||"조회하지 못했습니다."; }
-  vDis();
+  const fin=()=>{ const t=new Date(); DS.done=`${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")} · ${Number(DS.res.total||0).toLocaleString()}곳 · ${Math.round((Date.now()-DS.t0)/1000)}초 걸림 · 오늘 남은 조회 ${DS.res.left}회`; };
+  if(r&&r.ok){ DS.res=r; DS.page=r.page; DS.msg=""; DS.sel=new Set(); fin(); } else { DS.msg=(r&&r.message)||"조회하지 못했습니다."; }
   // 2026-12-05: 이 지역 구청 인허가 자료를 처음 받는 중이면 끝까지 받은 뒤 한 번 더 조회 (첫 1회만, 이후 하루 동안 바로 확인)
-  if(r&&r.ok&&r.licPending&&!DS.licLoop){ DS.licLoop=true; DS.busy=true; let pct=r.licPct||0, done=false;
-    for(let i=0;i<60&&!done;i++){ DS.msg=`구청 인허가 자료 받는 중 ${pct}% — 처음 한 번만 1~2분 걸립니다`; vDis();
-      const s=await disApi({action:"licsync",sido:DS.sido,gu:DS.gu}); if(!s||!s.ok){ DS.msg=(s&&s.message)||"인허가 자료를 받지 못했습니다."; break; } pct=s.pct||pct; done=!!s.done; }
-    DS.busy=false; DS.licLoop=false; if(done) return disGo(page); vDis(); }
+  if(r&&r.ok&&r.licPending&&!DS.licLoop){ DS.licLoop=true; DS.busy=true; DS.done=""; let pct=r.licPct||0, done=false;
+    for(let i=0;i<60&&!done;i++){ DS.msg=`구청 인허가 자료 받는 중 ${pct}% — 이 지역 처음 한 번만 1~2분`; vDis();
+      const s=await disApi({action:"licsync",sido:DS.sido,gu:DS.gu}); if(!s||!s.ok){ DS.busy=false; DS.licLoop=false; DS.msg=(s&&s.message)||"인허가 자료를 받지 못했습니다."; vDis(); return; } pct=s.pct||pct; done=!!s.done; }
+    DS.busy=false; DS.licLoop=false; DS.msg=""; if(done) return disGo(page); }
+  vDis();
 }
 function disSave(i, many){
   const x=DS.res&&DS.res.rows[i]; if(!x) return;
   const k=x.name+"|"+x.addr; if(D().shops.some(s=>s.dis===k)) return;
   const biz=/음식점/.test(x.biz)?"식당·카페":/숙박|민박/.test(x.biz)?"숙박":"기타";
-  const note=DS.res.mode==="expire"?`재난배상 만기 ${ymd8(x.end)}`:DS.res.mode==="renew"?`재난배상 갱신 안 됨(마지막 만기 ${ymd8(x.end)}, 가입 여부 확인 필요)`:DS.res.mode==="new"?"재난배상 신규 가입 대상(새 인허가)":"재난배상 미가입 명단(가입 여부 확인 필요)";
+  const m=DS.res.mode, note=m==="expire"?`재난배상 만기 ${ymd8(x.end)}`:m==="long"?`재난배상 장기계약 ${ymd8(x.start)}~${ymd8(x.end)}(${termY(x.start,x.end)}년) — 점검 제안`:m==="renew"?`재난배상 갱신 예상일 ${ymd8(x.next||"")}(마지막 기록 ${ymd8(x.start)}~${ymd8(x.end)})`:m==="new"?`재난배상 가입기록 없음${x.licYmd?" · 인허가 "+ymd8(x.licYmd):""}`:"재난배상 미가입 명단(가입 여부 확인 필요)";
   D().shops.unshift({id:"s"+Date.now().toString(36)+i,name:x.name||"(상호 없음)",biz,area:x.addr,owner:"",phone:x.tel||"",place:"",stage:"후보",created:td(),diag:[],dis:k,brno:x.brno,bs:x.bs?{stt:x.bs,at:td()}:undefined,log:[{date:td(),text:note+(x.brno?` · 사업자 ${brnoF(x.brno)}`:"")+(x.bs?` · ${x.bs}`:"")}]});
   if(DS.sel) DS.sel.delete(i);
   if(many) return;
@@ -1136,7 +1179,8 @@ document.addEventListener("click",e=>{
   const fl=t.closest("[data-bofl]"); if(fl){ SF_STAGE=fl.dataset.bofl; vShops(); return; }
   const b=t.closest("[data-bot]"); if(b){ if(b.dataset.bot==="shops"&&TAB==="shops") CUR=null; TAB=b.dataset.bot; render(); return; }
   if(t.closest("#bo-add")) return addShop();
-  const dm=t.closest("[data-dism]"); if(dm){ disRead(); DS.mode=dm.dataset.dism; DS.res=null; DS.msg=""; vDis(); return; }
+  if(t.id==="ds-help"){ e.preventDefault(); const h=$("#ds-helpbox"); if(h) h.hidden=!h.hidden; return; }
+  const dm=t.closest("[data-dism]"); if(dm){ disRead(); DS.mode=dm.dataset.dism; DS.res=null; DS.msg=""; DS.done=""; vDis(); return; }
   if(t.closest("#ds-go")) return disGo(1);
   const dp=t.closest("[data-dpg]"); if(dp&&DS.res) return disGo(DS.res.page+(+dp.dataset.dpg));
   const dv=t.closest("[data-dsave]"); if(dv) return disSave(+dv.dataset.dsave);

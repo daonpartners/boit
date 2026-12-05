@@ -598,7 +598,9 @@ Deno.serve(async (req) => {
   if (!sido) return json({ error: "need_sido", message: "시·도를 고르세요." }, 400);
   // 2026-12-05: renew = 갱신가입대상(renewFacilInfo, 마지막 보험 만기가 지났는데 갱신 기록 없음) · new = 신규가입대상(newFacilInfo, 새 인허가)
   //   경로 확인: 행안부 재난배상책임보험 API 관리시스템(insapi.ndms.go.kr) 화면이 쓰는 이름과 같음 (insrInfo·closeBizStatus와 같은 묶음)
-  const mode = ["lapse", "renew", "new"].includes(b.mode) ? b.mode : "expire";
+  const mode = ["lapse", "renew", "new", "long"].includes(b.mode) ? b.mode : "expire";
+  // 2026-12-05 대표 요청: long = 장기계약 점검 — 지금 유효한 계약 중 계약기간 1년 초과(장기)이고 가입 후 age년 이상 지난 곳(오래된 장기 → 바꿔드릴 개척 대상)
+  const age = [1, 3, 5, 10].includes(Number(b.age)) ? Number(b.age) : 3;
   const page = Math.min(Math.max(parseInt(b.page) || 1, 1), 500);
   const days = [30, 60, 90, 180, 365].includes(Number(b.days)) ? Number(b.days) : 60;
   const PER = PER_OK.includes(Number(b.per)) ? Number(b.per) : 30;
@@ -629,6 +631,8 @@ Deno.serve(async (req) => {
     const now = new Date();
     q.set("cond[insrnc_end_ymd::GTE]", ymd(now));
     q.set("cond[insrnc_end_ymd::LTE]", ymd(new Date(now.getTime() + days * 86400e3)));
+  } else if (mode === "long") {
+    q.set("cond[insrnc_end_ymd::GTE]", ymd(new Date()));
   } else if (mode === "lapse") {
     path = "/closeBizStatus"; // 2026-12-02 확인: 음식점·숙박은 사업자번호가 없어 영업상태가 비어 있음 → 상태로 거르지 않고 폐업·휴업만 뺌
   }
@@ -685,6 +689,11 @@ Deno.serve(async (req) => {
         else if (insChk) x.ins = "기록 없음";
       }
     }
+    if (mode === "long") { // 계약기간(일) > 366 이고 시작일이 age년 이상 지난 곳
+      const cut = String(+ymd(new Date()).slice(0, 4) - age) + ymd(new Date()).slice(4);
+      const days = (a: string, z: string) => (/^\d{8}$/.test(a) && /^\d{8}$/.test(z)) ? (Date.UTC(+z.slice(0, 4), +z.slice(4, 6) - 1, +z.slice(6)) - Date.UTC(+a.slice(0, 4), +a.slice(4, 6) - 1, +a.slice(6))) / 86400e3 : 0;
+      const n0 = rows.length; rows = rows.filter((x: any) => days(x.start, x.end) > 366 && x.start <= cut); total -= n0 - rows.length;
+    }
     if (mode === "lapse") { const n0 = rows.length; rows = rows.filter((x: any) => !/폐업|휴업/.test(x.st)); total -= n0 - rows.length; }
     // 2026-12-05 대표 지시: 휴·폐업 확인 — 쪽을 나누기 전에 목록 전체를 국세청에 조회해서 폐업은 빼고, 휴업은 선택(bsf)에 따라 뺌
     //   bsf: all = 휴업 포함 · nohyu = 휴업 빼기 · open = 국세청 '계속사업자'만 (사업자번호 없는 곳도 빠짐)
@@ -711,6 +720,7 @@ Deno.serve(async (req) => {
         for (const x of rows) x.next = nx(x.end || "");
         rows.sort((a: any, b: any) => a.next.localeCompare(b.next) || a.name.localeCompare(b.name, "ko"));
       }
+      else if (mode === "long") rows.sort((a: any, b: any) => (a.start || "99999999").localeCompare(b.start || "99999999") || a.name.localeCompare(b.name, "ko")); // 오래 가입한 순
       else if (mode === "new") rows.sort((a: any, b: any) => (b.licYmd || "").localeCompare(a.licYmd || "") || pri(a.tp) - pri(b.tp) || a.name.localeCompare(b.name, "ko")); // 2026-12-06: 인허가일 최근 순(진짜 새 가게 먼저)
       else rows.sort((a: any, b: any) => pri(a.tp) - pri(b.tp) || a.biz.localeCompare(b.biz, "ko") || a.name.localeCompare(b.name, "ko"));
       capped = total > n1; total = rows.length;
@@ -721,7 +731,7 @@ Deno.serve(async (req) => {
       for (let i = 0; i < rows.length; i += 10) phones.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(x.name, x.addr)))); // 10개씩 나눠 요청
       rows = rows.map((x: any, i: number) => ({ ...x, tel: phones[i] }));
     }
-    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk, closed, bsSum, bsf, insChk, licOk: lic.ok, licMsg: lic.msg, licPending: lic.pending, licPct: lic.pct, rgn: pre ? pre.join("·") : "" });
+    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk, closed, bsSum, bsf, insChk, age, licOk: lic.ok, licMsg: lic.msg, licPending: lic.pending, licPct: lic.pct, rgn: pre ? pre.join("·") : "" });
   } catch (_) {
     return json({ error: "upstream", message: "공공데이터포털에 연결하지 못했습니다. 잠시 후 다시 조회하세요." });
   }
