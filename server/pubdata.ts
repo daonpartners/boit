@@ -898,21 +898,23 @@ async function overlap(rows: any[], nmOf: (x: any) => string, addrOf: (x: any) =
     for (const o of items) for (const v of (data || []).filter((d: any) => d.nkey === o.key && same(o, d.addr) && d.oper === "운영"))
       add(o.i, { src: "어린이놀이시설", nm: v.nm, note: `${v.place_nm} · 설치 ${v.instl_ymd || "-"}${v.duty === "의무" ? " · 배상책임보험 의무" : ""}`, must: v.duty === "의무" });
   })());
-  if (skip !== "ndms") jobs.push((async () => { // 재난배상: 시·군·구별로 행안부 가입시설물보험정보를 받아 상호로 맞춤 (최대 3곳 × 5,000건)
+  if (skip !== "ndms") jobs.push((async () => { // 재난배상: 시·군·구별로 행안부 자료 3종(유효 계약 / 마지막 기록이 만료된 곳 / 가입 기록 없는 곳)을 받아 상호로 맞춤
     const sv = SIDO_ALIAS[sido] || [sido];
     const cities = [...new Set(items.map((o) => o.city))].slice(0, 3);
+    const SRC: [string, string][] = [["/insrInfo", "가입 중"], ["/renewFacilInfo", "만료 후 갱신 기록 없음"], ["/newFacilInfo", "가입 기록 없음"]];
     for (const city of cities) {
       const best = new Map<string, any>();
-      for (const tp of tps) for (let pg = 1; pg <= 5; pg++) { // tps: 업종 코드(숙박 06·14·21 등)로 좁혀 받음 — 지역 전체는 5,000건을 넘어 빠지는 곳이 생김
+      for (const [path, lab] of SRC) for (const tp of tps) for (let pg = 1; pg <= 5; pg++) { // tps: 업종 코드(숙박 06·14·21 등)로 좁혀 받음
         const q = new URLSearchParams({ page: String(pg), perPage: "1000", type: "json", serviceKey: KEY, "cond[bplc_addr::LIKE]": city });
         if (tp) q.set("cond[tpbiz_se_cd::EQ]", tp);
-        const r = await fetch(BASE + "/insrInfo?" + q.toString()).catch(() => null); if (!r) break;
+        const r = await fetch(BASE + path + "?" + q.toString()).catch(() => null); if (!r) break;
         const j: any = await r.json().catch(() => null); if (!j || !Array.isArray(j.data)) break;
         for (const v of j.data) { const ad = norm(String(v.bplc_addr || "")); if (!sv.some((a) => ad.startsWith(norm(a))) && !ad.startsWith(norm(sido))) continue;
-          const k = ovKey(v.bldg_nm); if (!keys.includes(k)) continue; const o = best.get(k); if (!o || String(v.insrnc_end_ymd || "") > String(o.insrnc_end_ymd || "")) best.set(k, v); }
+          const k = ovKey(v.bldg_nm); if (!keys.includes(k)) continue; const o = best.get(k);
+          if (!o || (o.lab !== "가입 중" && String(v.insrnc_end_ymd || "") > String(o.v.insrnc_end_ymd || ""))) best.set(k, { v, lab }); }
         if (j.data.length < 1000) break;
       }
-      for (const o of items.filter((x) => x.city === city)) { const v = best.get(o.key); if (v) add(o.i, { src: "재난배상", nm: String(v.bldg_nm || "").trim(), s: String(v.insrnc_bgng_ymd || "").trim(), e: String(v.insrnc_end_ymd || "").trim(), note: String(v.tpbiz_se_nm || "").trim() + " · 의무보험(재난안전법)", must: true }); }
+      for (const o of items.filter((x) => x.city === city)) { const h = best.get(o.key); if (h) add(o.i, { src: "재난배상", nm: String(h.v.bldg_nm || "").trim(), s: String(h.v.insrnc_bgng_ymd || "").trim(), e: String(h.v.insrnc_end_ymd || "").trim(), note: `${h.lab} · ${String(h.v.tpbiz_se_nm || "").trim()} · 의무보험(재난안전법) · 행안부 공개 자료`, must: true }); }
     }
   })());
   await Promise.all(jobs.map((p) => p.catch(() => {})));
