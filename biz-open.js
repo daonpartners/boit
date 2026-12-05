@@ -727,7 +727,7 @@ function disOut(){
   </div>
   ${r.capped?`<div class="ds-note" style="padding:4px 10px;border:1px solid #b9c6bf;border-bottom:none;background:#fff7e0;margin:0">결과가 많아 앞쪽 ${Number(r.total).toLocaleString()}곳만 정렬했습니다. 시·군·구로 좁혀 보세요.</div>`:""}
   <div class="xl-wrap"><table class="xl"><thead><tr><th class="c"><input type="checkbox" id="ds-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>상호</th><th>업종</th><th>면적㎡</th><th>주소</th><th>연락처</th><th>번호 출처</th><th>영업상태</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}<th>저장</th></tr></thead><tbody>
-  ${r.rows.map((x,i)=>{ const k=x.name+"|"+x.addr, sv=saved.has(k); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-dsel="${i}"${DS.sel.has(i)?" checked":""} aria-label="${E(x.name)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td>${ovName(x.name,x,k)}${ovTag(x,k)}</td><td>${E(x.biz)}</td><td style="text-align:right">${x.area?(x.area>=100?`<b>${x.area}</b>`:x.area):""}</td><td class="addr">${E(x.addr)}</td><td>${x.tel?`<a href="tel:${E(x.tel)}"${/^01/.test(x.tel)?' style="font-weight:700"':""}>${E(x.tel)}</a>`:`<a class="mute" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td class="mute">${E(x.telSrc||"")}</td><td>${x.bs?`<span class="pill ${bsC(x.bs)}">${E(x.bs)}</span>`:`<span class="mute">${(x.st&&x.st!=="null")?E(x.st):"확인 불가"}</span>`}</td>${cols.map(c=>`<td>${c[1](x)}</td>`).join("")}<td>${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-dsave="${i}">저장</button>`}</td></tr>${ovRow(x,k,10+cols.length)}`; }).join("")}
+  ${r.rows.map((x,i)=>{ const k=x.name+"|"+x.addr, sv=saved.has(k); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-dsel="${i}"${DS.sel.has(i)?" checked":""} aria-label="${E(x.name)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td>${ovName(x.name,x,k)}${ovTag(x,k)}${frBtn("dis",i)}</td><td>${E(x.biz)}</td><td style="text-align:right">${x.area?(x.area>=100?`<b>${x.area}</b>`:x.area):""}</td><td class="addr">${E(x.addr)}</td><td>${x.tel?`<a href="tel:${E(x.tel)}"${/^01/.test(x.tel)?' style="font-weight:700"':""}>${E(x.tel)}</a>`:`<a class="mute" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td class="mute">${E(x.telSrc||"")}</td><td>${x.bs?`<span class="pill ${bsC(x.bs)}">${E(x.bs)}</span>`:`<span class="mute">${(x.st&&x.st!=="null")?E(x.st):"확인 불가"}</span>`}</td>${cols.map(c=>`<td>${c[1](x)}</td>`).join("")}<td>${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-dsave="${i}">저장</button>`}</td></tr>${ovRow(x,k,10+cols.length)}`; }).join("")}
   </tbody></table></div>${pager("dpg",r.page,last)}`;
   const all=$("#ds-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(r.rows[i].name+"|"+r.rows[i].addr)); all.checked=can.length>0&&can.every(i=>DS.sel.has(i)); }
 }
@@ -861,7 +861,7 @@ function pfOut(){
     <span class="note">전화번호: ${r.tel===false?"[지도]로 확인":"카카오 지도 등록 번호(없으면 빈칸)"} · 보험사·만기: [보험 보기]를 눌러 확인</span>
   </div>
   <div class="xl-wrap"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="pf-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>시설명</th><th>주소</th><th>전화</th><th>설치일</th><th style="width:96px">보험사</th><th style="width:150px">보험 만기</th><th>보험 확인</th><th>저장</th></tr></thead><tbody>
-  ${r.rows.map((x,i)=>{ const sv=saved.has(pfKey(x)); const sh=sv?D().shops.find(z=>z.dis===pfKey(x)):null; const iv=PF.ins[i]||{co:(sh&&sh.ins&&sh.ins.co)||"",end:(sh&&sh.ins&&sh.ins.end)||""}; const dd=fmt8(iv.end)?daysTo(fmt8(iv.end)):null; const ad=x.addr+(x.daddr&&x.daddr!==x.nm?" "+x.daddr:""); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-pfsel="${i}"${PF.sel.has(i)?" checked":""} aria-label="${E(x.nm)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td>${ovName(x.nm,x,pfKey(x))}${ovTag(x,pfKey(x))}<span class="sub">${E(x.place_nm)} · ${E(x.idrodr)}${x.fcar?" · "+E(x.fcar)+"㎡":""}</span></td><td>${E(ad)}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:`<a class="note" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td class="nw">${ymd8(x.instl_ymd)}</td><td><input class="pf-in" data-pfco="${i}" value="${E(iv.co)}" placeholder="보험사" maxlength="20"></td><td class="nw"><input class="pf-in" data-pfen="${i}" data-d8 inputmode="numeric" value="${E(iv.end)}" placeholder="8자리" maxlength="10" style="width:96px;min-width:0">${dd!=null?` <span class="pill ${dd<0?"ex":dd<=60?"warn":"ok"}">${dd<0?"지남":"D-"+dd}</span>`:""}</td><td class="nw"><a class="btn sm" href="${cpfUrl(x.sn)}" target="_blank" rel="noopener">보험 보기</a></td><td class="nw">${sv?`<button class="btn sm" type="button" data-pfsave="${i}">수정</button> <span class="sv">저장됨</span>`:`<button class="btn sm primary" type="button" data-pfsave="${i}">저장</button>`}</td></tr>${ovRow(x,pfKey(x),10)}`; }).join("")}
+  ${r.rows.map((x,i)=>{ const sv=saved.has(pfKey(x)); const sh=sv?D().shops.find(z=>z.dis===pfKey(x)):null; const iv=PF.ins[i]||{co:(sh&&sh.ins&&sh.ins.co)||"",end:(sh&&sh.ins&&sh.ins.end)||""}; const dd=fmt8(iv.end)?daysTo(fmt8(iv.end)):null; const ad=x.addr+(x.daddr&&x.daddr!==x.nm?" "+x.daddr:""); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-pfsel="${i}"${PF.sel.has(i)?" checked":""} aria-label="${E(x.nm)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td>${ovName(x.nm,x,pfKey(x))}${ovTag(x,pfKey(x))}${frBtn("pf",i)}<span class="sub">${E(x.place_nm)} · ${E(x.idrodr)}${x.fcar?" · "+E(x.fcar)+"㎡":""}</span></td><td>${E(ad)}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:`<a class="note" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td class="nw">${ymd8(x.instl_ymd)}</td><td><input class="pf-in" data-pfco="${i}" value="${E(iv.co)}" placeholder="보험사" maxlength="20"></td><td class="nw"><input class="pf-in" data-pfen="${i}" data-d8 inputmode="numeric" value="${E(iv.end)}" placeholder="8자리" maxlength="10" style="width:96px;min-width:0">${dd!=null?` <span class="pill ${dd<0?"ex":dd<=60?"warn":"ok"}">${dd<0?"지남":"D-"+dd}</span>`:""}</td><td class="nw"><a class="btn sm" href="${cpfUrl(x.sn)}" target="_blank" rel="noopener">보험 보기</a></td><td class="nw">${sv?`<button class="btn sm" type="button" data-pfsave="${i}">수정</button> <span class="sv">저장됨</span>`:`<button class="btn sm primary" type="button" data-pfsave="${i}">저장</button>`}</td></tr>${ovRow(x,pfKey(x),10)}`; }).join("")}
   </tbody></table></div>
   ${pager("pfpg",r.page,last)}</div>`;
   const all=$("#pf-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(pfKey(r.rows[i]))); all.checked=can.length>0&&can.every(i=>PF.sel.has(i)); }
@@ -970,7 +970,7 @@ function evOut(){
     <button class="btn" type="button" id="ev-xls">엑셀로 받기</button>
     ${r.insOk===false?`<span class="note err">보험 정보: '승강기보험가입신고정보' 사용 신청 필요</span>`:""}${r.maintOk===false?`<span class="note err">유지관리업체 전화: 공공데이터포털 '행정안전부_기타_승강기유지관리업체 조회서비스' 활용신청 필요</span>`:""}</div>
   <div class="xl-wrap" style="margin-top:8px"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="ev-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>유지관리업체</th><th>업체 전화</th><th>건물명</th><th>주소</th><th>건물 전화</th><th>보험사</th><th>보험 만기</th><th>검사 만료</th><th>저장</th></tr></thead><tbody>
-  ${r.rows.map((x,i)=>{ const sv=saved.has(evKey(x)); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-evsel="${i}"${EV.sel.has(i)?" checked":""} aria-label="${E(x.bld)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td><b>${E(x.maint)}</b></td><td class="nw">${x.maintTel?`<a href="tel:${E(x.maintTel)}" style="font-weight:700">${E(x.maintTel)}</a>${x.maintHq?' <span class="note" title="이 지사의 구청 등록을 찾지 못해 같은 회사 본사 번호입니다">본사</span>':""}`:`<span class="note">${r.maintOk===false?"신청 필요":"-"}</span>`}</td><td><b>${E(x.bld)}</b><span class="sub">${E(x.hogi)}호기 · ${E(x.kind)}</span></td><td>${E(x.addr+(x.addr2?" "+x.addr2:""))}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:`<a class="note" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td>${x.insCo?E(x.insCo)+(x.lapsed?` <span class="pill ex" title="오늘 기준 유효한 보험 신고가 없습니다">미갱신</span>`:""):`<span class="note">${x.insNone?"신고 없음":"-"}</span>`}</td><td class="nw">${pill(x.insEn)}</td><td class="nw">${ymd8(x.inspEnd)}</td><td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-evsave="${i}">저장</button>`}</td></tr>`; }).join("")}
+  ${r.rows.map((x,i)=>{ const sv=saved.has(evKey(x)); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-evsel="${i}"${EV.sel.has(i)?" checked":""} aria-label="${E(x.bld)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td><b>${E(x.maint)}</b></td><td class="nw">${x.maintTel?`<a href="tel:${E(x.maintTel)}" style="font-weight:700">${E(x.maintTel)}</a>${x.maintHq?' <span class="note" title="이 지사의 구청 등록을 찾지 못해 같은 회사 본사 번호입니다">본사</span>':""}`:`<span class="note">${r.maintOk===false?"신청 필요":"-"}</span>`}</td><td><b>${E(x.bld)}</b>${frBtn("ev",i)}<span class="sub">${E(x.hogi)}호기 · ${E(x.kind)}</span></td><td>${E(x.addr+(x.addr2?" "+x.addr2:""))}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:`<a class="note" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td>${x.insCo?E(x.insCo)+(x.lapsed?` <span class="pill ex" title="오늘 기준 유효한 보험 신고가 없습니다">미갱신</span>`:""):`<span class="note">${x.insNone?"신고 없음":"-"}</span>`}</td><td class="nw">${pill(x.insEn)}</td><td class="nw">${ymd8(x.inspEnd)}</td><td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-evsave="${i}">저장</button>`}</td></tr>`; }).join("")}
   </tbody></table></div>
   ${pager("evpg",r.page,last)}</div>`;
   const all=$("#ev-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(evKey(r.rows[i]))); all.checked=can.length>0&&can.every(i=>EV.sel.has(i)); }
@@ -1085,7 +1085,7 @@ function facOut(){
     <div class="xl-wrap"><table class="xl"><thead><tr><th class="c"><input type="checkbox" id="fc-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>회사명</th><th class="c">진단서</th><th>단지</th><th>인원</th><th>중대재해</th><th>특수건물</th><th style="width:1%">대표자</th><th>전화</th><th style="min-width:260px">주소</th>${duty?"":"<th>생산품</th>"}</tr></thead><tbody>
     ${r.rows.map((x,i)=>{ const sv=saved.has(facKey(x)), [sj,sn]=sapaOf(x), [pj,pa]=spbOf(x);
       return `<tr><td class="c">${sv?'<span class="sv" title="저장됨">✓</span>':`<input type="checkbox" data-fsel="${x.id}"${FC.sel.has(x.id)?" checked":""} aria-label="${E(x.name)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td>
-      <td class="w"><b>${E(x.name)}</b><span class="sub">${E(x.industry||"")}</span></td><td class="c"><button class="btn" type="button" data-frep="${x.id}" style="padding:3px 8px;font-size:12px">진단서</button></td><td class="w" style="min-width:70px;max-width:110px">${E((x.complex||"").replace(/일반산업단지$/,"산단").replace(/농공단지$/,"농공"))}</td>
+      <td class="w"><b>${E(x.name)}</b><span class="sub">${E(x.industry||"")}</span></td><td class="c"><button class="btn" type="button" data-frep="fac:${x.id}" style="padding:3px 8px;font-size:12px">진단서</button></td><td class="w" style="min-width:70px;max-width:110px">${E((x.complex||"").replace(/일반산업단지$/,"산단").replace(/농공단지$/,"농공"))}</td>
       <td class="r">${x.emp==null?'<span class="note">미기재</span>':num(x.emp)+"명"}</td>
       <td>${sj==="대상(추정)"?`<b>${sj}</b>`:sj==="확인 필요"?`<span class="fc-chk">${sj}</span>`:'<span class="note">-</span>'}<span class="sub">${sn}</span></td>
       <td>${x.area_tot!=null&&x.area_tot>=3000?'<b>특수건물</b>':'<span class="note">-</span>'}</td><td style="width:1%">${ceoCell(x.ceo)}</td>
@@ -1096,55 +1096,110 @@ function facOut(){
   </div>`;
   const all=$("#fc-all"); if(all){ const can=r.rows.filter(x=>!saved.has(facKey(x))); all.checked=can.length>0&&can.every(x=>FC.sel.has(x.id)); }
 }
-/* 2026-12-05 회사(공장) 법적 리스크 진단서 — 기획: 개척무기 기획 문서(판정 규칙). 법 의무 문장은 고정, 설계사 한 마디만 수정 가능.
-   근거: 중대재해처벌법 제3조·제6조·제7조 / 산업안전보건법 제36조(위험성평가, 과태료 50인↑ 2027.1.1.·50인↓ 2028.1.1.) /
-   화재보험법 제5조·제23조, 시행령 제2조(공장 연면적 3천㎡↑) / 민법 제750조·실화책임법 제3조 */
+/* 2026-12-05 법적 리스크 진단서 (회사·가게·숙박·건물) — 기획: 개척무기 기획 문서(판정 규칙). 법 의무 문장은 고정, 설계사 한 마디만 수정 가능.
+   근거(프로젝트 문서 일반보험_길잡이_근거자료·일반보험_설계도우미_중대재해_근거):
+   중대재해처벌법 제3조·제6조·제7조 / 산업안전보건법 제36조(위험성평가 과태료 50인↑ 2027.1.1.·50인↓ 2028.1.1.) /
+   화재보험법 제5조·제23조(미가입 500만원 이하 벌금), 시행령 제2조·제5조 / 재난안전법 제76조의5·제82조(300만원 이하 과태료), 시행령 별표3 /
+   승강기안전관리법 제30조·제82조(500만원 이하 과태료), 시행령 제27조 / 어린이놀이시설 안전관리법 제21조·제31조(500만원 이하 과태료), 시행령 별표7 /
+   민법 제750조·실화책임법 제3조 */
 const FR_FIRE=/플라스틱|합성수지|수지|고무|화학|도료|페인트|섬유|직물|방적|목재|가구|종이|펄프|스티로폼|발포|인쇄|접착|윤활|석유|용제|비닐|필름/;
-function frItems(x){
-  const law=[], chk=[];
-  if(x.emp!=null&&x.emp>=5) law.push({t:"중대재해처벌법 적용 대상",d:`공장등록 신고 기준 ${num(x.emp)}명으로 상시근로자 5명 이상입니다. 경영책임자에게 안전보건관리체계 구축 의무가 있습니다.`,p:"사망사고 시 1년 이상 징역 또는 10억원 이하 벌금(법인 50억원 이하)",b:"중대재해처벌법 제3조·제4조·제6조·제7조"});
-  else if(x.emp==null) chk.push({t:"중대재해처벌법 적용 여부 확인",d:"공장등록 정보에 인원이 없습니다. 상시근로자가 5명 이상이면 적용 대상입니다.",b:"중대재해처벌법 제3조"});
-  if(x.emp==null||x.emp>=1) law.push({t:"위험성평가 실시·기록",d:"유해·위험요인, 위험성 결정 내용, 조치 내용을 기록하고 3년 보존해야 합니다. 개정법으로 미실시 과태료가 생겼습니다.",p:`미실시 과태료 1천만원 이하 (${x.emp!=null&&x.emp>=50?"2027.1.1.":"50인 미만 2028.1.1."}부터 적용)`,b:"산업안전보건법 제36조, 시행규칙 제37조"});
-  if(x.area_tot!=null&&x.area_tot>=3000) law.push({t:"특수건물 — 특약부 화재보험 가입 의무",d:"같은 필지 건축물 연면적 합계가 3천㎡ 이상인 공장입니다. 건물 소유자에게 신체손해배상특약부 화재보험 가입 의무가 있습니다(임차라면 건물주 가입 여부 확인).",p:"미가입 시 500만원 이하 벌금",b:"화재보험법 제5조·제23조, 시행령 제2조"});
-  const fire=FR_FIRE.test((x.industry||"")+" "+(x.product||""));
-  const gap=[
-    {t:"옆 공장으로 불이 번진 손해",d:"불이 이웃 공장으로 번지면 원칙적으로 배상 책임이 있습니다(중과실이 아니면 법원에 배상액 경감 청구만 가능). 화재보험의 배상 특약 한도를 점검해 보시길 권합니다."+(fire?" 업종명으로 볼 때 불에 잘 타는 원료를 다루는 업종입니다.":""),b:"민법 제750조, 실화책임법 제3조"},
-    {t:"불이 난 뒤 쉬는 기간의 손해",d:"의무보험은 공장이 멈춘 동안의 고정비·이익을 보상하지 않습니다. 휴업손해 담보 여부를 점검해 보시길 권합니다.",b:"임의보험 — 점검 권장"},
-    {t:"직원이 일하다 다친 경우",d:"일반 배상책임 특약은 직원의 업무 중 부상을 보상하지 않습니다. 산재보험 초과분 대비 여부를 점검해 보시길 권합니다.",b:"임의보험 — 점검 권장"}];
-  return {law,chk,gap,fire};
+const FR_SAPA={t:"중대재해처벌법 적용 여부 확인",d:"상시근로자가 5명 이상이면 업종과 관계없이 적용 대상입니다. 경영책임자에게 안전보건관리체계 구축 의무가 있습니다.",b:"중대재해처벌법 제3조"};
+const FR_FREE1="위험성평가표·안전보건교육 기록 양식(법정 기록 항목 포함)", FR_FREE2="기존 보험증권 5분 요약 — 중복된 담보와 빠진 담보를 표로 정리";
+const frD=e=>{ const d=leftD(e); return d===""?"":d<0?" (만기 지남)":` (D-${d})`; };
+function frOvCur(x){ return (x.ov||[]).map(v=>({t:v.src,d:[v.nm,v.co?"보험사 "+v.co:"",(v.s||v.e)?`보험기간 ${ymd8(v.s||"")||"-"} ~ ${ymd8(v.e||"")||"-"}${v.e?frD(v.e):""}`:"",v.note||""].filter(Boolean).join(" · ")})); }
+function frModel(kind,x,i){
+  const m={kind,name:"",meta:"",law:[],chk:[],cur:[],gap:[],free:[FR_FREE2],src:"",loc:""};
+  if(kind==="fac"){
+    m.label="회사"; m.name=x.name; m.loc=(x.addr||"").split(/\s+/).slice(0,2).join(" ");
+    m.meta=`업종 ${x.industry||"-"} · 인원 ${x.emp!=null?num(x.emp)+"명(공장등록 신고 기준)":"미기재"}${x.complex?" · "+x.complex:""}${x.product?" · 생산품 "+x.product:""}`;
+    if(x.emp!=null&&x.emp>=5) m.law.push({t:"중대재해처벌법 적용 대상",d:`공장등록 신고 기준 ${num(x.emp)}명으로 상시근로자 5명 이상입니다. 경영책임자에게 안전보건관리체계 구축 의무가 있습니다.`,p:"사망사고 시 1년 이상 징역 또는 10억원 이하 벌금(법인 50억원 이하)",b:"중대재해처벌법 제3조·제4조·제6조·제7조"});
+    else if(x.emp==null) m.chk.push({t:"중대재해처벌법 적용 여부 확인",d:"공장등록 정보에 인원이 없습니다. 상시근로자가 5명 이상이면 적용 대상입니다.",b:"중대재해처벌법 제3조"});
+    if(x.emp==null||x.emp>=1) m.law.push({t:"위험성평가 실시·기록",d:"유해·위험요인, 위험성 결정 내용, 조치 내용을 기록하고 3년 보존해야 합니다. 개정법으로 미실시 과태료가 생겼습니다.",p:`미실시 과태료 1천만원 이하 (${x.emp!=null&&x.emp>=50?"2027.1.1.":"50인 미만 2028.1.1."}부터 적용)`,b:"산업안전보건법 제36조, 시행규칙 제37조"});
+    if(x.area_tot!=null&&x.area_tot>=3000) m.law.push({t:"특수건물 — 특약부 화재보험 가입 의무",d:"같은 필지 건축물 연면적 합계가 3천㎡ 이상인 공장입니다. 건물 소유자에게 신체손해배상특약부 화재보험 가입 의무가 있습니다(임차라면 건물주 가입 여부 확인).",p:"미가입 시 500만원 이하 벌금",b:"화재보험법 제5조·제23조, 시행령 제2조"});
+    const fire=FR_FIRE.test((x.industry||"")+" "+(x.product||""));
+    m.gap=[{t:"옆 공장으로 불이 번진 손해",d:"불이 이웃 공장으로 번지면 원칙적으로 배상 책임이 있습니다(중과실이 아니면 법원에 배상액 경감 청구만 가능). 화재보험의 배상 특약 한도를 점검해 보시길 권합니다."+(fire?" 업종명으로 볼 때 불에 잘 타는 원료를 다루는 업종입니다.":""),b:"민법 제750조, 실화책임법 제3조"},
+      {t:"불이 난 뒤 쉬는 기간의 손해",d:"의무보험은 공장이 멈춘 동안의 고정비·이익을 보상하지 않습니다. 휴업손해 담보 여부를 점검해 보시길 권합니다.",b:"임의보험 — 점검 권장"},
+      {t:"직원이 일하다 다친 경우",d:"일반 배상책임 특약은 직원의 업무 중 부상을 보상하지 않습니다. 산재보험 초과분 대비 여부를 점검해 보시길 권합니다.",b:"임의보험 — 점검 권장"}];
+    m.free=[FR_FREE1,FR_FREE2]; m.src="한국산업단지공단 공장등록정보, 국토교통부 건축물대장";
+  } else if(kind==="dis"||kind==="acc"){
+    const acc=kind==="acc", food=!acc&&/음식|카페|제과|휴게/.test(x.biz||""), lodge=acc||/숙박|민박/.test(x.biz||"");
+    m.label=lodge?"숙박":"가게"; m.name=acc?x.nm:x.name; m.loc=(x.addr||"").split(/\s+/).slice(0,2).join(" ");
+    m.meta=acc?`숙박업 · 관할 ${x.station||"-"}${x.apr?" · 사용승인 "+ymd8(x.apr):""}`:`업종 ${x.biz||"-"}${x.area?" · 영업장 면적 "+num(x.area)+"㎡":""}`;
+    let st="";
+    if(!acc){ const md=DS.res&&DS.res.mode;
+      st=md==="expire"?`공공데이터상 보험 만기 ${ymd8(x.end)}${frD(x.end)}`:md==="long"?`공공데이터상 보험기간 ${ymd8(x.start)} ~ ${ymd8(x.end)}`:md==="renew"?`마지막 기록 만기 ${ymd8(x.end)} — 그 뒤 갱신 기록이 확인되지 않습니다`:md==="new"?(x.ins==="가입"?"가입 기록 있음":x.ins==="만료"?`기록상 만기 ${ymd8(x.insE||"")} — 만료`:"공공데이터에 가입 기록이 없습니다"):"공공데이터 미가입 명단에 있습니다(실제 가입 여부 확인 필요)"; }
+    else { const dv=(x.ov||[]).find(v=>/재난/.test(v.src)); st=dv?`${dv.nm||"재난배상 기록"}${dv.e?" · 만기 "+ymd8(dv.e)+frD(dv.e):""}`:"재난배상 가입 기록은 상담 때 확인"; }
+    m.law.push({t:"재난배상책임보험 가입 의무",d:`${lodge?"숙박업":food?"영업장 바닥면적 100㎡ 이상 음식점":"재난취약시설"}은 화재·붕괴·폭발로 다른 사람이 입은 피해를 보상하는 보험에 가입해야 합니다. ${st}.`,p:"미가입 과태료 300만원 이하",b:"재난안전법 제76조의5·제82조, 시행령 별표3"});
+    const big=!acc&&x.area&&((food&&x.area>=2000)||(lodge&&x.area>=3000));
+    if(big) m.law.push({t:"특수건물 — 특약부 화재보험 가입 의무 가능",d:`${food?"음식점 바닥면적 합계 2천㎡":"숙박업 바닥면적 합계 3천㎡"} 이상이면 특수건물입니다. 건물 소유자에게 가입 의무가 있습니다(임차라면 건물주 가입 여부 확인).`,p:"미가입 시 500만원 이하 벌금",b:"화재보험법 제5조·제23조, 시행령 제2조"});
+    else m.chk.push({t:"특수건물 해당 여부 확인",d:lodge?"숙박업 바닥면적 합계 3천㎡ 이상이면 특약부 화재보험 가입 의무가 있습니다.":"휴게·일반음식점 바닥면적 합계 2천㎡ 이상이면 특약부 화재보험 가입 의무가 있습니다.",b:"화재보험법 시행령 제2조"});
+    m.chk.push(FR_SAPA);
+    if(acc) m.cur.push({t:"소방청 화재보험 기록",d:[x.ins_co?"보험사 "+x.ins_co:"",x.ins_e?`만기 ${ymd8(x.ins_e)}${frD(x.ins_e)}`:"기록 없음"].filter(Boolean).join(" · ")});
+    m.cur=m.cur.concat(frOvCur(x));
+    m.gap=[{t:"내 "+(lodge?"건물·객실 시설":"가게 시설·집기·재고")+" 손해",d:"재난배상은 다른 사람의 피해를 보상하는 보험이라 내 재산 손해는 보상하지 않습니다. 화재보험 가입 금액을 점검해 보시길 권합니다.",b:"재난안전법 제76조의5 (보상 대상: 타인 손해)"},
+      {t:lodge?"투숙객 일상 사고":"손님 일상 사고·음식물 사고",d:`재난배상은 화재·붕괴·폭발 등 재난 사고 배상입니다. ${lodge?"객실·욕실에서 넘어지는":"매장에서 넘어지거나 음식으로 탈이 나는"} 사고는 시설${lodge?"":"·음식물"} 배상책임 담보를 점검해 보시길 권합니다.`,b:"임의보험 — 점검 권장"},
+      {t:"쉬는 기간의 손해",d:"불이 난 뒤 영업을 못 하는 동안의 고정비·이익은 의무보험이 보상하지 않습니다. 휴업손해 담보 여부를 점검해 보시길 권합니다.",b:"임의보험 — 점검 권장"}];
+    m.free=[FR_FREE1,FR_FREE2]; m.src=acc?"소방청 특정소방대상물(숙박) 정보, 행정안전부 재난배상책임보험 정보":"행정안전부 재난배상책임보험 정보, 지자체 인허가 정보";
+  } else if(kind==="spb"){
+    m.label="건물"; m.name=x.nm||"(건물명 없음)"; m.loc=(x.road||x.addr||"").split(/\s+/).slice(0,2).join(" ");
+    m.meta=`주용도 ${x.use||"-"}${x.fl?" · "+x.fl+"층":""}${x.apr?" · 사용승인 "+ymd8(x.apr):""} · 판정 ${(x.why||[]).join(", ")}`;
+    m.law.push({t:"특수건물 — 특약부 화재보험 가입 의무",d:`건축물대장 기준 ${(x.why||[]).join(", ")}로 특수건물에 해당합니다. 건물 소유자는 신체손해배상특약부 화재보험에 가입하고 매년 갱신해야 합니다.`,p:"미가입 시 500만원 이하 벌금",b:"화재보험법 제5조·제23조, 시행령 제2조"});
+    m.cur=frOvCur(x);
+    m.gap=[{t:"의무 한도를 넘는 피해",d:"의무 보상한도는 사망 1명당 1억5천만원, 재물 사고당 10억원입니다. 그 이상 피해와 건물 휴업손해는 가입 금액·특약을 점검해 보시길 권합니다.",b:"화재보험법 시행령 제5조"},
+      {t:"화재 외 시설 사고",d:"주차장·계단 등에서 생기는 일상 사고 배상은 시설소유관리자 배상책임 담보를 점검해 보시길 권합니다.",b:"임의보험 — 점검 권장"}];
+    m.src="국토교통부 건축물대장";
+  } else if(kind==="ev"){
+    m.label="건물"; m.name=x.bld; m.loc=(x.addr||"").split(/\s+/).slice(0,2).join(" ");
+    m.meta=`승강기 ${x.hogi||""}호기 · ${x.kind||""}${x.maint?" · 유지관리 "+x.maint:""}`;
+    const en=ymd8(x.insEn||"")||x.insEn||"";
+    m.law.push({t:"승강기 사고배상책임보험 가입 의무",d:`관리주체는 승강기 사고로 다른 사람이 입은 피해를 보상하는 보험에 가입해야 합니다. ${x.insCo?`신고 기록: ${x.insCo}${en?" · 만기 "+en:""}${x.lapsed?" — 오늘 기준 유효한 신고 없음":""}`:"공공데이터에 보험 신고 기록이 없습니다"}.`,p:"미가입 과태료 500만원 이하",b:"승강기안전관리법 제30조·제82조"});
+    m.gap=[{t:"의무 한도를 넘는 피해",d:"의무 보상한도는 사망 1명당 8천만원, 재산 사고당 1천만원입니다. 한도를 넘는 배상은 가입 금액을 점검해 보시길 권합니다.",b:"승강기안전관리법 시행령 제27조"},
+      {t:"건물 화재·시설 사고",d:"승강기 보험은 승강기 사고만 보상합니다. 건물 화재와 일반 시설 사고 대비를 점검해 보시길 권합니다.",b:"임의보험 — 점검 권장"}];
+    m.src="행정안전부 승강기 정보(국가승강기정보센터)";
+  } else if(kind==="pf"){
+    const iv=(PF.ins&&PF.ins[i])||{}; m.label="시설"; m.name=x.nm; m.loc=(x.addr||"").split(/\s+/).slice(0,2).join(" ");
+    m.meta=`어린이놀이시설 · ${x.place_nm||""} · ${x.idrodr||""}${x.instl_ymd?" · 설치 "+ymd8(x.instl_ymd):""}`;
+    m.law.push({t:"어린이놀이시설 배상책임보험 가입 의무",d:`관리주체는 놀이시설 사고로 어린이가 입은 피해를 보상하는 보험에 가입해야 합니다. ${iv.co||iv.end?`확인한 기록: ${iv.co||""}${iv.end?" 만기 "+fmt8(iv.end):""}`:"가입 내용은 상담 때 확인"}.`,p:"미가입 과태료 500만원 이하",b:"어린이놀이시설 안전관리법 제21조·제31조"});
+    m.cur=frOvCur(x);
+    m.gap=[{t:"의무 한도를 넘는 피해",d:"의무 보상한도는 사망 1억원, 재산 250만원입니다. 한도를 넘는 배상은 가입 금액을 점검해 보시길 권합니다.",b:"어린이놀이시설 안전관리법 시행령 별표7"},
+      {t:"놀이시설 밖 매장 사고",d:"놀이시설 보험은 놀이시설 사고만 보상합니다. 매장·음식물 사고 배상은 영업배상 담보를 점검해 보시길 권합니다.",b:"임의보험 — 점검 권장"}];
+    m.src="행정안전부 어린이놀이시설 정보";
+  }
+  return m;
 }
 function frMe(){ let m={}; try{ m={name:ME.name||"",phone:(ME.phone&&!/0000-0000/.test(ME.phone))?ME.phone:"",company:ME.company||"",branch:ME.branch||"",reg:ME.reg||(ME.page&&ME.page.reg)||""}; }catch(e){} return m; }
-function frHtml(x,memo){
-  const it=frItems(x), me=frMe(), n=it.law.length, d=td();
-  const row=(o,i,tag)=>`<div style="border:1px solid #dfe5e1;border-radius:6px;padding:9px 11px;margin:6px 0;break-inside:avoid"><div style="display:flex;gap:8px;align-items:baseline"><b style="font-size:14px">${tag?tag+" ":""}${E(o.t)}</b></div><div style="margin-top:3px">${E(o.d)}</div>${o.p?`<div style="margin-top:3px;color:#b42318;font-weight:700">${E(o.p)}</div>`:""}<div style="margin-top:3px;color:#6b7670;font-size:11.5px">근거: ${E(o.b)}</div></div>`;
-  const top=it.law.find(o=>/징역/.test(o.p))||it.law.find(o=>/벌금/.test(o.p))||it.law[0];
+function frHtml(m,memo){
+  const me=frMe(), n=m.law.length, d=td();
+  const box=(o,tag)=>`<div style="border:1px solid #dfe5e1;border-radius:6px;padding:9px 11px;margin:6px 0;break-inside:avoid"><b style="font-size:14px">${tag?tag+" ":""}${E(o.t)}</b><div style="margin-top:3px">${E(o.d)}</div>${o.p?`<div style="margin-top:3px;color:#b42318;font-weight:700">${E(o.p)}</div>`:""}${o.b?`<div style="margin-top:3px;color:#6b7670;font-size:11.5px">근거: ${E(o.b)}</div>`:""}</div>`;
+  const top=m.law.find(o=>/징역/.test(o.p))||m.law.find(o=>/벌금/.test(o.p))||m.law[0];
+  const h=t=>`<div style="font-size:15px;font-weight:800;margin-top:14px">${t}</div>`;
   return `<div class="fr-doc" style="font-family:'Pretendard','Noto Sans KR',sans-serif;color:#1d2420;font-size:12.5px;line-height:1.55;max-width:760px;margin:0 auto;background:#fff;padding:22px 26px">
-  <div style="border-bottom:3px solid #0f7a5f;padding-bottom:10px"><div style="font-size:21px;font-weight:800">${E(x.name)} 법적 리스크 진단서</div>
+  <div style="border-bottom:3px solid #0f7a5f;padding-bottom:10px"><div style="font-size:21px;font-weight:800">${E(m.name)} 법적 리스크 진단서</div>
   <div style="font-size:15px;font-weight:700;color:#b42318;margin-top:2px">과태료·처벌 해당 ${n}건</div>
-  <div style="color:#6b7670;margin-top:6px">기준일 ${d} · 업종 ${E(x.industry||"-")} · 인원 ${x.emp!=null?num(x.emp)+"명(공장등록 신고 기준)":"미기재"}${x.complex?" · "+E(x.complex):""}${x.product?" · 생산품 "+E(x.product):""}</div></div>
+  <div style="color:#6b7670;margin-top:6px">기준일 ${d} · ${E(m.meta)}</div></div>
   ${top?`<div style="background:#fdf3f2;border-radius:6px;padding:9px 11px;margin:12px 0"><b>한 줄 요약</b> · 법으로 정해진 의무 ${n}건에 해당합니다. 가장 큰 리스크: ${E(top.t)} — ${E(top.p)}</div>`:`<div style="background:#f3f6f4;border-radius:6px;padding:9px 11px;margin:12px 0"><b>한 줄 요약</b> · 공공데이터 기준으로 확인된 법정 의무는 없습니다. 아래 확인 항목을 점검해 보세요.</div>`}
-  <div style="font-size:15px;font-weight:800;margin-top:14px">1. 법으로 정해진 의무</div>
-  ${it.law.map(o=>row(o,0,"✔")).join("")||'<div style="color:#6b7670">해당 없음</div>'}
-  ${it.chk.map(o=>row(o,0,"?")).join("")}
-  <div style="font-size:15px;font-weight:800;margin-top:14px">2. 의무보험으로도 비는 손해 (가입은 선택, 점검 권장)</div>
-  ${it.gap.map(o=>row(o)).join("")}
-  <div style="font-size:15px;font-weight:800;margin-top:14px">3. 무료로 드리는 것</div>
-  <div style="border:1px solid #dfe5e1;border-radius:6px;padding:9px 11px;margin:6px 0">· 위험성평가표·안전보건교육 기록 양식(법정 기록 항목 포함)<br>· 기존 보험증권 5분 요약 — 중복된 담보와 빠진 담보를 표로 정리</div>
+  ${h("1. 법으로 정해진 의무")}${m.law.map(o=>box(o,"✔")).join("")||'<div style="color:#6b7670">해당 없음</div>'}${m.chk.map(o=>box(o,"?")).join("")}
+  ${m.cur.length?h("공공데이터에 있는 보험 기록")+m.cur.map(o=>box(o)).join(""):""}
+  ${h(`${m.cur.length?3:2}. 의무보험으로도 비는 손해 (가입은 선택, 점검 권장)`)}${m.gap.map(o=>box(o)).join("")}
+  ${h(`${m.cur.length?4:3}. 무료로 드리는 것`)}<div style="border:1px solid #dfe5e1;border-radius:6px;padding:9px 11px;margin:6px 0">${m.free.map(f=>"· "+E(f)).join("<br>")}</div>
   ${memo?`<div style="border-left:3px solid #0f7a5f;padding:6px 10px;margin:12px 0;white-space:pre-wrap">${E(memo)}</div>`:""}
   <div style="border-top:1px solid #dfe5e1;margin-top:16px;padding-top:9px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <div><b>${E(me.name||"담당 설계사")}</b>${me.company?" · "+E(me.company):""}${me.branch?" "+E(me.branch):""}${me.reg?" · 등록번호 "+E(me.reg):""}${me.phone?"<br>연락처 "+E(me.phone):""}</div>
-    <div style="color:#6b7670;font-size:11px;max-width:380px">자료: 한국산업단지공단 공장등록정보, 국토교통부 건축물대장(${d} 조회). 공공데이터 기준이며 실제와 다를 수 있습니다. 보험은 벌금·형사책임을 대신하지 않습니다.</div></div></div>`;
+    <div style="color:#6b7670;font-size:11px;max-width:380px">자료: ${E(m.src)}(${d} 조회). 공공데이터 기준이며 실제와 다를 수 있습니다. 보험은 벌금·형사책임을 대신하지 않습니다.</div></div></div>`;
 }
-function frKakao(x){
-  const it=frItems(x), me=frMe(), top=it.law[0], loc=(x.addr||"").split(/\s+/).slice(0,2).join(" ");
+function frKakao(m){
+  const me=frMe(), top=m.law[0];
   return [`안녕하세요, ${me.name||"담당 설계사"}입니다.`,
-    `${loc} ${x.name} 기준으로 공공데이터를 정리해 보니 법으로 정해진 의무가 ${it.law.length}건 해당됩니다.`,
+    `${m.loc} ${m.name} 기준으로 공공데이터를 정리해 보니 법으로 정해진 의무가 ${m.law.length}건 해당됩니다.`,
     top?`특히 ${top.t}(${top.b})입니다.`:"",
-    "위험성평가·안전교육 기록 양식과 기존 보험증권 5분 요약을 무료로 드리고 있습니다. 필요하시면 답장 주세요.",
+    m.free.length>1?"안전서류 양식과 기존 보험증권 5분 요약을 무료로 드리고 있습니다. 필요하시면 답장 주세요.":"기존 보험증권 5분 요약을 무료로 드리고 있습니다. 필요하시면 답장 주세요.",
     `${me.name||""}${me.company?" · "+me.company:""}${me.reg?" · 등록번호 "+me.reg:""}${me.phone?" · "+me.phone:""}`].filter(Boolean).join("\n");
 }
-function frOpen(id){
-  const x=FC.res&&FC.res.rows.find(y=>String(y.id)===String(id)); if(!x) return;
+const frBtn=(k,i)=>` <button class="btn" type="button" data-frep="${k}:${i}" style="padding:1px 7px;font-size:11.5px;height:auto;vertical-align:middle">진단서</button>`;
+function frOpen(key){
+  const [kind,id]=String(key).split(/:(.*)/s);
+  const src={fac:()=>FC.res&&FC.res.rows.find(y=>String(y.id)===id),dis:()=>DS.res&&DS.res.rows[+id],acc:()=>AC.res&&AC.res.rows[+id],spb:()=>SB.res&&SB.res.rows[+id],ev:()=>EV.res&&EV.res.rows[+id],pf:()=>PF.res&&PF.res.rows[+id]}[kind];
+  const x=src&&src(); if(!x) return; const m=frModel(kind,x,+id);
   let ov=document.getElementById("fr-ov"); if(ov) ov.remove();
   ov=document.createElement("div"); ov.id="fr-ov";
   ov.style.cssText="position:fixed;inset:0;background:rgba(20,30,25,.55);z-index:9999;overflow:auto;padding:24px 12px";
@@ -1157,15 +1212,15 @@ function frOpen(id){
     ${miss?`<div style="background:#fff7e6;border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:12.5px">내 정보에 이름·등록번호를 넣으면 진단서 아래에 자동으로 표시됩니다(모집 자료 표기).</div>`:""}
     <div id="fr-kk" hidden style="background:#fff;border-radius:6px;padding:10px;margin-bottom:10px">
       <div style="color:#b42318;font-weight:700;font-size:12.5px;margin-bottom:6px">수신 동의를 받은 분에게만 보내세요. 동의 없는 광고성 문자·카톡은 정보통신망법 제50조 위반입니다.</div>
-      <textarea id="fr-kt" rows="6" style="width:100%;box-sizing:border-box;font-size:13px">${E(frKakao(x))}</textarea>
+      <textarea id="fr-kt" rows="6" style="width:100%;box-sizing:border-box;font-size:13px">${E(frKakao(m))}</textarea>
       <button class="btn" type="button" data-fr="copy" style="margin-top:6px">문구 복사</button></div>
     <div style="background:#fff;border-radius:6px;padding:10px;margin-bottom:10px"><label style="font-size:12.5px;font-weight:700" for="fr-memo">설계사 한 마디 (선택 · 진단서에 들어감)</label>
       <textarea id="fr-memo" rows="2" maxlength="200" style="width:100%;box-sizing:border-box;font-size:13px" placeholder="예: 다음 주 화요일 오전에 방문드리겠습니다."></textarea>
       <div style="color:#6b7670;font-size:11.5px">법 의무·근거 문장은 수정할 수 없습니다. 상품명·보험료·보험사는 넣지 마세요.</div></div>
-    <div id="fr-doc" style="border-radius:6px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08)">${frHtml(x,"")}</div></div>`;
+    <div id="fr-doc" style="border-radius:6px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08)">${frHtml(m,"")}</div></div>`;
   document.body.appendChild(ov);
   const memo=()=>(ov.querySelector("#fr-memo").value||"").trim();
-  ov.querySelector("#fr-memo").addEventListener("input",()=>{ ov.querySelector("#fr-doc").innerHTML=frHtml(x,memo()); });
+  ov.querySelector("#fr-memo").addEventListener("input",()=>{ ov.querySelector("#fr-doc").innerHTML=frHtml(m,memo()); });
   ov.addEventListener("click",e=>{
     if(e.target===ov) return ov.remove();
     const b=e.target.closest("[data-fr]"); if(!b) return; const a=b.dataset.fr;
@@ -1173,7 +1228,7 @@ function frOpen(id){
     else if(a==="kakao"){ const k=ov.querySelector("#fr-kk"); k.hidden=!k.hidden; }
     else if(a==="copy") copy(ov.querySelector("#fr-kt").value,b);
     else if(a==="print"){ const w=window.open("","_blank"); if(!w){ alert("팝업이 막혔습니다. 브라우저에서 팝업을 허용해 주세요."); return; }
-      w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${E(x.name)} 법적 리스크 진단서</title><style>@page{size:A4;margin:12mm}body{margin:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>${frHtml(x,memo())}<script>setTimeout(function(){window.print()},300)<\/script></body></html>`); w.document.close(); }
+      w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${E(m.name)} 법적 리스크 진단서</title><style>@page{size:A4;margin:12mm}body{margin:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>${frHtml(m,memo())}<script>setTimeout(function(){window.print()},300)<\/script></body></html>`); w.document.close(); }
   });
 }
 const ceoCell=c=>{ const a=String(c||"").split(/\s*[,，·\/]\s*|\s{2,}/).map(v=>v.trim()).filter(Boolean); if(a.length<2) return E(a[0]||"");
@@ -1281,7 +1336,7 @@ function spOut(){
     <button class="btn sm" type="button" id="sp-xls">엑셀</button>
   </div>
   <div class="xl-wrap"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="sp-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>건물명</th><th>주소</th><th>해당 기준(후보)</th><th>연면적 합계</th><th>지상층</th><th>주용도</th><th>동 수</th><th>사용승인</th><th>저장</th></tr></thead><tbody>
-  ${r.rows.map((x,i)=>{ const sv=saved.has(spbKey(x)); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-spsel="${i}"${SB.sel.has(i)?" checked":""} aria-label="선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td>${ovName(x.nm||"(건물명 없음)",x,spbKey(x))}${ovTag(x,spbKey(x))}</td><td>${E(x.road||x.addr)}${x.road?`<span class="sub">${E(x.addr)}</span>`:""}</td><td>${x.why.map(w=>`<span class="sp-w">${E(w)}</span>`).join("")}</td><td class="r nw"><b>${num(Math.round(x.area))}㎡</b></td><td class="r">${x.fl||"-"}</td><td>${E(x.use||"")}${x.uses&&x.uses.length>1?`<span class="sub">${E(x.uses.filter(u=>u!==x.use).join(", "))}</span>`:""}</td><td class="r">${x.cnt}</td><td class="nw">${ymd8(x.apr||"")}</td><td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm primary" type="button" data-spsave="${i}">저장</button>`}</td></tr>${ovRow(x,spbKey(x),11)}`; }).join("")}
+  ${r.rows.map((x,i)=>{ const sv=saved.has(spbKey(x)); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-spsel="${i}"${SB.sel.has(i)?" checked":""} aria-label="선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td>${ovName(x.nm||"(건물명 없음)",x,spbKey(x))}${ovTag(x,spbKey(x))}${frBtn("spb",i)}</td><td>${E(x.road||x.addr)}${x.road?`<span class="sub">${E(x.addr)}</span>`:""}</td><td>${x.why.map(w=>`<span class="sp-w">${E(w)}</span>`).join("")}</td><td class="r nw"><b>${num(Math.round(x.area))}㎡</b></td><td class="r">${x.fl||"-"}</td><td>${E(x.use||"")}${x.uses&&x.uses.length>1?`<span class="sub">${E(x.uses.filter(u=>u!==x.use).join(", "))}</span>`:""}</td><td class="r">${x.cnt}</td><td class="nw">${ymd8(x.apr||"")}</td><td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm primary" type="button" data-spsave="${i}">저장</button>`}</td></tr>${ovRow(x,spbKey(x),11)}`; }).join("")}
   </tbody></table></div>${pager("sppg",r.page,last)}
   <p class="note" style="margin:6px 0 0;font-size:12px">연면적은 같은 지번(필지)의 건물을 모두 더한 값입니다. 기준은 용도별 바닥면적이라 실제 해당 여부는 건축물대장 층별 용도로 확인하세요. 학교·지자체 건물은 공제 가입 시 제외.</p></div>`;
   const all=$("#sp-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(spbKey(r.rows[i]))); all.checked=can.length>0&&can.every(i=>SB.sel.has(i)); }
@@ -1362,7 +1417,7 @@ function acOut(){
     <button class="btn sm" type="button" id="ac-xls">엑셀</button>
   </div>
   <div class="xl-wrap"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="ac-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>상호</th><th>주소</th><th>연락처</th><th>보험사</th><th>가입일</th><th>만기일</th><th>남은 일</th><th>사용승인</th><th>관할 소방서</th><th>저장</th></tr></thead><tbody>
-  ${r.rows.map((x,i)=>{ const sv=saved.has(acKey(x)); const d=x.ins_e?leftD(x.ins_e):""; return `<tr><td class="c">${sv?"":`<input type="checkbox" data-acsel="${i}"${AC.sel.has(i)?" checked":""} aria-label="선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td>${ovName(x.nm,x,acKey(x))}${ovTag(x,acKey(x))}${x.chk?`<span class="sub">${E(x.chk)}</span>`:""}</td><td>${E(x.addr)}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:""}</td><td>${E(x.ins_co||"")}</td><td class="nw">${ymd8(x.ins_s||"")}</td><td class="nw"><b>${ymd8(x.ins_e||"")}</b></td><td class="nw">${d===""?"":`<span class="pill ${d<0?"ex":d<=60?"warn":"ok"}">${d<0?"지남":"D-"+d}</span>`}</td><td class="nw">${ymd8(x.apr||"")}</td><td>${E(x.station||"")}</td><td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm primary" type="button" data-acsave="${i}">저장</button>`}</td></tr>${ovRow(x,acKey(x),12)}`; }).join("")}
+  ${r.rows.map((x,i)=>{ const sv=saved.has(acKey(x)); const d=x.ins_e?leftD(x.ins_e):""; return `<tr><td class="c">${sv?"":`<input type="checkbox" data-acsel="${i}"${AC.sel.has(i)?" checked":""} aria-label="선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td>${ovName(x.nm,x,acKey(x))}${ovTag(x,acKey(x))}${frBtn("acc",i)}${x.chk?`<span class="sub">${E(x.chk)}</span>`:""}</td><td>${E(x.addr)}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:""}</td><td>${E(x.ins_co||"")}</td><td class="nw">${ymd8(x.ins_s||"")}</td><td class="nw"><b>${ymd8(x.ins_e||"")}</b></td><td class="nw">${d===""?"":`<span class="pill ${d<0?"ex":d<=60?"warn":"ok"}">${d<0?"지남":"D-"+d}</span>`}</td><td class="nw">${ymd8(x.apr||"")}</td><td>${E(x.station||"")}</td><td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm primary" type="button" data-acsave="${i}">저장</button>`}</td></tr>${ovRow(x,acKey(x),12)}`; }).join("")}
   </tbody></table></div>${pager("acpg",r.page,last)}</div>`;
   const all=$("#ac-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(acKey(r.rows[i]))); all.checked=can.length>0&&can.every(i=>AC.sel.has(i)); }
 }
