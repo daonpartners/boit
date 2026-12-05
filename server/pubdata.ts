@@ -540,11 +540,13 @@ async function factory(b: Record<string, any>, uid: string) {
   if (!sido) return json({ error: "need_sido", message: "시·도를 고르세요." }, 400);
   const gu = clean(b.gu, 20), kw = clean(b.kw, 30), cx = clean(b.complex, 40);
   const page = Math.min(Math.max(parseInt(b.page) || 1, 1), 500);
+  // 2026-12-05: 전국 등록공장(한국산업단지공단 20251231, src kicox2025) 추가. 전남광주통합특별시는 옛 광주·전남 주소도 함께
+  const sl = sido === "전남광주통합특별시" ? ["전남광주통합특별시", "광주광역시", "전라남도"] : [sido];
   const PER = PER_OK.includes(Number(b.per)) ? Number(b.per) : 100;
   const left = await useOne(uid);
   if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
-  const base = () => { let q = db.from("boit_factory").select("*", { count: "exact", head: true }).eq("sido", sido); if (gu) q = q.ilike("gu", `%${gu}%`); if (cx) q = q.eq("complex", cx); return q; };
-  let q = db.from("boit_factory").select("id,name,addr,industry,product,reg_date,tel,emp,complex,base_date,area_tot,area_note", { count: "exact" }).eq("sido", sido);
+  const base = () => { let q = db.from("boit_factory").select("*", { count: "exact", head: true }).in("sido", sl); if (gu) q = q.ilike("gu", `%${gu}%`); if (cx) q = q.eq("complex", cx); return q; };
+  let q = db.from("boit_factory").select("id,name,addr,industry,product,reg_date,tel,emp,complex,base_date,area_tot,area_note", { count: "exact" }).in("sido", sl);
   if (gu) q = q.ilike("gu", `%${gu}%`);
   if (cx) q = q.eq("complex", cx);
   if (kw) q = q.or(`name.ilike.%${kw}%,industry.ilike.%${kw}%,product.ilike.%${kw}%,addr.ilike.%${kw}%`);
@@ -555,7 +557,7 @@ async function factory(b: Record<string, any>, uid: string) {
   if (error) return json({ error: "db", message: "공장 목록을 읽지 못했습니다. 잠시 후 다시 조회하세요." });
   const [all, e5, e50, en, a3] = await Promise.all([base(), base().gte("emp", 5), base().gte("emp", 50), base().is("emp", null), base().gte("area_tot", 3000)]);
   let cxs: string[] = [];
-  { let c = db.from("boit_factory").select("complex").eq("sido", sido); if (gu) c = c.ilike("gu", `%${gu}%`); const { data: cd } = await c.limit(5000); cxs = [...new Set((cd || []).map((x: any) => x.complex).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko")); }
+  { let c = db.from("boit_factory").select("complex").in("sido", sl); if (gu) c = c.ilike("gu", `%${gu}%`); const { data: cd } = await c.limit(5000); cxs = [...new Set((cd || []).map((x: any) => x.complex).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko")); }
   return json({ ok: true, mode: "factory", rows: data || [], total: count || 0, page, per: PER, left, complexes: cxs,
     sum: { all: all.count || 0, e5: e5.count || 0, e50: e50.count || 0, none: en.count || 0, a3: a3.count || 0 },
     base: (data && data[0]?.base_date) || "" , covered: !!(all.count) });
@@ -920,6 +922,22 @@ async function overlap(rows: any[], nmOf: (x: any) => string, addrOf: (x: any) =
   await Promise.all(jobs.map((p) => p.catch(() => {})));
 }
 
+
+// ---------- 전국 등록공장 넣기 (2026-12-05, 관리자 전용) ----------
+// 한국산업단지공단_전국등록공장현황_등록공장현황자료_20251231(공공데이터포털 15105482, 218,450행 — 시·도 불명 2,255행 제외)을 GitHub data 브랜치 가공본에서 받아 boit_factory에 넣음
+// 이 자료는 회사명·단지명·생산품·주소뿐(종업원 수·전화·면적 없음)
+const FAC_URL = "https://raw.githubusercontent.com/daonpartners/boit/e4da9ad378e7f52a38e6ad2fb2fb7c77fc8993de/factory_kicox_20251231.tsv.gz";
+let facLines: string[] | null = null;
+async function facLoad(b: Record<string, any>, uid: string) {
+  const { data: adm } = await db.from("boit_admin").select("user_id").eq("user_id", uid).maybeSingle();
+  if (!adm) return json({ error: "forbidden" }, 403);
+  if (!facLines) { const r = await fetch(FAC_URL); if (!r.ok || !r.body) return json({ error: "src", status: r.status }); facLines = (await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text()).split("\n").filter(Boolean); }
+  const start = Math.max(0, parseInt(b.start) || 0), n = Math.min(30000, parseInt(b.n) || 20000);
+  const rows = facLines.slice(start, start + n).map((l) => { const [no, nm, cx, pr, ad, sd, g] = l.split("\t"); return { src: "kicox2025", src_no: Number(no), name: nm, complex: cx || null, product: pr || null, addr: ad, sido: sd, gu: g, base_date: "2025-12-31" }; });
+  for (let i = 0; i < rows.length; i += 2000) { const { error } = await db.from("boit_factory").upsert(rows.slice(i, i + 2000), { onConflict: "src,src_no" }); if (error) return json({ error: "db", message: error.message, at: start + i }); }
+  return json({ ok: true, next: start + rows.length, total: facLines.length, done: start + rows.length >= facLines.length });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return json({ ok: true });
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -981,6 +999,7 @@ Deno.serve(async (req) => {
   if (b.action === "elev") return await elev(b, user.id);
   if (b.action === "diag") return await diag(b, user.id);
   if (b.action === "factory") return await factory(b, user.id);
+  if (b.action === "facload") return await facLoad(b, user.id);
   if (b.action === "bldg") return await bldg(b, user.id);
   if (b.action === "spb") return await spb(b, user.id);
   if (b.action === "accom") return await accom(b, user.id);
