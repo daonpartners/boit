@@ -368,14 +368,14 @@ const st=document.createElement("style"); st.textContent=DOC_CSS+`.ad-dstart{bor
 window.AIDOC={draw};
 /* 예시 미리보기 (2026-12-04): 만들 것 3가지 · 제안서 꾸미기 — 가상 고객(홍길동·○○손보 등)으로 만든 그림 */
 (function(){
-  const SMP={rm:["기존 보험 정리 요약 (A4 2장)",["rm1","rm2"]],cmp:["제안 2개 비교표 (A4 가로 1장)",["cmp"]],ai:["AI 비교제안서 (워드·PDF)",["ai"]],deco:["제안서 꾸미기 — 형광펜·동그라미·메모 예시",["deco"]]};
+  const SMP={rm:["기존 보험 정리 요약 (A4 2장)",["rm1","rm2"]],cmp:["제안 2개 비교표 (A4 가로 1장)",["cmp"]],ai:["AI 비교제안서 (워드·PDF)",["ai"]],deco:["제안서 꾸미기 — 형광펜·동그라미·화살표·메모·스티커 예시",["deco"]]};
   const st=document.createElement("style"); st.textContent=`.ad-mode .ad-smp,.ad-smp{font-style:normal;display:inline-flex;margin-top:0;color:inherit;align-items:center;justify-content:center;width:26px;height:26px;margin-left:6px;border-radius:7px;border:1px solid var(--line,#E4E7EC);background:#fff;font-size:13px;vertical-align:middle;cursor:zoom-in}.ad-smp:hover{background:#EEF6F3;border-color:#1F6F5C}
 .smp-ov{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.72);display:flex;flex-direction:column;align-items:center;padding:18px 12px;overflow:auto}
 .smp-hd{width:min(920px,100%);display:flex;align-items:center;justify-content:space-between;color:#fff;margin-bottom:10px;gap:10px}.smp-hd b{font-size:16px}.smp-hd small{opacity:.8;font-size:12.5px;margin-left:8px}
 .smp-hd button{height:34px;padding:0 14px;border-radius:8px;border:0;background:#fff;color:#111;font-weight:700;cursor:pointer}
 .smp-ov img{width:min(920px,100%);height:auto;background:#fff;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.3);margin-bottom:12px}`; document.head.appendChild(st);
   function open(k){ const v=SMP[k]; if(!v) return; const o=document.createElement("div"); o.className="smp-ov"; o.setAttribute("role","dialog");
-    o.innerHTML=`<div class="smp-hd"><div><b>${v[0]}</b><small>예시 · 가상 고객 자료</small></div><button type="button">닫기 ✕</button></div>`+v[1].map(f=>`<img src="img/samples/${f}.jpg?v=1" alt="${v[0]} 예시">`).join("");
+    o.innerHTML=`<div class="smp-hd"><div><b>${v[0]}</b><small>예시 · 가상 고객 자료</small></div><button type="button">닫기 ✕</button></div>`+v[1].map(f=>`<img src="img/samples/${f}.jpg?v=2" alt="${v[0]} 예시">`).join("");
     const close=()=>{ o.remove(); document.removeEventListener("keydown",esc1); }, esc1=e=>{ if(e.key==="Escape") close(); };
     o.addEventListener("click",e=>{ if(e.target===o||e.target.closest(".smp-hd button")) close(); }); document.addEventListener("keydown",esc1); document.body.appendChild(o); }
   window.boitSample=open;
