@@ -122,7 +122,7 @@
     if (a.k === "line" || a.k === "arrow") {
       const ar = shapeAr(k), dx = a.x2 - a.x, dy = (a.y2 - a.y) * ar, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
       const head = a.k === "arrow" ? `<i class="dc-ah" style="border-left:${(a.lw * 4.2).toFixed(2)}cqw solid ${a.c};border-top:${(a.lw * 2.4).toFixed(2)}cqw solid transparent;border-bottom:${(a.lw * 2.4).toFixed(2)}cqw solid transparent;margin-top:-${(a.lw * 2.4).toFixed(2)}cqw"></i>` : "";
-      return `<div class="dc-a dc-sh ln" data-dck="${k}" style="left:${pct(a.x)};top:${pct(a.y)};width:${pct(len)};transform:rotate(${ang.toFixed(2)}deg)"><i class="dc-lb2" style="height:${a.lw}cqw;margin-top:-${(a.lw / 2).toFixed(3)}cqw;background:${a.c};${a.k === "arrow" ? `right:${(a.lw * 3.6).toFixed(2)}cqw` : ""}"></i>${head}${tools}</div>`;
+      return `<div class="dc-a dc-sh ln" data-dck="${k}" style="left:${pct(a.x)};top:${pct(a.y)};width:${pct(len)};transform:rotate(${ang.toFixed(2)}deg)"><i class="dc-lb2" style="height:${a.lw}cqw;margin-top:-${(a.lw / 2).toFixed(3)}cqw;background:${a.c};${a.k === "arrow" ? `right:${(a.lw * 3.6).toFixed(2)}cqw` : ""}"></i>${head}${tools}${tools ? `<span class="dc-le s" data-dcle="${k}" data-end="1" title="끝점 끌기"></span><span class="dc-le e" data-dcle="${k}" data-end="2" title="끝점 끌기"></span>` : ""}</div>`;
     }
     return `<div class="dc-a dc-sh box" data-dck="${k}" style="left:${pct(a.x)};top:${pct(a.y)};width:${pct(a.w)};height:${pct(a.h)};${a.rot ? `transform:rotate(${a.rot}deg);` : ""}"><i class="dc-sb" style="border:${a.lw}cqw solid ${a.c};${a.k === "ell" ? "border-radius:50%;" : a.k === "rrect" ? "border-radius:2cqw;" : a.k === "brk" ? `border-left:none;border-radius:0 1.4cqw 1.4cqw 0;` : "border-radius:.4cqw;"}"></i>${tools}<span class="dc-rs" data-dcrs="${k}" data-two="1" title="크기 조절"></span>${tools ? `<span class="dc-rot" data-dcsrot="${k}" title="끌어서 돌리기">↻</span>` : ""}</div>`;
   }
@@ -308,6 +308,7 @@
     const key = t.closest(".dc-pw").dataset.dcp;
     const x = t.closest("[data-dcx]"); if (x) { e.preventDefault(); delAnn(x.dataset.dcx); return; }
     /* 스티커: 몸통 끌기 = 옮기기, 오른쪽 아래 점 = 크기, 위쪽 ↻ = 돌리기 (2026-12-05) */
+    const le = t.closest("[data-dcle]"); if (le) { e.preventDefault(); const el = le.closest(".dc-a"); $$(".dc-a.sel").forEach(o => o !== el && o.classList.remove("sel")); el.classList.add("sel"); ACT = { mode: "lend", pg, key, k: le.dataset.dcle, el, end: le.dataset.end }; return; }
     const rh = t.closest("[data-dcsrot]"); if (rh) { e.preventDefault(); const el = rh.closest(".dc-a"); $$(".dc-a.sel").forEach(o => o !== el && o.classList.remove("sel")); el.classList.add("sel"); const r = el.getBoundingClientRect(); ACT = { mode: "srot", pg, key, k: el.dataset.dck, el, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; return; }
     const stkEl = S.tool !== "erase" && t.closest(".dc-tx.stk");
     if (stkEl) { e.preventDefault(); $$(".dc-a.sel").forEach(o => o !== stkEl && o.classList.remove("sel")); stkEl.classList.add("sel"); const k = stkEl.dataset.dck, r = stkEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -341,6 +342,7 @@
     else if (ACT.mode === "resize") { ACT.el.style.width = pct(Math.max(4, Math.min(100, ACT.ow + x - ACT.px))); if (ACT.two) ACT.el.style.height = pct(Math.max(1, Math.min(100, ACT.oh + y - ACT.py))); }
     else if (ACT.mode === "shape") { const a = shapeOf(ACT, x, y); ACT.tmp.innerHTML = a ? shapeHtml(a, ACT.key + ":t", "") : ""; }
     else if (ACT.mode === "erase") eraseAt(e);
+    else if (ACT.mode === "lend") { const q = ACT.k.split(":").map(Number), a = S.docs[q[0]].pages[q[1]].ann[q[2]]; if (a) { const cx = Math.max(0, Math.min(100, x)), cy = Math.max(0, Math.min(100, y)); if (ACT.end === "1") { a.x = cx; a.y = cy; } else { a.x2 = cx; a.y2 = cy; } const ar = shapeAr(ACT.k), dx = a.x2 - a.x, dy = (a.y2 - a.y) * ar; ACT.el.style.left = pct(a.x); ACT.el.style.top = pct(a.y); ACT.el.style.width = pct(Math.hypot(dx, dy)); ACT.el.style.transform = `rotate(${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(2)}deg)`; } }
     else if (ACT.mode === "ssize") { const d = Math.hypot(e.clientX - ACT.cx, e.clientY - ACT.cy); const v = Math.round(Math.max(2, Math.min(40, ACT.s0 * d / ACT.d0)) * 10) / 10; ACT.el.style.fontSize = v + "cqw"; ACT.s = v; }
     else if (ACT.mode === "srot") { let g = Math.atan2(e.clientY - ACT.cy, e.clientX - ACT.cx) * 180 / Math.PI + 90; g = ((g + 540) % 360) - 180; if (Math.abs(g) < 5) g = 0; g = Math.round(g); ACT.el.style.transform = g ? `rotate(${g}deg)` : ""; ACT.rot = g; }
   });
@@ -515,7 +517,7 @@
 .dc-tx.bub{padding:.5em .8em;border-radius:1.1em;border:.3cqw solid #d6336c;max-width:none;--bc:#d6336c}
 .dc-tx.bub::after{content:"";position:absolute;left:1.4em;bottom:-.95em;border-style:solid;border-width:1em .55em 0 .25em;border-color:var(--bc) transparent transparent transparent}
 .dc-tx.memo:hover>.dc-rs,.dc-tx.bub:hover>.dc-rs,.dc-tx.memo:focus-within>.dc-rs,.dc-tx.bub:focus-within>.dc-rs,.dc-sh:hover>.dc-rs{display:block}
-.dc-sh{pointer-events:none}.dc-ov.tool-move .dc-sh,.dc-ov.tool-erase .dc-sh,.dc-ov.tool-shape .dc-sh.box,.dc-sh.box.sel{pointer-events:auto;cursor:move}.dc-sh .dc-h,.dc-sh .dc-x,.dc-sh .dc-rs,.dc-sh .dc-rot{pointer-events:auto}
+.dc-sh{pointer-events:none}.dc-ov.tool-move .dc-sh,.dc-ov.tool-erase .dc-sh,.dc-ov.tool-shape .dc-sh,.dc-sh.sel{pointer-events:auto;cursor:move}.dc-ov.tool-shape .dc-sh.ln::before,.dc-sh.ln.sel::before{content:"";position:absolute;left:0;right:0;top:-1.2cqw;height:2.4cqw}.dc-le{display:none;position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:#fff;border:2.5px solid #1c7ed6;box-sizing:border-box;cursor:crosshair;pointer-events:auto;touch-action:none;z-index:2}.dc-le.s{left:-7px}.dc-le.e{right:-7px}.dc-sh.ln:hover>.dc-le,.dc-sh.ln.sel>.dc-le{display:block}.dc-out .dc-le{display:none!important}.dc-sh.ln.sel{outline:none}.dc-sh .dc-h,.dc-sh .dc-x,.dc-sh .dc-rs,.dc-sh .dc-rot{pointer-events:auto}
 .dc-sh.box .dc-sb{position:absolute;inset:0;box-sizing:border-box}.dc-sh.ln{height:0;transform-origin:0 0}.dc-sh.ln:hover{outline:none}
 .dc-sh.ln .dc-lb2{position:absolute;left:0;right:0;top:0}.dc-sh.ln .dc-ah{position:absolute;right:0;top:0;width:0;height:0}
 .dc-ov.tool-move .dc-sh.ln::before,.dc-ov.tool-erase .dc-sh.ln::before{content:"";position:absolute;left:0;right:0;top:-1.2cqw;height:2.4cqw}
