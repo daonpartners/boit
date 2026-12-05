@@ -1597,7 +1597,7 @@ section[data-view="claim"] .cl-g .cl-addr{grid-column:1/-1}
     <section data-view="claim" hidden>
       <div class="row between">
         <div><h1>보험금 청구하기</h1></div>
-        <div class="row"><button class="btn" type="button" id="cl-new" title="입력한 내용을 모두 지우고 처음부터">↺ 새 청구</button><button class="btn" type="button" id="cl-link">고객 청구 링크 보내기</button><button class="btn" type="button" id="cl-guide">이용 방법</button><button class="btn" type="button" id="cl-forms">청구 서식·필요서류</button><b id="clock" hidden>00:00</b></div>
+        <div class="row"><button class="btn" type="button" id="cl-new" title="입력한 내용을 모두 지우고 처음부터">↺ 새 청구</button><button class="btn" type="button" id="cl-link">고객 직접 청구 링크</button><button class="btn" type="button" id="cl-guide">자주 묻는 질문</button><button class="btn" type="button" id="cl-forms">청구 서식·필요서류</button><b id="clock" hidden>00:00</b></div>
       </div>
       <ol class="steps" id="steps" style="margin-top:14px">
         <li><i>1</i>보험사</li><li><i>2</i>고객정보</li><li><i>3</i>사고정보</li><li><i>4</i>필요서류</li><li><i>5</i>팩스번호</li><li><i>6</i>발송</li>
@@ -2842,7 +2842,7 @@ document.addEventListener("click",e=>{
     $("#info-body").innerHTML=`<div class="ccform" style="text-align:center"><b>접수 완료</b><p class="note">${esc(name)}님의 보험금 청구가 접수되었습니다. ${ins.some(id=>insBy(id).virtual||insBy(id).manual)?"팩스번호 입력이 필요한 보험사는 담당 설계사가 번호를 확인한 뒤 보냅니다.":""}</p><button class="btn" type="button" data-go="history">(설계사 화면) 청구내역에서 확인</button></div>`; return; }
 });
 document.addEventListener("input",e=>{ if(e.target.id==="lk-name") updLink(); if(e.target.id==="lk-phone"||e.target.id==="cc-phone") e.target.value=fmtPhone(e.target.value); if(e.target.id==="cc-rrn") e.target.value=fmtRrn(e.target.value); });
-function showGuide(){ infoDlg("보잇 보험금 청구 이용 방법",GUIDE.map(([q,a],i)=>`<div class="panel" style="padding:12px"><b>${String(i+1).padStart(2,"0")} ${q}</b><p class="note" style="margin:6px 0 0;line-height:1.6">${a}</p></div>`).join("")); }
+function showGuide(){ infoDlg("보험금 청구 자주 묻는 질문",GUIDE.map(([q,a],i)=>`<div class="panel" style="padding:12px"><b>${String(i+1).padStart(2,"0")} ${q}</b><p class="note" style="margin:6px 0 0;line-height:1.6">${a}</p></div>`).join("")); }
 /* 보험사별 서식 내려받기 (대표 제공 원본, 2026-10-15) — 서류 종류별로 필요서류 항목 아래에 표시 */
 const DLDOC={
   tooth:{t:"치과치료확인서 (치과에서 작성)",f:[["KB손해보험","dental_kb.pdf"],["메리츠화재","dental_meritz.pdf"],["DB손해보험","dental_db.pdf"],["삼성화재","dental_samsung.pdf"],["현대해상","dental_hyundai.pdf"],["롯데손해보험","dental_lotte.pdf"],["NH농협손해보험","dental_nh.pdf"],["흥국화재","dental_heungkuk.pdf"],["라이나손해보험","dental_lina.pdf"]]},
@@ -6293,10 +6293,10 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 <script src="apply-admin.js?v=28"></script>
 <script src="claimest.js?v=13"></script>
 <script src="claimpick.js?v=11"></script>
-<script src="claimlink.js?v=16"></script>
+<script src="claimlink.js?v=17"></script>
 <script src="claimkeep.js?v=3"></script>
 <script src="custstatus.js?v=1"></script>
-<script src="core-ux.js?v=12"></script>
+<script src="core-ux.js?v=13"></script>
 <script src="home2.js?v=7"></script>
 <script src="leadstat.js?v=2"></script>
 <script src="onboard-hp.js?v=2"></script>
