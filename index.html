@@ -1271,7 +1271,7 @@ section[data-view="claim"] .cl-g .cl-addr{grid-column:1/-1}
 <div id="pre" class="pre">
   <header class="pre-top">
     <button class="brand" data-pre="landing" aria-label="보잇 첫 화면"><span class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 30V72H80M44 30V72M22 51H44" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="64" cy="48" r="15" fill="none" stroke="var(--logo-acc,#9FDCC8)" stroke-width="9"/></svg></span><span class="bt"><b>보잇<span>BOIT</span></b><small>보험영업을 돕고, 고객과 설계사를 잇다</small></span></button>
-    <div class="row top-act"><button class="btn lp-link app-inst" data-always type="button">앱 다운로드</button><button class="btn lp-link" data-pre="pricing">이용요금</button><button class="btn lp-link" data-pre="login">로그인</button><button class="btn primary" data-pre="signup">무료 회원가입</button></div>
+    <div class="row top-act"><button class="btn lp-link app-inst" data-always type="button">앱 다운로드</button><button class="btn lp-link" data-pre="pricing">이용요금</button><button class="btn lp-link" data-pre="login">로그인</button><button class="btn primary" data-pre="signup">회원가입 (일시 중단)</button></div>
   </header>
 
   <section data-pre-view="landing" class="lp">
@@ -1286,7 +1286,7 @@ section[data-view="claim"] .cl-g .cl-addr{grid-column:1/-1}
           <li><span class="cn">3</span><div><b>고객을 잇는 영업</b><p>상담신청 링크로 들어온 고객은 가망고객으로 자동 등록되고, 생일·만기 문자와 안부 카드는 내 번호로 보냅니다.</p></div></li>
         </ol>
         <p class="lp-why"><span>청구·조회·영업을 한 요금으로</span><span>청구 서류 암호화 보관 · 3개월 뒤 자동 파기</span><span>카카오 공식 방식만 사용</span></p>
-        <div class="lp-cta"><button class="btn primary lp-big" data-pre="signup">무료 회원가입</button><button class="lnk lp-try" type="button" data-demo="home">가입 없이 둘러보기 →</button><button class="btn lp-app app-inst" data-always type="button"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>앱 다운로드</button></div>
+        <div class="lp-cta"><button class="btn primary lp-big" data-pre="signup">회원가입 (일시 중단)</button><button class="lnk lp-try" type="button" data-demo="home">가입 없이 둘러보기 →</button><button class="btn lp-app app-inst" data-always type="button"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>앱 다운로드</button></div>
         <p class="lp-fine">시범 운영 기간에는 무료입니다 · 카드 등록 없이 가입</p>
       </div>
       <div class="lp-stage" aria-hidden="true">
@@ -1329,7 +1329,7 @@ section[data-view="claim"] .cl-g .cl-addr{grid-column:1/-1}
         <div><b>🗑️ 청구 서류 자동 파기</b><p>보험금 청구 서류는 암호화 보관 후 기간이 지나면 자동으로 지웁니다.</p></div></div></div>
       <div class="lp-end rv">
         <div><h2>지금 무료로 가입해 보세요</h2><p>가입은 이메일만 있으면 1분이면 끝납니다.</p></div>
-        <button class="btn primary lp-big" data-pre="signup">무료 회원가입</button>
+        <button class="btn primary lp-big" data-pre="signup">회원가입 (일시 중단)</button>
       </div>
     </div>
   </section>
@@ -1376,7 +1376,9 @@ section[data-view="claim"] .cl-g .cl-addr{grid-column:1/-1}
   </section>
 
   <section data-pre-view="signup" hidden>
-    <form class="panel auth" id="f-signup">
+    <!-- 2026-12-05 대표 지시: 신규 회원가입 잠시 막음 (SIGNUP_CLOSED). 다시 열 때 SIGNUP_CLOSED=false 로 바꾸고 이 안내 상자를 지움 -->
+    <div class="panel auth" id="su-closed"><h1>회원가입 일시 중단</h1><p style="margin:0">지금은 <b>신규 회원가입을 잠시 받지 않습니다.</b><br>이미 가입하신 분은 로그인해 주세요.</p><div class="row" style="gap:8px;margin-top:6px"><button class="btn primary" type="button" data-pre="login">로그인</button><button class="btn" type="button" data-pre="landing">처음 화면</button></div></div>
+    <form class="panel auth" id="f-signup" hidden>
       <h1>회원가입</h1>
       <p class="note" style="margin:-8px 0 4px">이메일·비밀번호 입력 후 휴대폰 인증까지 1분이면 됩니다. 시범 기간에는 무료입니다.</p>
       <div class="field"><label for="su-email">이메일 (아이디)</label><input id="su-email" type="email" autocomplete="off"></div>
@@ -3627,6 +3629,7 @@ $("#imp-go").onclick=async()=>{
    (이전: 2026-10-29 기본 19,900·프리미엄 49,900·그로우 9,900, 초과 1건 550원) */
 const CLAIM={maxPages:10,over:440,look:550}; /* 2026-12-03 대표 결정: 넘는 팩스 1건 440원 (1건 = 보험사 1곳 · 10장까지, 넘으면 1건 추가) */
 /* 2026-12-03 대표 결정: 베이직 포함량 팩스 월 20건·조회 월 10건 (이전 40·20) / 오픈 특가 ~2027-02-28(결제일, 한국시간) · 3/1부터 정가. 할인 전 가격을 '종전가격'처럼 줄 긋지 않고 '3/1부터 정가'로만 안내 (표시광고법) */
+window.SIGNUP_CLOSED=true; /* 2026-12-05 대표 지시: 신규 회원가입 일시 중단 (화면 안내 + 가입 요청 차단). 서버 쪽은 Supabase 인증 설정 Allow new users to sign up 끄기 */
 const OPEN_END="2027-02-28";
 const isOpen=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10)<=OPEN_END;
 const PRICE={m:19900,y:199000,mR:22900,yR:229000};
@@ -5076,7 +5079,7 @@ document.addEventListener("submit",async e=>{ if(!CLOUD.on||!CLOUD.sb) return; c
     const {data,error}=await CLOUD.sb.auth.signInWithPassword({email:em,password:pw});
     if(error){ m.textContent=/confirm/i.test(error.message)?"가입 확인 메일의 링크를 먼저 눌러 주세요.":"이메일 또는 비밀번호가 맞지 않습니다."; return; }
     $("#lg-pw").value=""; m.textContent=""; if(!phoneDone(data.user)){ showPhone(data.user); return; } if(await cloudLogin(data.user)){ if(PAY.pending){ completePay(); return; } enterApp(window.START_VIEW||"home"); } return; }
-  if(f.id==="f-signup"){ e.preventDefault(); e.stopImmediatePropagation(); const m=$("#su-msg"), em=$("#su-email").value.trim(), pw=$("#su-pw").value, name=$("#su-name").value.trim(), ph=$("#su-phone").value;
+  if(f.id==="f-signup"){ e.preventDefault(); e.stopImmediatePropagation(); if(window.SIGNUP_CLOSED){ $("#su-msg").textContent="지금은 신규 회원가입을 받지 않습니다."; return; } const m=$("#su-msg"), em=$("#su-email").value.trim(), pw=$("#su-pw").value, name=$("#su-name").value.trim(), ph=$("#su-phone").value;
     if(!/^\S+@\S+\.\S+$/.test(em)) return m.textContent="이메일 형식을 확인하세요."; if(!name) return m.textContent="이름을 입력하세요.";
     if(!phoneOk(ph)) return m.textContent="휴대폰번호 형식을 확인하세요."; if(pw.length<8) return m.textContent="비밀번호는 8자 이상입니다.";
     if(!$("#su-a1").checked||!$("#su-a2").checked) return m.textContent="필수 동의 2개를 체크해 주세요.";
