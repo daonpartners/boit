@@ -460,6 +460,7 @@ async function licMatch(rows: any[], sido: string, gu: string) {
       const open = c.find((f) => /영업|정상/.test(f.stts)), hyu = c.find((f) => /휴업/.test(f.stts)), cl = c.find((f) => /폐업|취소|말소|만료/.test(f.stts));
       const pick = open || hyu || cl; if (!pick) continue;
       x.bs = (open ? "영업" : hyu ? "휴업" : "폐업") + "(인허가)"; if (!open && !hyu && pick.close_ymd) x.bsEnd = pick.close_ymd; x.bsSrc = "lic";
+      if (pick.lcpmt_ymd) x.licYmd = pick.lcpmt_ymd; // 인허가일자(구청)
       out.matched++;
     }
     out.ok = true;
@@ -664,10 +665,26 @@ Deno.serve(async (req) => {
       j.data = j.data.filter((x: any) => { if (!keepRow(x)) return false; const k = [x.bldg_nm, x.bplc_addr, x.insrnc_end_ymd, x.tpbiz_se_cd].join("|"); if (seen.has(k)) return false; seen.add(k); return true; });
       j.matchCount = Math.max(j.data.length, j.matchCount - (n0 - j.data.length)); }
     let rows = j.data.map((x: any) => ({
-      name: String(x.bldg_nm || "").trim(), addr: String(x.bplc_addr || "").trim(), brno: String(x.brno || "").replace(/\D/g, ""),
+      sn: String(x.bldg_sn || "").trim(), name: String(x.bldg_nm || "").trim(), addr: String(x.bplc_addr || "").trim(), brno: String(x.brno || "").replace(/\D/g, ""),
       biz: String(x.tpbiz_se_nm || "").trim(), st: x.biz_stts ? String(x.biz_stts) : "", tp: String(x.tpbiz_se_cd || ""), start: String(x.insrnc_bgng_ymd || "").trim(), end: String(x.insrnc_end_ymd || "").trim(),
     }));
     let total = j.matchCount ?? 0, capped = false;
+    // 2026-12-06 대표 요청: 신규 대상의 현재 재난배상 가입 기록 확인 — 같은 지역 insrInfo(가입시설물보험정보)를 받아 시설번호(bldg_sn) 또는 상호+도로명주소로 맞춤
+    let insChk: boolean | null = null;
+    if (mode === "new" && rows.length) {
+      const keepPath = path; path = "/insrInfo"; q.delete("cond[insrnc_end_ymd::GTE]"); q.delete("cond[insrnc_end_ymd::LTE]");
+      const ip = []; for (const cd of conds) ip.push(await one(cd)); path = keepPath;
+      const ok = ip.filter((x) => x.j); insChk = ok.length === ip.length;
+      const bySn = new Map<string, any>(), byNm = new Map<string, any>();
+      const later = (m: Map<string, any>, k: string, v: any) => { if (!k) return; const o = m.get(k); if (!o || String(v.insrnc_end_ymd || "") > String(o.insrnc_end_ymd || "")) m.set(k, v); };
+      for (const v of ok.flatMap((x) => x.j.data)) { if (!keepRow(v)) continue; later(bySn, String(v.bldg_sn || "").trim(), v); const rk = roadKey(v.bplc_addr); if (rk) later(byNm, nmKey(v.bldg_nm) + "|" + rk, v); }
+      const today = ymd(new Date());
+      for (const x of rows) {
+        const rk = roadKey(x.addr); const v = bySn.get(x.sn) || (rk ? byNm.get(nmKey(x.name) + "|" + rk) : null);
+        if (v) { x.insS = String(v.insrnc_bgng_ymd || "").trim(); x.insE = String(v.insrnc_end_ymd || "").trim(); x.ins = x.insE >= today ? "가입" : "만료"; }
+        else if (insChk) x.ins = "기록 없음";
+      }
+    }
     if (mode === "lapse") { const n0 = rows.length; rows = rows.filter((x: any) => !/폐업|휴업/.test(x.st)); total -= n0 - rows.length; }
     // 2026-12-05 대표 지시: 휴·폐업 확인 — 쪽을 나누기 전에 목록 전체를 국세청에 조회해서 폐업은 빼고, 휴업은 선택(bsf)에 따라 뺌
     //   bsf: all = 휴업 포함 · nohyu = 휴업 빼기 · open = 국세청 '계속사업자'만 (사업자번호 없는 곳도 빠짐)
@@ -689,7 +706,12 @@ Deno.serve(async (req) => {
     if (sorted) {
       const pri = (c: string) => ({ "05": 0, "06": 1, "14": 1, "21": 1 } as Record<string, number>)[c] ?? 5;
       if (mode === "expire") rows.sort((a: any, b: any) => (a.end || "99999999").localeCompare(b.end || "99999999") || a.name.localeCompare(b.name, "ko"));
-      else if (mode === "renew") rows.sort((a: any, b: any) => (b.end || "").localeCompare(a.end || "") || a.name.localeCompare(b.name, "ko")); // 최근에 만기 지난 곳 먼저
+      else if (mode === "renew") { // 2026-12-05: 공공데이터에 2025년 이후 시작 계약이 반영되지 않아(아산 확인: 0건) 대부분 실제로는 매년 갱신 중 → 마지막 만기일의 월·일 = 매년 갱신일로 보고 다음 갱신 예상일이 가까운 순
+        const t = ymd(new Date()); const nx = (e: string) => { if (!/^\d{8}$/.test(e)) return "99999999"; const md = e.slice(4); let d = t.slice(0, 4) + md; if (d < t) d = String(+t.slice(0, 4) + 1) + md; return d; };
+        for (const x of rows) x.next = nx(x.end || "");
+        rows.sort((a: any, b: any) => a.next.localeCompare(b.next) || a.name.localeCompare(b.name, "ko"));
+      }
+      else if (mode === "new") rows.sort((a: any, b: any) => (b.licYmd || "").localeCompare(a.licYmd || "") || pri(a.tp) - pri(b.tp) || a.name.localeCompare(b.name, "ko")); // 2026-12-06: 인허가일 최근 순(진짜 새 가게 먼저)
       else rows.sort((a: any, b: any) => pri(a.tp) - pri(b.tp) || a.biz.localeCompare(b.biz, "ko") || a.name.localeCompare(b.name, "ko"));
       capped = total > n1; total = rows.length;
       rows = rows.slice((page - 1) * PER, page * PER);
@@ -699,7 +721,7 @@ Deno.serve(async (req) => {
       for (let i = 0; i < rows.length; i += 10) phones.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(x.name, x.addr)))); // 10개씩 나눠 요청
       rows = rows.map((x: any, i: number) => ({ ...x, tel: phones[i] }));
     }
-    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk, closed, bsSum, bsf, licOk: lic.ok, licMsg: lic.msg, licPending: lic.pending, licPct: lic.pct, rgn: pre ? pre.join("·") : "" });
+    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk, closed, bsSum, bsf, insChk, licOk: lic.ok, licMsg: lic.msg, licPending: lic.pending, licPct: lic.pct, rgn: pre ? pre.join("·") : "" });
   } catch (_) {
     return json({ error: "upstream", message: "공공데이터포털에 연결하지 못했습니다. 잠시 후 다시 조회하세요." });
   }

@@ -590,10 +590,10 @@ function vTalk(){
 const SIDO=["서울특별시","부산광역시","대구광역시","인천광역시","광주광역시","대전광역시","울산광역시","세종특별자치시","경기도","강원특별자치도","충청북도","충청남도","전북특별자치도","전라남도","경상북도","경상남도","제주특별자치도"];
 const DTP=[["","업종 전체"],["05","음식점"],["06","숙박업"],["14","관광숙박업"],["21","농어촌민박"],["02","주유소"],["07","물류창고"],["08","공동주택"],["03","장례식장"],["01","지하상가"],["04","여객자동차터미널"],["19","전시시설"]];
 /* 2026-12-05: 행안부 API 4종 — 만기 임박(insrInfo) · 갱신 안 됨(renewFacilInfo: 마지막 보험 만기가 지났는데 갱신 기록 없음) · 신규 대상(newFacilInfo: 새로 인허가, 첫 가입 필요) · 미가입(closeBizStatus) */
-const DMODE=[["expire","만기 임박"],["renew","갱신 안 됨"],["new","신규 대상"],["lapse","미가입"]];
+const DMODE=[["expire","만기 임박"],["renew","갱신 시기"],["new","신규 대상"],["lapse","미가입"]];
 const DNOTE={expire:"보험 종료일이 다가오는 의무가입 시설 · <b>공공데이터에 가입 정보가 등록된 곳만</b> 나옵니다 — 기간을 넓혀 보세요.",
-  renew:"<b>마지막 보험 만기가 지났는데 갱신 가입 기록이 없는 시설</b> · 최근에 만기 지난 곳 먼저 · 다른 보험사로 옮겼거나 행정 반영이 늦을 수 있으니 <b>가입 여부를 먼저 확인</b>하세요.",
-  new:"<b>새로 인허가를 받아 처음 가입해야 하는 시설</b> · 음식점·숙박 등은 인허가 후 30일 안에 가입해야 합니다.",
+  renew:"<b>공공데이터에 마지막 보험 만기만 남아 있는 시설</b> · 대부분은 매년 갱신하고 있으나 공공데이터에 새 계약이 반영되지 않은 곳입니다(아산 확인: 2025년 이후 시작한 계약이 0건) · 마지막 만기일과 같은 날짜가 <b>매년 갱신일일 가능성이 높아</b> 갱신 예상일이 가까운 순으로 보여 줍니다 · 실제 보험사·만기는 사장님께 확인하세요.",
+  new:"<b>가입 대상인데 행안부에 재난배상 가입 기록이 없는 시설</b>(행안부 '신규가입대상') · 이름과 달리 새 가게만이 아닙니다 — 인허가일이 오래된 곳도 섞여 있어 <b>인허가일 최근 순</b>으로 보여 줍니다 · 공공데이터에 최근 계약이 늦게 반영되므로 가입 여부는 사장님께 확인하세요.",
   lapse:"가입이 확인되지 않은 의무가입 시설 · 행정 반영이 늦을 수 있으니 <b>가입 여부를 먼저 확인</b>하세요."};
 const DS={mode:"expire",bsf:"all",sido:"",gu:"",road:"",tp:"",days:60,page:1,res:null,busy:false,msg:""};
 const ymd8=s=>/^\d{8}$/.test(s||"")?s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6):"";
@@ -651,7 +651,7 @@ function disOut(){
     .xl td.n{color:#8a958f;text-align:right;width:1%}.xl td.c,.xl th.c{width:1%;text-align:center}
     .xl td.addr{white-space:normal;min-width:220px}.xl .sv{color:#0f7a5f;font-weight:700}
   </style>
-  <div class="panel"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${mlab} ${Number(r.total||0).toLocaleString()}곳</b><span class="note">${r.mode==="expire"?"만기일 가까운 순":r.mode==="renew"?"최근 만기 지난 순":"음식점·숙박 먼저"}${r.rgn?" · 지역 전체(법정동코드 "+E(r.rgn)+")":""} · ${r.page} / ${last}쪽 · 오늘 남은 조회 ${r.left}회</span></div>
+  <div class="panel"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${mlab} ${Number(r.total||0).toLocaleString()}곳</b><span class="note">${r.mode==="expire"?"만기일 가까운 순":r.mode==="renew"?"갱신 예상일 가까운 순":r.mode==="new"?"인허가일 최근 순":"음식점·숙박 먼저"}${r.rgn?" · 지역 전체(법정동코드 "+E(r.rgn)+")":""} · ${r.page} / ${last}쪽 · 오늘 남은 조회 ${r.left}회</span></div>
     ${r.bsSum?`<div class="note" style="margin-top:6px">휴·폐업 확인(국세청·구청 인허가): <span class="pill ok">계속 ${r.bsSum.open}</span> <span class="pill warn">휴업 ${r.bsSum.hyu}${r.bsf!=="all"?" (뺌)":""}</span> <span class="pill ex">폐업 ${r.bsSum.closed} (뺌)</span> <span class="note">확인 불가 ${r.bsSum.none}${r.bsf==="open"?" (뺌)":""}</span>${r.bsOk===false?" · 국세청 조회 실패":""}${r.bsSum.licTried?` · 사업자번호 없는 ${r.bsSum.licTried}곳 중 ${r.bsSum.licMatched}곳 구청 인허가로 확인`:""}${r.licMsg?` · <b>${E(r.licMsg)}</b>`:""}</div>`:""}
   ${r.capped?`<p class="note" style="margin:6px 0 0">결과가 많아 앞쪽 ${Number(r.total).toLocaleString()}곳만 정렬했습니다. 시·군·구나 도로명으로 좁혀 보세요.</p>`:""}
   <div class="row" style="margin:10px 0 8px;gap:8px;flex-wrap:wrap;align-items:center">
@@ -659,19 +659,19 @@ function disOut(){
     <button class="btn" type="button" id="ds-xls">엑셀로 받기 (이 쪽 ${r.rows.length}곳)</button>
     <span class="note">전화번호: ${r.tel===false?"자동 연결 준비 중 — [지도]로 확인":"카카오 지도 등록 번호(없으면 빈칸)"} · 영업상태: ${r.bsOk===false?"국세청 조회 사용 신청 필요":"사업자번호 → 국세청, 없으면 구청 인허가(상호+주소 일치할 때만)"} · 대표자명은 공개 자료가 없어 방문 시 확인</span>
   </div>
-  <div class="xl-wrap"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="ds-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>상호</th><th>주소</th><th>전화</th><th style="width:170px">사업자번호</th><th>영업상태</th>${ex?`<th>${r.mode==="renew"?"마지막 보험 만기":"보험 만기"}</th>`:""}<th>저장</th></tr></thead><tbody>
-  ${r.rows.map((x,i)=>{ const k=x.name+"|"+x.addr, sv=saved.has(k); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-dsel="${i}"${DS.sel.has(i)?" checked":""} aria-label="${E(x.name)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td><b>${E(x.name)}</b><span class="sub">${E(x.biz)}</span></td><td>${E(x.addr)}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:`<a class="note" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td class="nw">${x.brno&&!x.brnoIn?brnoF(x.brno):`<input class="pf-in" data-dsbn="${i}" inputmode="numeric" maxlength="12" value="${E(x.brnoIn?brnoF(x.brno):"")}" placeholder="번호 입력" style="width:104px;min-width:0"> <button class="btn sm" type="button" data-dsbs="${i}">조회</button>`}</td><td class="nw">${x.bs?`<span class="pill ${bsC(x.bs)}">${E(x.bs)}</span>`:`<span class="note">${(x.st&&x.st!=="null")?E(x.st):"-"}</span>`}</td>${ex?`<td class="nw"><b>${ymd8(x.end)}</b><span class="sub">${ymd8(x.start)} 시작</span></td>`:""}<td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-dsave="${i}">저장</button>`}</td></tr>`; }).join("")}
+  <div class="xl-wrap"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="ds-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>상호</th><th>주소</th><th>전화</th><th>영업상태</th>${r.mode==="new"?"<th>인허가일(구청)</th><th>재난배상 가입 기록</th>":""}${ex?`<th>${r.mode==="renew"?"갱신 예상일":"보험 만기"}</th>`:""}<th>저장</th></tr></thead><tbody>
+  ${r.rows.map((x,i)=>{ const k=x.name+"|"+x.addr, sv=saved.has(k); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-dsel="${i}"${DS.sel.has(i)?" checked":""} aria-label="${E(x.name)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td><b>${E(x.name)}</b><span class="sub">${E(x.biz)}${x.brno?" · "+brnoF(x.brno):""}</span></td><td>${E(x.addr)}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:`<a class="note" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td class="nw">${x.bs?`<span class="pill ${bsC(x.bs)}">${E(x.bs)}</span>`:`<span class="note">${(x.st&&x.st!=="null")?E(x.st):"-"}</span>`}</td>${r.mode==="new"?`<td class="nw">${x.licYmd?`<b>${ymd8(x.licYmd)}</b>`:`<span class="note">확인 안 됨</span>`}</td><td class="nw">${x.ins==="가입"?`<span class="pill ok">가입 중</span><span class="sub">~${ymd8(x.insE)}</span>`:x.ins==="만료"?`<span class="pill warn">만료</span><span class="sub">${ymd8(x.insE)}</span>`:x.ins?`<span class="pill ex">기록 없음</span>`:`<span class="note">-</span>`}</td>`:""}${ex?(r.mode==="renew"?`<td class="nw"><b>${ymd8(x.next||"")}</b><span class="sub">마지막 기록 ${ymd8(x.end)}</span></td>`:`<td class="nw"><b>${ymd8(x.end)}</b><span class="sub">${ymd8(x.start)} 시작</span></td>`):""}<td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-dsave="${i}">저장</button>`}</td></tr>`; }).join("")}
   </tbody></table></div>
   <div class="row" style="margin-top:10px;gap:8px;justify-content:center"><button class="btn" type="button" data-dpg="-1"${r.page<=1?" disabled":""}>이전</button><button class="btn" type="button" data-dpg="1"${r.page>=last?" disabled":""}>다음</button></div></div>`;
   const all=$("#ds-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(r.rows[i].name+"|"+r.rows[i].addr)); all.checked=can.length>0&&can.every(i=>DS.sel.has(i)); }
 }
 function disXls(){
   const r=DS.res; if(!r||!r.rows.length) return; const ex=r.mode==="expire"||r.mode==="renew";
-  const head=["상호","업종","주소","전화번호","사업자번호","영업상태"].concat(ex?["보험 시작","보험 만기"]:[]);
+  const head=["상호","업종","주소","전화번호","사업자번호","영업상태"].concat(r.mode==="new"?["인허가일(구청)","재난배상 가입 기록","기록상 만기"]:[]).concat(ex?(r.mode==="renew"?["갱신 예상일","마지막 기록 시작","마지막 기록 만기"]:["보험 시작","보험 만기"]):[]);
   const q=v=>{ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-  const lines=[head.join(",")].concat(r.rows.map(x=>[x.name,x.biz,x.addr,x.tel||"",x.brno?brnoF(x.brno):"",x.bs||((x.st&&x.st!=="null")?x.st:"")].concat(ex?[ymd8(x.start),ymd8(x.end)]:[]).map(q).join(",")));
+  const lines=[head.join(",")].concat(r.rows.map(x=>[x.name,x.biz,x.addr,x.tel||"",x.brno?brnoF(x.brno):"",x.bs||((x.st&&x.st!=="null")?x.st:"")].concat(r.mode==="new"?[x.licYmd?ymd8(x.licYmd):"",x.ins==="가입"?"가입 중":x.ins||"",x.insE?ymd8(x.insE):""]:[]).concat(ex?(r.mode==="renew"?[ymd8(x.next||""),ymd8(x.start),ymd8(x.end)]:[ymd8(x.start),ymd8(x.end)]):[]).map(q).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`재난배상_${({expire:"만기임박",renew:"갱신안됨",new:"신규대상",lapse:"미가입"})[r.mode]||"목록"}_${(DS.sido||"").slice(0,2)}${DS.gu||""}_${td()}_${r.page}쪽.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`재난배상_${({expire:"만기임박",renew:"갱신시기",new:"신규대상",lapse:"미가입"})[r.mode]||"목록"}_${(DS.sido||"").slice(0,2)}${DS.gu||""}_${td()}_${r.page}쪽.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 function disRead(){ const v=id=>{const x=$(id);return x?x.value:"";}; DS.sido=v("#ds-s"); DS.gu=v("#ds-g").trim(); DS.road=v("#ds-r").trim(); DS.tp=v("#ds-t"); if($("#ds-d")) DS.days=+v("#ds-d")||60; DS.per=+v("#ds-pp")||100; DS.bsf=v("#ds-bsf")||"all"; }
 async function disGo(page){
