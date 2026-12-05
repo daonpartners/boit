@@ -1082,15 +1082,15 @@ function facOut(){
       <button class="btn" type="button" id="fc-xls">엑셀로 받기 (이 쪽 ${r.rows.length}곳)</button>
       <span class="note">출처: 한국산업단지공단 공장등록정보(팩토리온 · 인원은 신고값) · 특수건물 = 건축물대장 같은 필지 연면적 합계 3천㎡ 이상(화재보험법 시행령 제2조) · 전화 없는 곳은 카카오 지도 번호${r.fonMsg?` · <b style="color:#b42318">${E(r.fonMsg)}</b>`:""}</span>
     </div>
-    <div class="xl-wrap"><table class="xl"><thead><tr><th class="c"><input type="checkbox" id="fc-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>회사명</th><th class="c">진단서</th><th>단지</th><th>인원</th><th>중대재해</th><th>특수건물</th><th>대표자</th><th>전화</th><th>주소</th>${duty?"":"<th>생산품</th>"}</tr></thead><tbody>
+    <div class="xl-wrap"><table class="xl"><thead><tr><th class="c"><input type="checkbox" id="fc-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>회사명</th><th class="c">진단서</th><th>단지</th><th>인원</th><th>중대재해</th><th>특수건물</th><th style="width:1%">대표자</th><th>전화</th><th style="min-width:300px">주소</th>${duty?"":"<th>생산품</th>"}</tr></thead><tbody>
     ${r.rows.map((x,i)=>{ const sv=saved.has(facKey(x)), [sj,sn]=sapaOf(x), [pj,pa]=spbOf(x);
       return `<tr><td class="c">${sv?'<span class="sv" title="저장됨">✓</span>':`<input type="checkbox" data-fsel="${x.id}"${FC.sel.has(x.id)?" checked":""} aria-label="${E(x.name)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td>
       <td class="w"><b>${E(x.name)}</b><span class="sub">${E(x.industry||"")}</span></td><td class="c"><button class="btn" type="button" data-frep="${x.id}" style="padding:3px 8px;font-size:12px">진단서</button></td><td>${E((x.complex||"").replace(/일반산업단지$/,"산단").replace(/농공단지$/,"농공"))}</td>
       <td class="r">${x.emp==null?'<span class="note">미기재</span>':num(x.emp)+"명"}</td>
       <td>${sj==="대상(추정)"?`<b>${sj}</b>`:sj==="확인 필요"?`<span class="fc-chk">${sj}</span>`:'<span class="note">-</span>'}<span class="sub">${sn}</span></td>
-      <td>${x.area_tot!=null&&x.area_tot>=3000?'<b>특수건물</b>':'<span class="note">-</span>'}</td><td>${E(x.ceo||"")}</td>
+      <td>${x.area_tot!=null&&x.area_tot>=3000?'<b>특수건물</b>':'<span class="note">-</span>'}</td><td style="width:1%">${E(x.ceo||"")}</td>
       <td>${x.tel?`<a href="tel:${E(x.tel.replace(/[^\d]/g,""))}">${E(x.tel)}</a>`:'<span class="note">-</span>'}</td>
-      <td class="w">${E(x.addr.replace(/^충청남도\s/,""))} <a href="${map(x)}" target="_blank" rel="noopener" class="note">지도</a></td>${duty?"":`<td class="w">${E(x.product||"")}</td>`}</tr>`; }).join("")}
+      <td class="w" style="min-width:300px;max-width:440px">${E(x.addr.replace(/^충청남도\s/,""))} <a href="${map(x)}" target="_blank" rel="noopener" class="note">지도</a></td>${duty?"":`<td class="w">${E(x.product||"")}</td>`}</tr>`; }).join("")}
     </tbody></table></div>
     ${pager("fpg",r.page,last)}
   </div>`;
