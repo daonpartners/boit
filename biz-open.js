@@ -593,7 +593,7 @@ const DTP=[["","업종 전체"],["05","음식점"],["06","숙박업"],["14","관
    2026-12-05 대표 요청: 엑셀표처럼 한 칸에 한 값, 빈 공간 줄이기, 조회 중/완료 표시 */
 const DMODE=[["expire","만기 임박"],["long","장기계약 점검"],["renew","갱신 시기"],["new","가입기록 없음"],["lapse","미가입"]];
 const DNOTE={expire:"지금 유효한 보험 중 만기가 가까운 곳 (만기일 가까운 순).",
-  long:"<b>장기(1년 넘는) 계약을 오래전에 든 곳</b> — 화재보험 안에 재난배상을 넣은 장기계약 등. 오래 가입한 순. 보장·보험료 점검 제안용.",
+  long:"<b>보험기간이 1년보다 긴 계약을 오래전에 든 곳</b>. 오래 가입한 순. 보장·보험료 점검 제안용.",
   renew:"공공데이터에 <b>마지막 만기만 남은 곳</b>. 공공데이터에 2024년 2월 이후 계약이 거의 반영되지 않아(전국 확인) 대부분은 실제로 갱신 중입니다. 마지막 만기와 같은 월·일을 <b>매년 갱신일</b>로 보고 가까운 순.",
   new:"가입 대상인데 행안부에 <b>가입 기록이 한 번도 없는 곳</b>(행안부 '신규가입대상'). 새 가게만이 아니라 오래된 곳도 섞여 있어 인허가일 최근 순.",
   lapse:"행안부 미가입 시설 명단. 행정 반영이 늦을 수 있어 가입 여부 확인 필요."};
@@ -614,10 +614,10 @@ async function disApi(body){
 // 모드별 칸: [제목, 화면 값(html), 엑셀 값]
 function disCols(m){
   const yr=(a,z)=>{ const y=termY(a,z); return y?y+"년":""; };
-  const yrH=(a,z)=>{ const y=termY(a,z); return y?(y>1?`<b class="lg">${y}년 장기</b>`:"1년"):""; };
-  if(m==="expire") return [["보험 시작",x=>ymd8(x.start),x=>ymd8(x.start)],["보험 만기",x=>`<b>${ymd8(x.end)}</b>`,x=>ymd8(x.end)],["남은 일",x=>{const d=leftD(x.end);return d===""?"":d+"일";},x=>leftD(x.end)],["계약기간",x=>yrH(x.start,x.end),x=>yr(x.start,x.end)]];
-  if(m==="long") return [["보험 시작",x=>`<b>${ymd8(x.start)}</b>`,x=>ymd8(x.start)],["보험 만기",x=>ymd8(x.end),x=>ymd8(x.end)],["계약기간",x=>yrH(x.start,x.end),x=>yr(x.start,x.end)],["가입 후",x=>sinceY(x.start)+"년",x=>sinceY(x.start)]];
-  if(m==="renew") return [["갱신 예상일",x=>`<b>${ymd8(x.next||"")}</b>`,x=>ymd8(x.next||"")],["마지막 시작",x=>ymd8(x.start),x=>ymd8(x.start)],["마지막 만기",x=>ymd8(x.end),x=>ymd8(x.end)],["계약기간",x=>yrH(x.start,x.end),x=>yr(x.start,x.end)]];
+  const yrH=(a,z)=>yr(a,z); // 2026-12-05 대표: '장기' 표현 없이 보험기간만
+  if(m==="expire") return [["보험 시작",x=>ymd8(x.start),x=>ymd8(x.start)],["보험 만기",x=>`<b>${ymd8(x.end)}</b>`,x=>ymd8(x.end)],["남은 일",x=>{const d=leftD(x.end);return d===""?"":d+"일";},x=>leftD(x.end)],["보험기간",x=>yrH(x.start,x.end),x=>yr(x.start,x.end)]];
+  if(m==="long") return [["보험 시작",x=>`<b>${ymd8(x.start)}</b>`,x=>ymd8(x.start)],["보험 만기",x=>ymd8(x.end),x=>ymd8(x.end)],["보험기간",x=>yrH(x.start,x.end),x=>yr(x.start,x.end)],["가입 후",x=>sinceY(x.start)+"년",x=>sinceY(x.start)]];
+  if(m==="renew") return [["갱신 예상일",x=>`<b>${ymd8(x.next||"")}</b>`,x=>ymd8(x.next||"")],["마지막 시작",x=>ymd8(x.start),x=>ymd8(x.start)],["마지막 만기",x=>ymd8(x.end),x=>ymd8(x.end)],["보험기간",x=>yrH(x.start,x.end),x=>yr(x.start,x.end)]];
   if(m==="new") return [["행안부 등록",x=>snY(x.sn),x=>snY(x.sn)],["인허가일",x=>x.licYmd?`<b>${ymd8(x.licYmd)}</b>`:`<span class="mute">확인 안 됨</span>`,x=>x.licYmd?ymd8(x.licYmd):""],["가입 기록",x=>x.ins==="가입"?`<span class="pill ok">가입 중</span>`:x.ins==="만료"?`<span class="pill warn">만료</span>`:x.ins?`<span class="pill ex">없음</span>`:"",x=>x.ins==="가입"?"가입 중":x.ins||""],["기록상 만기",x=>ymd8(x.insE||""),x=>ymd8(x.insE||"")]];
   return [];
 }
@@ -734,7 +734,7 @@ function disSave(i, many){
   const x=DS.res&&DS.res.rows[i]; if(!x) return;
   const k=x.name+"|"+x.addr; if(D().shops.some(s=>s.dis===k)) return;
   const biz=/음식점/.test(x.biz)?"식당·카페":/숙박|민박/.test(x.biz)?"숙박":"기타";
-  const m=DS.res.mode, note=m==="expire"?`재난배상 만기 ${ymd8(x.end)}`:m==="long"?`재난배상 장기계약 ${ymd8(x.start)}~${ymd8(x.end)}(${termY(x.start,x.end)}년) — 점검 제안`:m==="renew"?`재난배상 갱신 예상일 ${ymd8(x.next||"")}(마지막 기록 ${ymd8(x.start)}~${ymd8(x.end)})`:m==="new"?`재난배상 가입기록 없음${x.licYmd?" · 인허가 "+ymd8(x.licYmd):""}`:"재난배상 미가입 명단(가입 여부 확인 필요)";
+  const m=DS.res.mode, note=m==="expire"?`재난배상 만기 ${ymd8(x.end)}`:m==="long"?`재난배상 보험기간 ${ymd8(x.start)}~${ymd8(x.end)}(${termY(x.start,x.end)}년) — 점검 제안`:m==="renew"?`재난배상 갱신 예상일 ${ymd8(x.next||"")}(마지막 기록 ${ymd8(x.start)}~${ymd8(x.end)})`:m==="new"?`재난배상 가입기록 없음${x.licYmd?" · 인허가 "+ymd8(x.licYmd):""}`:"재난배상 미가입 명단(가입 여부 확인 필요)";
   D().shops.unshift({id:"s"+Date.now().toString(36)+i,name:x.name||"(상호 없음)",biz,area:x.addr,owner:"",phone:x.tel||"",place:"",stage:"후보",created:td(),diag:[],dis:k,brno:x.brno,bs:x.bs?{stt:x.bs,at:td()}:undefined,log:[{date:td(),text:note+(x.brno?` · 사업자 ${brnoF(x.brno)}`:"")+(x.bs?` · ${x.bs}`:"")}]});
   if(DS.sel) DS.sel.delete(i);
   if(many) return;
