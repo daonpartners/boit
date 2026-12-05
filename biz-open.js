@@ -714,16 +714,16 @@ function disOut(){
     <button class="btn" type="button" data-dpg="-1"${r.page<=1?" disabled":""}>◀</button><span>${r.page} / ${last}쪽</span><button class="btn" type="button" data-dpg="1"${r.page>=last?" disabled":""}>▶</button>
   </div>
   ${r.capped?`<div class="ds-note" style="padding:4px 10px;border:1px solid #b9c6bf;border-bottom:none;background:#fff7e0;margin:0">결과가 많아 앞쪽 ${Number(r.total).toLocaleString()}곳만 정렬했습니다. 시·군·구로 좁혀 보세요.</div>`:""}
-  <div class="xl-wrap"><table class="xl"><thead><tr><th class="c"><input type="checkbox" id="ds-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>상호</th><th>업종</th><th>주소</th><th>전화</th><th>영업상태</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}<th>저장</th></tr></thead><tbody>
-  ${r.rows.map((x,i)=>{ const k=x.name+"|"+x.addr, sv=saved.has(k); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-dsel="${i}"${DS.sel.has(i)?" checked":""} aria-label="${E(x.name)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td><b>${E(x.name)}</b></td><td>${E(x.biz)}</td><td class="addr">${E(x.addr)}</td><td>${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:`<a class="mute" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td>${x.bs?`<span class="pill ${bsC(x.bs)}">${E(x.bs)}</span>`:`<span class="mute">${(x.st&&x.st!=="null")?E(x.st):"확인 불가"}</span>`}</td>${cols.map(c=>`<td>${c[1](x)}</td>`).join("")}<td>${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-dsave="${i}">저장</button>`}</td></tr>`; }).join("")}
+  <div class="xl-wrap"><table class="xl"><thead><tr><th class="c"><input type="checkbox" id="ds-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>상호</th><th>업종</th><th>면적㎡</th><th>주소</th><th>연락처</th><th>번호 출처</th><th>영업상태</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}<th>저장</th></tr></thead><tbody>
+  ${r.rows.map((x,i)=>{ const k=x.name+"|"+x.addr, sv=saved.has(k); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-dsel="${i}"${DS.sel.has(i)?" checked":""} aria-label="${E(x.name)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td><b>${E(x.name)}</b></td><td>${E(x.biz)}</td><td style="text-align:right">${x.area?(x.area>=100?`<b>${x.area}</b>`:x.area):""}</td><td class="addr">${E(x.addr)}</td><td>${x.tel?`<a href="tel:${E(x.tel)}"${/^01/.test(x.tel)?' style="font-weight:700"':""}>${E(x.tel)}</a>`:`<a class="mute" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td class="mute">${E(x.telSrc||"")}</td><td>${x.bs?`<span class="pill ${bsC(x.bs)}">${E(x.bs)}</span>`:`<span class="mute">${(x.st&&x.st!=="null")?E(x.st):"확인 불가"}</span>`}</td>${cols.map(c=>`<td>${c[1](x)}</td>`).join("")}<td>${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-dsave="${i}">저장</button>`}</td></tr>`; }).join("")}
   </tbody></table></div>`;
   const all=$("#ds-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(r.rows[i].name+"|"+r.rows[i].addr)); all.checked=can.length>0&&can.every(i=>DS.sel.has(i)); }
 }
 function disXls(){
   const r=DS.res; if(!r||!r.rows.length) return; const cols=disCols(r.mode);
-  const head=["상호","업종","주소","전화번호","사업자번호","영업상태"].concat(cols.map(c=>c[0]));
+  const head=["상호","업종","면적(㎡)","주소","연락처","번호 출처","사업자번호","영업상태"].concat(cols.map(c=>c[0]));
   const q=v=>{ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-  const lines=[head.join(",")].concat(r.rows.map(x=>[x.name,x.biz,x.addr,x.tel||"",x.brno?brnoF(x.brno):"",x.bs||((x.st&&x.st!=="null")?x.st:"")].concat(cols.map(c=>c[2](x))).map(q).join(",")));
+  const lines=[head.join(",")].concat(r.rows.map(x=>[x.name,x.biz,x.area||"",x.addr,x.tel||"",x.telSrc||"",x.brno?brnoF(x.brno):"",x.bs||((x.st&&x.st!=="null")?x.st:"")].concat(cols.map(c=>c[2](x))).map(q).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`재난배상_${({expire:"만기임박",long:"장기계약",renew:"갱신시기",new:"가입기록없음",lapse:"미가입"})[r.mode]||"목록"}_${(DS.sido||"").slice(0,2)}${DS.gu||""}_${td()}_${r.page}쪽.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
@@ -952,9 +952,9 @@ function evOut(){
   <div class="panel" style="padding:10px 12px"><div class="bo-bar"><b>승강기 ${Number(r.total||0).toLocaleString()}대${r.filtered&&r.scanned<0?" 이상":""}</b><span class="note">${r.filtered?(r.scanned<0?`앞쪽 ${(-r.scanned).toLocaleString()}대 중 조건에 맞는 것 · `:""):""}이 쪽 보험 만기 가까운 순 · ${r.page}${r.filtered?"":" / "+last}쪽 · 오늘 남은 조회 ${r.left}회</span>
     <button class="btn primary" type="button" id="ev-savesel"${nSel?"":" disabled"}>선택 ${nSel}건 개척 가게에 저장</button>
     <button class="btn" type="button" id="ev-xls">엑셀로 받기</button>
-    ${r.insOk===false?`<span class="note err">보험 정보: '승강기보험가입신고정보' 사용 신청 필요</span>`:""}</div>
-  <div class="xl-wrap" style="margin-top:8px"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="ev-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>건물명</th><th>주소</th><th>전화</th><th>보험사</th><th>보험 만기</th><th>검사 만료</th><th>유지관리업체</th><th>저장</th></tr></thead><tbody>
-  ${r.rows.map((x,i)=>{ const sv=saved.has(evKey(x)); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-evsel="${i}"${EV.sel.has(i)?" checked":""} aria-label="${E(x.bld)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td><b>${E(x.bld)}</b><span class="sub">${E(x.hogi)}호기 · ${E(x.kind)}</span></td><td>${E(x.addr+(x.addr2?" "+x.addr2:""))}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:`<a class="note" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td>${x.insCo?E(x.insCo)+(x.lapsed?` <span class="pill ex" title="오늘 기준 유효한 보험 신고가 없습니다">미갱신</span>`:""):`<span class="note">${x.insNone?"신고 없음":"-"}</span>`}</td><td class="nw">${pill(x.insEn)}</td><td class="nw">${ymd8(x.inspEnd)}</td><td>${E(x.maint)}</td><td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-evsave="${i}">저장</button>`}</td></tr>`; }).join("")}
+    ${r.insOk===false?`<span class="note err">보험 정보: '승강기보험가입신고정보' 사용 신청 필요</span>`:""}${r.maintOk===false?`<span class="note err">유지관리업체 전화: 공공데이터포털 '행정안전부_기타_승강기유지관리업체 조회서비스' 활용신청 필요</span>`:""}</div>
+  <div class="xl-wrap" style="margin-top:8px"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="ev-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>유지관리업체</th><th>업체 전화</th><th>건물명</th><th>주소</th><th>건물 전화</th><th>보험사</th><th>보험 만기</th><th>검사 만료</th><th>저장</th></tr></thead><tbody>
+  ${r.rows.map((x,i)=>{ const sv=saved.has(evKey(x)); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-evsel="${i}"${EV.sel.has(i)?" checked":""} aria-label="${E(x.bld)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td><b>${E(x.maint)}</b></td><td class="nw">${x.maintTel?`<a href="tel:${E(x.maintTel)}" style="font-weight:700">${E(x.maintTel)}</a>`:`<span class="note">${r.maintOk===false?"신청 필요":"-"}</span>`}</td><td><b>${E(x.bld)}</b><span class="sub">${E(x.hogi)}호기 · ${E(x.kind)}</span></td><td>${E(x.addr+(x.addr2?" "+x.addr2:""))}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:`<a class="note" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td>${x.insCo?E(x.insCo)+(x.lapsed?` <span class="pill ex" title="오늘 기준 유효한 보험 신고가 없습니다">미갱신</span>`:""):`<span class="note">${x.insNone?"신고 없음":"-"}</span>`}</td><td class="nw">${pill(x.insEn)}</td><td class="nw">${ymd8(x.inspEnd)}</td><td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-evsave="${i}">저장</button>`}</td></tr>`; }).join("")}
   </tbody></table></div>
   <div class="row" style="margin-top:10px;gap:8px;justify-content:center"><button class="btn" type="button" data-evpg="-1"${r.page<=1?" disabled":""}>이전</button><button class="btn" type="button" data-evpg="1"${r.page>=last?" disabled":""}>다음</button></div></div>`;
   const all=$("#ev-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(evKey(r.rows[i]))); all.checked=can.length>0&&can.every(i=>EV.sel.has(i)); }
@@ -973,8 +973,8 @@ async function evGo(page){
 function evXls(){
   const r=EV.res; if(!r||!r.rows.length) return;
   const q=v=>{ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-  const head=["건물명","주소","상세주소","전화번호","승강기번호","호기","종류","설치장소","보험사","보험 시작","보험 만기","검사 만료","유지관리업체"];
-  const lines=[head.join(",")].concat(r.rows.map(x=>[x.bld,x.addr,x.addr2,x.tel||"",x.no,x.hogi,x.kind,x.place,x.insCo||"",ymd8(x.insSt),ymd8(x.insEn),ymd8(x.inspEnd),x.maint].map(q).join(",")));
+  const head=["유지관리업체","업체 전화","건물명","주소","상세주소","건물 전화","승강기번호","호기","종류","설치장소","보험사","보험 시작","보험 만기","검사 만료"];
+  const lines=[head.join(",")].concat(r.rows.map(x=>[x.maint,x.maintTel||"",x.bld,x.addr,x.addr2,x.tel||"",x.no,x.hogi,x.kind,x.place,x.insCo||"",ymd8(x.insSt),ymd8(x.insEn),ymd8(x.inspEnd)].map(q).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`승강기_${(EV.gu+EV.dong).replace(/\s+/g,"")||EV.sido}_${td()}_${r.page}쪽.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
@@ -983,7 +983,7 @@ function evSave(i,many){
   const k=evKey(x); if(D().shops.some(s=>s.dis===k)) return;
   const same=r.rows.filter(y=>evKey(y)===k), ends=same.map(y=>ymd8(y.insEn)).filter(Boolean).sort();
   const co=[...new Set(same.map(y=>y.insCo).filter(Boolean))].join("·");
-  D().shops.unshift({id:"s"+Date.now().toString(36)+i,name:x.bld||"(건물명 없음)",biz:"기타",area:x.addr,owner:"",phone:x.tel||"",place:"",stage:"후보",created:td(),diag:[],dis:k,elv:same.map(y=>y.no),ins:{co,start:"",end:ends[0]||"",at:td()},log:[{date:td(),text:`승강기 ${same.length}대 · 보험 ${co||"신고 없음"}${ends[0]?" · 가장 빠른 만기 "+ends[0]:""}${x.maint?" · 유지관리 "+x.maint:""}`}]});
+  D().shops.unshift({id:"s"+Date.now().toString(36)+i,name:x.bld||"(건물명 없음)",biz:"기타",area:x.addr,owner:x.maint?("유지관리 "+x.maint):"",phone:x.maintTel||x.tel||"",place:"",stage:"후보",created:td(),diag:[],dis:k,elv:same.map(y=>y.no),ins:{co,start:"",end:ends[0]||"",at:td()},log:[{date:td(),text:`승강기 ${same.length}대 · 보험 ${co||"신고 없음"}${ends[0]?" · 가장 빠른 만기 "+ends[0]:""}${x.maint?" · 유지관리 "+x.maint:""}`}]});
   same.forEach(y=>EV.sel.delete(r.rows.indexOf(y)));
   if(many) return;
   try{ if(typeof cloudSave==="function") cloudSave(true); }catch(e){}

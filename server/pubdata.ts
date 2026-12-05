@@ -204,6 +204,23 @@ async function elvGet(path: string, params: Record<string, string>) {
 }
 // 2026-12-03: 시·도/시·군·구/읍면동 + 승강기 종류 + 건물 유형(건물명 글자 기준)으로 조회. 공단 API 조건은 주소(포함 검색)뿐이라 종류·유형은 받아 온 뒤 거름
 const BTYPE: Record<string, RegExp> = { apt: /아파트|apt|주공|빌리지/i, offi: /오피스텔/, hosp: /병원|의원|메디|클리닉|요양/, hotel: /호텔|모텔|리조트|콘도|펜션/, school: /학교|대학|학원|유치원|어린이집/, rel: /교회|성당|사찰|절$|선원/, mall: /상가|빌딩|타워|프라자|플라자|센터|스퀘어|몰|마트/, fac: /공장|창고|물류|산업|테크노|지식산업/, park: /주차/, pub: /청사|행정복지|주민센터|도서관|체육관|복지관|경로당/ };
+// 유지관리업체 이름 → 구청 등록 업체 전화. 활용신청 전이면 null, 못 찾으면 빈 값. 하루 기억
+const maintSeen = new Map<string, { v: { tel: string; addr: string }; at: number }>();
+async function maintTel(nm: string): Promise<{ tel: string; addr: string } | null> {
+  const h = maintSeen.get(nm); if (h && Date.now() - h.at < 24 * 3600e3) return h.v;
+  const key = nmKey(nm.replace(/\(.*?\)/g, "")); // 예: 오티스엘리베이터(유)충북 → 오티스엘리베이터충북
+  const base = nm.replace(/\(.*?\)|주식회사|㈜|\(주\)|\(유\)/g, " ").trim().split(/\s+/)[0] || nm;
+  try {
+    const r = await fetch("https://apis.data.go.kr/1741000/elevator_maintenance/info?" + new URLSearchParams({ serviceKey: KEY, returnType: "json", pageNo: "1", numOfRows: "100", "cond[BPLC_NM::LIKE]": base.slice(0, 20) }));
+    const t = await r.text(); if (r.status === 401 || r.status === 403 || /NOT_REGISTERED|ACCESS_DENIED/.test(t)) return null;
+    let j: any = null; try { j = JSON.parse(t); } catch (_) { return { tel: "", addr: "" }; }
+    const { items } = licItems(j);
+    const live = items.filter((x) => !/폐업|취소|말소/.test(licStts(x)));
+    const best = live.find((x) => nmKey(gv(x, "BPLC_NM")) === key) || live.find((x) => key.includes(nmKey(gv(x, "BPLC_NM"))) || nmKey(gv(x, "BPLC_NM")).includes(key)) || null;
+    const v = best ? { tel: gv(best, "TELNO", "SITE_TEL"), addr: gv(best, "ROAD_NM_ADDR") || gv(best, "LOTNO_ADDR") } : { tel: "", addr: "" };
+    maintSeen.set(nm, { v, at: Date.now() }); return v;
+  } catch (_) { return { tel: "", addr: "" }; }
+}
 async function elev(b: Record<string, any>, uid: string) {
   const sido = SIDO.includes(b.sido) ? b.sido : "";
   const addr = [sido, clean(b.gu, 20), clean(b.dong, 30) || clean(b.addr, 40)].filter(Boolean).join(" ").trim(), bld = clean(b.bld, 30);
@@ -263,6 +280,14 @@ async function elev(b: Record<string, any>, uid: string) {
       }));
       await new Promise((ok) => setTimeout(ok, 350));
     }
+    // 2026-12-05 대표: 승강기는 유지관리업체 담당 연락처가 우선 — 행정안전부_기타_승강기유지관리업체 조회서비스(15155095, /1741000/elevator_maintenance)의 업체 전화
+    let maintOk: boolean | null = null;
+    { const names = [...new Set(rows.map((x: any) => x.maint).filter(Boolean))] as string[];
+      for (const nm of names) {
+        const t = await maintTel(nm);
+        if (t === null) { maintOk = false; break; }
+        maintOk = true; for (const x of rows) if (x.maint === nm && t) { x.maintTel = t.tel; x.maintAddr = t.addr; }
+      } }
     if (KAKAO) {
       const keys = [...new Set(rows.map((x: any) => x.bld + "|" + x.addr))] as string[];
       const tel: Record<string, string> = {};
@@ -270,7 +295,7 @@ async function elev(b: Record<string, any>, uid: string) {
       rows = rows.map((x: any) => ({ ...x, tel: tel[x.bld + "|" + x.addr] || "" }));
     }
     rows.sort((a: any, b: any) => (a.insEn || "99999999").localeCompare(b.insEn || "99999999") || a.bld.localeCompare(b.bld, "ko") || a.hogi.localeCompare(b.hogi, "ko", { numeric: true }));
-    return json({ ok: true, mode: "elev", rows, total, page, per: PER, left, tel: !!KAKAO, insOk, hasMore, filtered: filtering, scanned, addr });
+    return json({ ok: true, mode: "elev", rows, total, page, per: PER, left, tel: !!KAKAO, insOk, maintOk, hasMore, filtered: filtering, scanned, addr });
   } catch (_) {
     return json({ error: "upstream", message: "승강기 공공데이터에 연결하지 못했습니다. 잠시 후 다시 조회하세요." });
   }
@@ -392,7 +417,7 @@ async function licOpnCd(sido: string, gu: string) {
 const LIC_STEP = 30;
 const licRow = (kind: string, opn: string, x: any, at: string) => {
   const name = gv(x, "BPLC_NM"), addr = gv(x, "ROAD_NM_ADDR") || gv(x, "LOTNO_ADDR"), lc = gv(x, "LCPMT_YMD");
-  return { kind, opn_cd: opn, uid: (gv(x, "MNG_NO", "MGT_NO") || [name, addr, lc].join("|")).slice(0, 200), name, nname: nmKey(name), addr, road: roadKey(gv(x, "ROAD_NM_ADDR")), stts: licStts(x), close_ymd: gv(x, "CLSBIZ_YMD", "DCB_YMD").replace(/\D/g, ""), lcpmt_ymd: lc.replace(/\D/g, ""), synced_at: at };
+  return { kind, opn_cd: opn, uid: (gv(x, "MNG_NO", "MGT_NO") || [name, addr, lc].join("|")).slice(0, 200), name, nname: nmKey(name), addr, road: roadKey(gv(x, "ROAD_NM_ADDR")), stts: licStts(x), close_ymd: gv(x, "CLSBIZ_YMD", "DCB_YMD").replace(/\D/g, ""), lcpmt_ymd: lc.replace(/\D/g, ""), tel: gv(x, "TELNO", "SITE_TEL").replace(/[^\d-]/g, "").slice(0, 20), area: parseFloat(gv(x, "LCTN_AREA", "FCLT_TOTAL_SCL", "SITE_AREA").replace(/,/g, "")) || null, synced_at: at };
 };
 const licBusy = new Set<string>();
 // 한 단계 받기. 반환: { done, pct }
@@ -432,7 +457,8 @@ async function licStep(kind: string, opn: string): Promise<{ done: boolean; pct:
 // rows 중 사업자번호 없는 음식점·숙박·민박에 인허가 영업상태(bs)를 붙임. 결과 요약을 돌려줌
 async function licMatch(rows: any[], sido: string, gu: string) {
   const out = { ok: null as boolean | null, msg: "", tried: 0, matched: 0, opn: "", pending: false, pct: 0 };
-  const tg = rows.filter((x) => !x.bs && !(x.brno && x.brno.length === 10) && licKinds(x.biz).length);
+  // 2026-12-05: 사업자번호(국세청) 확인된 곳도 구청 전화·면적·인허가일은 붙임. 영업상태는 국세청 결과를 그대로 둠
+  const tg = rows.filter((x) => licKinds(x.biz).length);
   if (!tg.length) return out;
   if (!gu) { out.msg = "시·군·구를 넣어야 인허가 영업상태를 확인합니다"; return out; }
   try {
@@ -455,16 +481,18 @@ async function licMatch(rows: any[], sido: string, gu: string) {
     const by = new Map<string, any[]>(); for (const f of found) { const k = f.kind + "|" + f.nname; by.set(k, [...(by.get(k) || []), f]); }
     for (const x of tg) {
       if (!licKinds(x.biz).some((k) => kinds.includes(k))) continue;
-      out.tried++;
+      const hadBs = !!x.bs; if (!hadBs) out.tried++;
       let c = licKinds(x.biz).flatMap((k) => by.get(k + "|" + nmKey(x.name)) || []);
       const rk = roadKey(x.addr); const sameRoad = rk ? c.filter((f) => f.road === rk) : [];
       if (sameRoad.length) c = sameRoad; else if (c.length > 1 && rk) { const sts = new Set(c.map((f) => f.stts)); if (sts.size > 1) c = []; } // 같은 이름 여러 곳 + 주소 불일치 + 상태가 갈리면 판단 안 함
       if (!c.length) continue;
       const open = c.find((f) => /영업|정상/.test(f.stts)), hyu = c.find((f) => /휴업/.test(f.stts)), cl = c.find((f) => /폐업|취소|말소|만료/.test(f.stts));
       const pick = open || hyu || cl; if (!pick) continue;
-      x.bs = (open ? "영업" : hyu ? "휴업" : "폐업") + "(인허가)"; if (!open && !hyu && pick.close_ymd) x.bsEnd = pick.close_ymd; x.bsSrc = "lic";
+      if (!hadBs) { x.bs = (open ? "영업" : hyu ? "휴업" : "폐업") + "(인허가)"; if (!open && !hyu && pick.close_ymd) x.bsEnd = pick.close_ymd; x.bsSrc = "lic"; }
       if (pick.lcpmt_ymd) x.licYmd = pick.lcpmt_ymd; // 인허가일자(구청)
-      out.matched++;
+      if (pick.tel) x.licTel = pick.tel; // 2026-12-05: 구청에 신고된 사업장 전화(TELNO) — 휴대폰이면 최우선
+      if (pick.area) x.area = Number(pick.area); // 영업장 면적(㎡) — 음식점 100㎡ 판정용
+      if (!hadBs) out.matched++;
     }
     out.ok = true;
   } catch (e) {
@@ -729,11 +757,13 @@ Deno.serve(async (req) => {
       capped = total > n1; total = rows.length;
       rows = rows.slice((page - 1) * PER, page * PER);
     } else total = Math.max(rows.length, total - (n1 - rows.length));
+    // 2026-12-05 대표: 개척은 사장님 휴대폰이 최우선 → ① 구청 인허가 신고 전화가 휴대폰(01x)이면 그 번호 ② 카카오 지도 등록 번호 ③ 구청 신고 일반전화
+    const isMob = (t: string) => /^01[016789]/.test(String(t || "").replace(/\D/g, ""));
     if (KAKAO) {
-      const phones: string[] = [];
-      for (let i = 0; i < rows.length; i += 10) phones.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(x.name, x.addr)))); // 10개씩 나눠 요청
-      rows = rows.map((x: any, i: number) => ({ ...x, tel: phones[i] }));
+      const need = rows.map((x: any, i: number) => isMob(x.licTel) ? -1 : i).filter((i: number) => i >= 0);
+      for (let i = 0; i < need.length; i += 10) await Promise.all(need.slice(i, i + 10).map(async (k: number) => { rows[k].kTel = await phoneOf(rows[k].name, rows[k].addr); }));
     }
+    rows = rows.map((x: any) => { const t = isMob(x.licTel) ? [x.licTel, "구청(휴대폰)"] : x.kTel ? [x.kTel, "카카오"] : x.licTel ? [x.licTel, "구청"] : ["", ""]; const { kTel, ...r } = x; return { ...r, tel: t[0], telSrc: t[1] }; });
     return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk, closed, bsSum, bsf, insChk, age, licOk: lic.ok, licMsg: lic.msg, licPending: lic.pending, licPct: lic.pct, rgn: pre ? pre.join("·") : "" });
   } catch (_) {
     return json({ error: "upstream", message: "공공데이터포털에 연결하지 못했습니다. 잠시 후 다시 조회하세요." });
