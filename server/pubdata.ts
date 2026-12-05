@@ -1,5 +1,5 @@
 // 보잇 · 공공데이터 조회 서버 기능 (Supabase Edge Function 'pubdata') — 2026-11-25
-// 2026-12-05 개척라이더: 중대재해 공장 리스트(action factory, boit_factory) · 특수건물 연면적(action bldg, 건축HUB 건축물대장)
+// 2026-12-05 개척라이더: 중대재해 공장 리스트(action factory, boit_factory) · 특수건물 연면적(action bldg, 건축HUB 건축물대장) · 특수건물 후보 지역 목록(action spb/spbsync, boit_bld)
 // 지금 기능: 가게 자동 진단(action diag, 카카오) · 승강기(action elev) · 어린이놀이시설 목록(action pfc, 2026-12-02) · 재난배상책임보험 대상 사업장 (행정안전부_재난배상책임보험 사업장 정보, 공공데이터포털 15125655, Base URL apis.data.go.kr/1741000/ndms)
 //   mode "expire" = /insrInfo        가입시설물보험정보에서 만기(insrnc_end_ymd)가 오늘~N일 안인 곳
 //   mode "lapse"  = /closeBizStatus  미가입 시설물 중 폐업·휴업자 뺀 곳 (음식점·숙박은 영업상태 빈칸이 대부분)
@@ -114,35 +114,57 @@ async function ntsMany(all: string[]): Promise<Record<string, string> | null> {
 const PFC = "https://apis.data.go.kr/1741000/pfc3/getPfctInfo3";
 const PLACE: Record<string, string> = { A004: "식품접객업소", A013: "놀이제공영업소", A006: "어린이집", A007: "유치원", A012: "학원", A001: "목욕장업소", A008: "대규모점포", A009: "의료기관", A002: "도로휴게시설", A005: "아동복지시설", A010: "주택단지", A020: "주상복합", A023: "종교시설", A032: "야영장", A003: "도시공원", A011: "학교" };
 const SIDO_CD: Record<string, string[]> = { "서울특별시": ["11"], "부산광역시": ["26"], "대구광역시": ["27"], "인천광역시": ["28"], "광주광역시": ["29"], "대전광역시": ["30"], "울산광역시": ["31"], "세종특별자치시": ["36"], "경기도": ["41"], "강원특별자치도": ["42", "51"], "충청북도": ["43"], "충청남도": ["44"], "전북특별자치도": ["45", "52"], "전라남도": ["46"], "경상북도": ["47"], "경상남도": ["48"], "제주특별자치도": ["50"] };
-const pfcSyncing = new Map<string, Promise<void>>();
-async function pfcSync(cd: string) {
-  const { data: st } = await db.from("boit_pfct_sync").select("synced_at").eq("place_cd", cd).maybeSingle();
-  if (st?.synced_at && Date.now() - new Date(st.synced_at).getTime() < 24 * 3600e3) return;
-  if (pfcSyncing.has(cd)) return pfcSyncing.get(cd);
-  const job = (async () => {
+// 2026-12-05: 주택단지(A010, 4.6만 곳)·학교·도시공원을 한 번에 받으면 서버 자원 한도 초과 → 설치장소별로 6쪽(6,000곳)씩 나눠 받고 이어서 받음(boit_pfct_sync.next_pg)
+const PFC_STEP = 6;
+const pfcBusy = new Set<string>();
+const pfcRow = (x: any, cd: string, at: string) => ({ sn: String(x.pfctSn), nm: x.pfctNm || "", addr: x.ronaAddr || x.lotnoAddr || "", daddr: x.ronaDaddr || x.lotnoDaddr || "", rgn_cd: x.rgnCd || "", rgn_nm: x.rgnCdNm || "",
+  place_cd: x.instlPlaceCd || cd, place_nm: x.instlPlaceCdNm || "", duty: x.dutyCdNm || "", prvt: x.prvtPblcYnCdNm || "", oper: x.operYnCdNm || "", idrodr: x.idrodrCdNm || "",
+  fcar: String(x.fcar || ""), instl_ymd: String(x.instlYmd || "").trim(), lat: x.latCrtsVl || "", lng: x.lotCrtsVl || "", synced_at: at });
+async function pfcStep(cd: string): Promise<{ done: boolean }> {
+  const { data: st } = await db.from("boit_pfct_sync").select("*").eq("place_cd", cd).maybeSingle();
+  if (st?.synced_at && st.done !== false && Date.now() - new Date(st.synced_at).getTime() < 24 * 3600e3) return { done: true };
+  if (pfcBusy.has(cd)) return { done: false };
+  pfcBusy.add(cd);
+  try {
     const one = async (pg: number) => {
-      const r = await fetch(PFC + "?" + new URLSearchParams({ serviceKey: KEY, type: "json", pageIndex: String(pg), recordCountPerPage: "1000", instlPlaceCd: cd }));
-      const j: any = await r.json().catch(() => null);
-      if (!j?.response?.body) throw new Error("pfc_upstream");
-      return j.response.body;
+      for (let k = 0; ; k++) {
+        const r = await fetch(PFC + "?" + new URLSearchParams({ serviceKey: KEY, type: "json", pageIndex: String(pg), recordCountPerPage: "1000", instlPlaceCd: cd }));
+        const j: any = await r.json().catch(() => null);
+        if (j?.response?.body) return j.response.body;
+        if (k >= 1) throw new Error("pfc_upstream");
+      }
     };
-    const first = await one(1);
-    let items: any[] = first.items || [];
-    const pages = Math.min(Number(first.totalPageCnt) || 1, 60);
-    for (let pg = 2; pg <= pages; pg += 5) {
-      const got = await Promise.all([0, 1, 2, 3, 4].map((k) => pg + k).filter((n) => n <= pages).map(one));
-      for (const g of got) items = items.concat(g.items || []);
+    const save = async (items: any[], at: string) => { const seen = new Set<string>(); const rows = items.map((x) => pfcRow(x, cd, at)).filter((x) => x.sn && !seen.has(x.sn) && seen.add(x.sn)); for (let i = 0; i < rows.length; i += 1000) await db.from("boit_pfct").upsert(rows.slice(i, i + 1000)); };
+    let run: any = st && st.done === false && st.run_at && Date.now() - new Date(st.run_at).getTime() < 6 * 3600e3 ? st : null;
+    if (!run) {
+      const at = new Date().toISOString(); const first = await one(1);
+      await save(first.items || [], at);
+      run = { place_cd: cd, run_at: at, next_pg: 2, pages: Math.min(Number(first.totalPageCnt) || 1, 300), done: false, synced_at: st?.synced_at || null, total: st?.total || 0 };
     }
-    const now = new Date().toISOString();
-    const rows = items.map((x) => ({ sn: String(x.pfctSn), nm: x.pfctNm || "", addr: x.ronaAddr || x.lotnoAddr || "", daddr: x.ronaDaddr || x.lotnoDaddr || "", rgn_cd: x.rgnCd || "", rgn_nm: x.rgnCdNm || "",
-      place_cd: x.instlPlaceCd || cd, place_nm: x.instlPlaceCdNm || "", duty: x.dutyCdNm || "", prvt: x.prvtPblcYnCdNm || "", oper: x.operYnCdNm || "", idrodr: x.idrodrCdNm || "",
-      fcar: String(x.fcar || ""), instl_ymd: String(x.instlYmd || "").trim(), lat: x.latCrtsVl || "", lng: x.lotCrtsVl || "", synced_at: now }));
-    for (let i = 0; i < rows.length; i += 1000) await db.from("boit_pfct").upsert(rows.slice(i, i + 1000));
-    await db.from("boit_pfct").delete().eq("place_cd", cd).lt("synced_at", now); // 없어진 시설 정리
-    await db.from("boit_pfct_sync").upsert({ place_cd: cd, synced_at: now, total: rows.length });
-  })().finally(() => pfcSyncing.delete(cd));
-  pfcSyncing.set(cd, job);
-  return job;
+    const to = Math.min(run.pages, run.next_pg + PFC_STEP - 1);
+    for (let pg = run.next_pg; pg <= to; pg += 3) {
+      const got = await Promise.all([0, 1, 2].map((k) => pg + k).filter((n) => n <= to).map(one));
+      await save(got.flatMap((g: any) => g.items || []), run.run_at);
+    }
+    run.next_pg = to + 1;
+    if (run.next_pg > run.pages) {
+      await db.from("boit_pfct").delete().eq("place_cd", cd).lt("synced_at", run.run_at); // 없어진 시설 정리
+      const { count } = await db.from("boit_pfct").select("sn", { count: "exact", head: true }).eq("place_cd", cd);
+      await db.from("boit_pfct_sync").upsert({ ...run, done: true, synced_at: run.run_at, total: count || 0 });
+      return { done: true };
+    }
+    await db.from("boit_pfct_sync").upsert(run);
+    return { done: false };
+  } finally { pfcBusy.delete(cd); }
+}
+// ms 동안 이어 받기. pending = 한 번도 다 받은 적 없는 설치장소가 남음(이때는 목록을 보여 주지 않음). 하루 지난 자료는 보여 주면서 뒤에서 새로 받음
+async function pfcRun(cds: string[], ms: number) {
+  const end = Date.now() + ms;
+  for (const c of cds) { let r: { done: boolean } | null = null; do { if (Date.now() > end) break; r = await pfcStep(c).catch(() => null); } while (r && !r.done); if (Date.now() > end) break; }
+  const { data } = await db.from("boit_pfct_sync").select("place_cd,synced_at,done,next_pg,pages").in("place_cd", cds);
+  const m = new Map((data || []).map((x: any) => [x.place_cd, x]));
+  const pct = Math.round(cds.reduce((a, c) => { const x: any = m.get(c); return a + (x?.synced_at && x.done !== false ? 100 : x?.synced_at ? 100 : x?.pages ? ((x.next_pg || 1) - 1) / x.pages * 100 : 0); }, 0) / cds.length);
+  return { pending: cds.some((c) => !(m.get(c) as any)?.synced_at), pct };
 }
 // 시설명에서 '실내놀이시설·놀이터' 같은 말을 빼고 상호만 남겨 전화번호 찾기
 const shopName = (nm: string) => nm.replace(/\(.*?\)/g, " ").replace(/(실내|실외)?\s*(어린이)?\s*(놀이시설|놀이터|놀이방|키즈존|키즈룸|놀이공간)\s*\d*$/g, "").trim() || nm;
@@ -153,12 +175,11 @@ async function pfc(b: Record<string, any>, uid: string) {
   const gu = clean(b.gu, 20), kw = clean(b.kw, 30);
   const page = Math.min(Math.max(parseInt(b.page) || 1, 1), 500);
   const PER = PER_OK.includes(Number(b.per)) ? Number(b.per) : 100;
+  const cds = cd === "ALL" ? Object.keys(PLACE) : [cd];
+  const sy = await pfcRun(cds, 25e3);
+  if (sy.pending) return json({ ok: true, pending: true, pct: sy.pct, mode: "pfc" }); // 화면이 pfcsync로 이어 받은 뒤 다시 조회 (조회 횟수에 안 셈)
   const left = await useOne(uid);
   if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
-  try {
-    if (cd === "ALL") { const cds = Object.keys(PLACE); for (let i = 0; i < cds.length; i += 4) await Promise.all(cds.slice(i, i + 4).map(pfcSync)); }
-    else await pfcSync(cd);
-  } catch (_) { return json({ error: "upstream", message: "공공데이터포털에서 놀이시설 목록을 받지 못했습니다. 잠시 후 다시 조회하세요." }); }
   let q = db.from("boit_pfct").select("sn,nm,addr,daddr,rgn_nm,place_nm,duty,prvt,oper,idrodr,fcar,instl_ymd", { count: "exact" }).in("place_cd", cd === "ALL" ? Object.keys(PLACE) : [cd])
     .or(SIDO_CD[sido].map((c) => `rgn_cd.like.${c}%`).join(","));
   if (gu) q = q.or(`rgn_nm.ilike.%${gu}%,addr.ilike.%${gu}%`);
@@ -581,6 +602,171 @@ async function bldg(b: Record<string, any>, uid: string) {
   return json({ ok: true, found: dongs.length > 0, addr, left, total, fac, dongs, note });
 }
 
+
+// ---------- 특수건물 후보 지역 목록 (2026-12-05 대표 요청: 전국) ----------
+// 건축HUB 건축물대장 표제부(getBrTitleInfo)를 시·군·구 → 법정동(행정안전부 법정동코드 15077871)별로 전부 받아
+// 지번(필지)마다 연면적 합계·최고 층수·용도를 모아 boit_bld에 둠. 연면적 2천㎡ 이상 또는 11층 이상 필지만 남김. 30일마다 새로 받음.
+// 기준: 화재보험법 시행령 제2조 — 공장·병원·숙박·대규모점포·학교·공연장 등 3천㎡, 학원·목욕장·영화관·다중이용업소 2천㎡, 11층 이상 건물(아파트·창고·전층 주차 제외), 16층 이상 아파트
+// 한계: 용도별 '바닥면적'이 아니라 필지 연면적 합계로 거른 '후보'임. 여러 필지에 걸친 건물은 필지별로 나뉨. 보험 가입·만기 정보는 공개 자료 없음.
+const STAN = "https://apis.data.go.kr/1741000/StanReginCd/getStanReginCdList";
+const nsp = (v: string) => String(v || "").replace(/\s+/g, " ").trim();
+async function bldRegion(sido: string, gu: string): Promise<{ sgg: string; nm: string }[] | null> {
+  const rkey = nsp(sido + " " + gu);
+  const { data: c } = await db.from("boit_bld_rgn").select("sggs,at").eq("rkey", rkey).maybeSingle();
+  if (c?.sggs?.length && Date.now() - new Date(c.at).getTime() < 30 * 864e5) {
+    const { data } = await db.from("boit_bld_sync").select("sgg,nm").in("sgg", c.sggs); return (data || []).map((x: any) => ({ sgg: x.sgg, nm: x.nm }));
+  }
+  const tries = [gu, ...(/[시군구]$/.test(gu) ? [] : [gu + "시", gu + "군", gu + "구"])];
+  let rows: any[] = [], base = "";
+  for (const g of tries) {
+    base = nsp(sido + " " + g); rows = [];
+    for (let pg = 1; pg <= 10; pg++) {
+      const r = await fetch(STAN + "?" + new URLSearchParams({ serviceKey: KEY, type: "json", pageNo: String(pg), numOfRows: "1000", flag: "Y", locatadd_nm: base }));
+      const j: any = await r.json().catch(() => null);
+      const got = (j?.StanReginCd || []).flatMap((x: any) => x.row || []);
+      rows = rows.concat(got);
+      if (got.length < 1000) break;
+    }
+    rows = rows.filter((x) => { const n = nsp(x.locatadd_nm); return n === base || n.startsWith(base + " "); });
+    if (rows.length) break;
+  }
+  if (!rows.length) return null;
+  const m = new Map<string, { nm: string; set: Set<string> }>();
+  for (const x of rows) {
+    if (x.sgg_cd === "000") continue;
+    const sgg = String(x.region_cd).slice(0, 5);
+    if (!m.has(sgg)) m.set(sgg, { nm: "", set: new Set() });
+    const o = m.get(sgg)!;
+    if (x.umd_cd === "000") { o.nm = nsp(x.locatadd_nm); continue; }
+    o.set.add(String(x.umd_cd) + String(x.ri_cd));
+  }
+  const out: { sgg: string; nm: string }[] = [];
+  for (const [sgg, o] of m) {
+    const all = [...o.set];
+    const dongs = all.filter((d) => !(d.endsWith("00") && all.some((e) => e !== d && e.slice(0, 3) === d.slice(0, 3)))); // 읍·면 자체 줄은 빼고 리만
+    if (!dongs.length) continue;
+    out.push({ sgg, nm: o.nm || base });
+    await db.from("boit_bld_sync").upsert({ sgg, nm: o.nm || base, dongs }, { onConflict: "sgg", ignoreDuplicates: true });
+  }
+  if (!out.length) return null;
+  await db.from("boit_bld_rgn").upsert({ rkey, sggs: out.map((x) => x.sgg), at: new Date().toISOString() });
+  return out;
+}
+async function hubPage(sgg: string, bjd: string, pg: number): Promise<{ total: number; items: any[] }> {
+  const url = BLD + "?serviceKey=" + encodeURIComponent(KEY) + "&" + new URLSearchParams({ sigunguCd: sgg, bjdongCd: bjd, _type: "json", numOfRows: "100", pageNo: String(pg) });
+  let msg = "";
+  for (let k = 0; k < 3; k++) {
+    if (k) await new Promise((ok) => setTimeout(ok, 800 * k));
+    const r = await fetch(url).catch(() => null); if (!r) continue;
+    const t = await r.text();
+    try { const j = JSON.parse(t); const bd = j?.response?.body; if (bd) { const it = bd?.items?.item ?? []; return { total: Number(bd.totalCount) || 0, items: Array.isArray(it) ? it : it ? [it] : [] }; } } catch (_) { /* XML 오류 */ }
+    msg = (t.match(/<returnAuthMsg>(.*?)<\/returnAuthMsg>/) || t.match(/<errMsg>(.*?)<\/errMsg>/) || t.match(/<resultMsg>(.*?)<\/resultMsg>/) || [])[1] || t.slice(0, 60);
+    if (/LIMITED|EXCEEDS/i.test(msg)) break;
+  }
+  throw new Error(/LIMITED|EXCEEDS/i.test(msg) ? "hub_limit" : "hub_fail");
+}
+const bldAgg = (sgg: string, bjd: string, items: any[]) => {
+  const m = new Map<string, any>();
+  for (const x of items) {
+    const lot = [sgg, bjd, x.platGbCd || "0", String(x.bun || "0").padStart(4, "0"), String(x.ji || "0").padStart(4, "0")].join("-");
+    const area = Number(x.totArea) || 0, fl = Number(x.grndFlrCnt) || 0, use = String(x.mainPurpsCdNm || "").trim(), etc = String(x.etcPurps || "").trim(), nm = String(x.bldNm || "").trim(), apr = String(x.useAprDay || "").trim();
+    let o = m.get(lot);
+    if (!o) { o = { lot, sgg, bjd, addr: nsp(x.platPlc), road: nsp(x.newPlatPlc), nm: "", use: "", uses: [] as string[], area: 0, fl: 0, apt: 0, cnt: 0, big: -1, apr: "" }; m.set(lot, o); }
+    o.area += area; o.fl = Math.max(o.fl, fl); if (/아파트/.test(etc + use)) o.apt = Math.max(o.apt, fl); o.cnt++;
+    if (use && !o.uses.includes(use)) o.uses.push(use);
+    if (area > o.big) { o.big = area; o.use = use; if (nm) o.nm = nm; } else if (!o.nm && nm) o.nm = nm;
+    if (/^\d{8}$/.test(apr) && (!o.apr || apr < o.apr)) o.apr = apr;
+  }
+  return [...m.values()].map((o) => ({ ...o, area: Math.round(o.area * 100) / 100 }));
+};
+const bldBusy = new Set<string>();
+async function bldStep(sgg: string, end: number): Promise<{ done: boolean; pct: number }> {
+  const { data: st } = await db.from("boit_bld_sync").select("*").eq("sgg", sgg).maybeSingle();
+  if (!st) return { done: true, pct: 100 };
+  if (st.done && st.synced_at && Date.now() - new Date(st.synced_at).getTime() < 30 * 864e5) return { done: true, pct: 100 };
+  const pctOf = (s: any) => Math.min(99, Math.round(((s.di || 0) + (s.pages ? Math.min(1, ((s.pg || 1) - 1) / s.pages) : 0)) / Math.max(1, s.dongs.length) * 100));
+  if (bldBusy.has(sgg)) return { done: false, pct: pctOf(st) };
+  bldBusy.add(sgg);
+  try {
+    const s: any = st.done || !st.run_at ? { ...st, di: 0, pg: 1, pages: null, run_at: new Date().toISOString(), done: false, calls: 0 } : { ...st };
+    const add = async (bjd: string, items: any[]) => { const r = bldAgg(sgg, bjd, items); for (let i = 0; i < r.length; i += 500) { const { error } = await db.rpc("boit_bld_add", { r: r.slice(i, i + 500) }); if (error) throw new Error("db"); } };
+    while (Date.now() < end) {
+      const d = s.dongs[s.di];
+      if (!d) {
+        const { count } = await db.from("boit_bld").select("lot", { count: "exact", head: true }).eq("sgg", sgg);
+        await db.from("boit_bld_sync").upsert({ ...s, done: true, synced_at: s.run_at, total: count || 0 });
+        return { done: true, pct: 100 };
+      }
+      if (s.pg === 1) {
+        await db.from("boit_bld").delete().eq("sgg", sgg).eq("bjd", d);
+        const f = await hubPage(sgg, d, 1); s.calls++;
+        s.pages = Math.ceil(f.total / 100); await add(d, f.items); s.pg = 2;
+      } else {
+        const to = Math.min(s.pages, s.pg + 5); const pgs = []; for (let p = s.pg; p <= to; p++) pgs.push(p);
+        const got = await Promise.all(pgs.map((p) => hubPage(sgg, d, p))); s.calls += pgs.length;
+        await add(d, got.flatMap((g) => g.items)); s.pg = to + 1;
+      }
+      if (s.pg > (s.pages || 0)) { // 이 동 끝 → 기준 미달 필지 정리
+        await db.from("boit_bld").delete().eq("sgg", sgg).eq("bjd", d).lt("area", 2000).lt("max_floor", 11);
+        s.di++; s.pg = 1; s.pages = null;
+      }
+      await db.from("boit_bld_sync").upsert(s);
+    }
+    return { done: false, pct: pctOf(s) };
+  } finally { bldBusy.delete(sgg); }
+}
+async function bldRun(sggs: string[], ms: number) {
+  const end = Date.now() + ms; let err = "";
+  for (const g of sggs) { try { const r = await bldStep(g, end); if (!r.done) break; } catch (e) { err = String((e as Error).message || e); break; } }
+  const { data } = await db.from("boit_bld_sync").select("sgg,done,synced_at,di,pg,pages,dongs").in("sgg", sggs);
+  const ok = (x: any) => x.done && x.synced_at;
+  const pct = Math.round((data || []).reduce((a: number, x: any) => a + (ok(x) ? 100 : Math.min(99, ((x.di || 0) + (x.pages ? ((x.pg || 1) - 1) / x.pages : 0)) / Math.max(1, x.dongs.length) * 100)), 0) / Math.max(1, sggs.length));
+  return { done: (data || []).length === sggs.length && (data || []).every(ok), pct, err };
+}
+const SPB_CAT: Record<string, string> = { fac: "공장", hosp: "병원", lodg: "숙박", sale: "판매", edu: "학교·학원", cul: "공연·영화·다중이용", high: "11층 이상", apt: "16층 이상 아파트" };
+function spbWhy(x: any) {
+  const u = (x.uses || []).join(","), a = Number(x.area) || 0, w: [string, string][] = [];
+  if (/공장/.test(u) && a >= 3000) w.push(["fac", "공장 3천㎡↑"]);
+  if (/의료시설/.test(u) && a >= 3000) w.push(["hosp", "의료시설 3천㎡↑"]);
+  if (/숙박시설/.test(u) && a >= 3000) w.push(["lodg", "숙박 3천㎡↑"]);
+  if (/판매시설/.test(u) && a >= 3000) w.push(["sale", "판매시설 3천㎡↑"]);
+  if (/교육연구시설/.test(u) && a >= 2000) w.push(["edu", a >= 3000 ? "교육연구 3천㎡↑" : "교육연구 2천㎡↑(학원)"]);
+  if (/문화및집회시설|위락시설/.test(u) && a >= 2000) w.push(["cul", "문화·위락 2천㎡↑"]);
+  if (/근린생활시설/.test(u) && a >= 2000) w.push(["cul", "근린생활 2천㎡↑(다중이용·목욕 확인)"]);
+  if (/운수시설/.test(u) && a >= 3000) w.push(["sale", "운수시설 3천㎡↑"]);
+  if (x.apt_floor >= 16) w.push(["apt", `아파트 ${x.apt_floor}층`]);
+  if (x.max_floor >= 11 && !/공동주택|창고/.test(x.main_use || "")) w.push(["high", `${x.max_floor}층 건물`]);
+  return w;
+}
+async function spb(b: Record<string, any>, uid: string) {
+  const sido = SIDO.includes(b.sido) ? b.sido : "", gu = clean(b.gu, 20), kw = clean(b.kw, 30);
+  if (!sido || !gu) return json({ error: "need_gu", message: "시·도와 시·군·구를 넣어 주세요. (건물이 많아 시·군·구 단위로 조회합니다)" }, 400);
+  const page = Math.min(Math.max(parseInt(b.page) || 1, 1), 500), PER = PER_OK.includes(Number(b.per)) ? Number(b.per) : 100;
+  const cat = SPB_CAT[b.cat] ? b.cat : "ALL";
+  const rg = await bldRegion(sido, gu).catch(() => null);
+  if (!rg) return json({ error: "no_region", message: `'${sido} ${gu}' 지역을 찾지 못했습니다. 시·군·구 이름을 확인하세요.` });
+  const sggs = rg.map((x) => x.sgg);
+  const sy = await bldRun(sggs, 20e3);
+  if (sy.err === "hub_limit") return json({ error: "upstream", message: "건축물대장 공공데이터 오늘 사용량을 다 썼습니다. 내일 이어서 받습니다." });
+  if (!sy.done) return json({ ok: true, pending: true, pct: sy.pct, mode: "spb" });
+  const left = await useOne(uid);
+  if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
+  let all: any[] = [];
+  for (let i = 0; i < 40; i++) {
+    const { data, error } = await db.from("boit_bld").select("lot,addr,road,nm,main_use,uses,area,max_floor,apt_floor,cnt,apr").in("sgg", sggs).order("lot").range(i * 1000, i * 1000 + 999);
+    if (error) return json({ error: "db", message: "목록을 읽지 못했습니다. 잠시 후 다시 조회하세요." });
+    all = all.concat(data || []); if ((data || []).length < 1000) break;
+  }
+  const k = norm(kw);
+  let rows = all.map((x) => ({ ...x, why: spbWhy(x) })).filter((x) => x.why.length && (cat === "ALL" || x.why.some((w: any) => w[0] === cat)));
+  if (k) rows = rows.filter((x) => norm(x.nm + x.addr + x.road + (x.uses || []).join("")).includes(k));
+  const cnt: Record<string, number> = {}; for (const x of all) for (const c of new Set(spbWhy(x).map((w) => w[0]))) cnt[c] = (cnt[c] || 0) + 1;
+  rows.sort((a, z) => z.area - a.area);
+  const total = rows.length;
+  rows = rows.slice((page - 1) * PER, page * PER).map((x) => ({ lot: x.lot, nm: x.nm, addr: x.addr, road: x.road, use: x.main_use, uses: x.uses, area: x.area, fl: x.max_floor, apt: x.apt_floor, cnt: x.cnt, apr: x.apr, why: x.why.map((w: any) => w[1]) }));
+  return json({ ok: true, mode: "spb", rows, total, page, per: PER, left, cnt, region: rg.map((x) => x.nm).join(", ") });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return json({ ok: true });
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -624,11 +810,26 @@ Deno.serve(async (req) => {
       return json({ ok: true, done: st.every((x) => x.done), pct: Math.round(st.reduce((a, x) => a + x.pct, 0) / (st.length || 1)) });
     } catch (_) { return json({ error: "upstream", message: "인허가 자료를 받지 못했습니다. 잠시 후 다시 조회하세요." }); }
   }
+  // 2026-12-05: 놀이시설 목록 이어 받기 · 특수건물 후보 건축물대장 이어 받기 (하루 조회 횟수에 세지 않음)
+  if (b.action === "pfcsync") {
+    const cds = b.place === "ALL" || !PLACE[b.place] ? Object.keys(PLACE) : [b.place];
+    const r = await pfcRun(cds, 90e3); return json({ ok: true, done: !r.pending, pct: r.pct });
+  }
+  if (b.action === "spbsync") {
+    const sido = SIDO.includes(b.sido) ? b.sido : "", gu = clean(b.gu, 20);
+    if (!sido || !gu) return json({ error: "need_gu", message: "시·도와 시·군·구가 필요합니다." }, 400);
+    const rg = await bldRegion(sido, gu).catch(() => null); if (!rg) return json({ error: "no_region", message: "지역을 찾지 못했습니다." });
+    const r = await bldRun(rg.map((x) => x.sgg), 100e3);
+    if (r.err === "hub_limit") return json({ error: "upstream", message: "건축물대장 공공데이터 오늘 사용량을 다 썼습니다. 내일 이어서 받습니다." });
+    if (r.err && !r.done) return json({ ok: true, done: false, pct: r.pct, warn: r.err });
+    return json({ ok: true, done: r.done, pct: r.pct });
+  }
   if (b.action === "pfc") return await pfc(b, user.id);
   if (b.action === "elev") return await elev(b, user.id);
   if (b.action === "diag") return await diag(b, user.id);
   if (b.action === "factory") return await factory(b, user.id);
   if (b.action === "bldg") return await bldg(b, user.id);
+  if (b.action === "spb") return await spb(b, user.id);
   if (b.action !== "ndms") return json({ error: "bad_action" }, 400);
   const sido = SIDO.includes(b.sido) ? b.sido : "";
   const gu = clean(b.gu, 20), road = clean(b.road, 30);
