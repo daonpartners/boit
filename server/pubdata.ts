@@ -29,6 +29,9 @@ const ymd = (d: Date) => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(
 const clean = (s: unknown, n: number) => String(s ?? "").replace(/[^\p{L}\p{N}\s\-·]/gu, "").replace(/\s+/g, " ").trim().slice(0, n);
 
 async function useOne(uid: string) {
+  // 2026-12-05 대표: 관리자(boit_admin)는 하루 조회 횟수 제한 없음 (999로 표시)
+  const { data: adm } = await db.from("boit_admin").select("user_id").eq("user_id", uid).maybeSingle();
+  if (adm) return 999;
   const day = ymd(new Date()).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3");
   const { data } = await db.from("boit_pubdata_use").select("n").eq("user_id", uid).eq("day", day).maybeSingle();
   const n = (data?.n || 0) + 1;
