@@ -443,7 +443,9 @@ Deno.serve(async (req) => {
   const sido = SIDO.includes(b.sido) ? b.sido : "";
   const gu = clean(b.gu, 20), road = clean(b.road, 30);
   if (!sido) return json({ error: "need_sido", message: "시·도를 고르세요." }, 400);
-  const mode = b.mode === "lapse" ? "lapse" : "expire";
+  // 2026-12-05: renew = 갱신가입대상(renewFacilInfo, 마지막 보험 만기가 지났는데 갱신 기록 없음) · new = 신규가입대상(newFacilInfo, 새 인허가)
+  //   경로 확인: 행안부 재난배상책임보험 API 관리시스템(insapi.ndms.go.kr) 화면이 쓰는 이름과 같음 (insrInfo·closeBizStatus와 같은 묶음)
+  const mode = ["lapse", "renew", "new"].includes(b.mode) ? b.mode : "expire";
   const page = Math.min(Math.max(parseInt(b.page) || 1, 1), 500);
   const days = [30, 60, 90, 180, 365].includes(Number(b.days)) ? Number(b.days) : 60;
   const PER = PER_OK.includes(Number(b.per)) ? Number(b.per) : 30;
@@ -469,12 +471,12 @@ Deno.serve(async (req) => {
     return sv.some((v) => ad.startsWith(norm(v))) && ad.includes(gName); // 지역코드를 못 찾았을 때: 시·군·구 이름으로 받고 시·도로 거름
   };
   if (TPBIZ.has(b.tpbiz)) q.set("cond[tpbiz_se_cd::EQ]", b.tpbiz);
-  let path = "/insrInfo";
+  let path = mode === "renew" ? "/renewFacilInfo" : mode === "new" ? "/newFacilInfo" : "/insrInfo";
   if (mode === "expire") {
     const now = new Date();
     q.set("cond[insrnc_end_ymd::GTE]", ymd(now));
     q.set("cond[insrnc_end_ymd::LTE]", ymd(new Date(now.getTime() + days * 86400e3)));
-  } else {
+  } else if (mode === "lapse") {
     path = "/closeBizStatus"; // 2026-12-02 확인: 음식점·숙박은 사업자번호가 없어 영업상태가 비어 있음 → 상태로 거르지 않고 폐업·휴업만 뺌
   }
   q.set("serviceKey", KEY);
@@ -518,6 +520,7 @@ Deno.serve(async (req) => {
     if (sorted) {
       const pri = (c: string) => ({ "05": 0, "06": 1, "14": 1, "21": 1 } as Record<string, number>)[c] ?? 5;
       if (mode === "expire") rows.sort((a: any, b: any) => (a.end || "99999999").localeCompare(b.end || "99999999") || a.name.localeCompare(b.name, "ko"));
+      else if (mode === "renew") rows.sort((a: any, b: any) => (b.end || "").localeCompare(a.end || "") || a.name.localeCompare(b.name, "ko")); // 최근에 만기 지난 곳 먼저
       else rows.sort((a: any, b: any) => pri(a.tp) - pri(b.tp) || a.biz.localeCompare(b.biz, "ko") || a.name.localeCompare(b.name, "ko"));
       capped = total > rows.length; total = rows.length;
       rows = rows.slice((page - 1) * PER, page * PER);
@@ -530,12 +533,15 @@ Deno.serve(async (req) => {
       bsOk = !!st;
       if (st) rows = rows.map((x: any) => ({ ...x, bs: st[x.brno] || "" }));
     }
+    // 2026-12-05 대표 지시: 국세청 폐업자는 영업 대상이 아니므로 목록에서 뺌 (이 쪽에서 뺀 수는 closed로 알려 줌)
+    const n1 = rows.length; rows = rows.filter((x: any) => !/폐업/.test(String(x.bs || "")));
+    const closed = n1 - rows.length;
     if (KAKAO) {
       const phones: string[] = [];
       for (let i = 0; i < rows.length; i += 10) phones.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(x.name, x.addr)))); // 10개씩 나눠 요청
       rows = rows.map((x: any, i: number) => ({ ...x, tel: phones[i] }));
     }
-    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk, rgn: pre ? pre.join("·") : "" });
+    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk, closed, rgn: pre ? pre.join("·") : "" });
   } catch (_) {
     return json({ error: "upstream", message: "공공데이터포털에 연결하지 못했습니다. 잠시 후 다시 조회하세요." });
   }
