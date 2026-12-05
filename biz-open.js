@@ -605,7 +605,21 @@ const termY=(a,z)=>{ const d=(dUTC(z)-dUTC(a))/864e5; return isNaN(d)?0:Math.max
 const sinceY=a=>{ const d=(Date.now()-dUTC(a))/864e5; return isNaN(d)?"":(d/365.25).toFixed(1); }; // 가입 후 경과(년)
 const leftD=z=>{ const d=Math.ceil((dUTC(z)-Date.now())/864e5); return isNaN(d)?"":d; };
 const snY=sn=>{ const m=/^C(\d{2})/.exec(sn||""); return m?"20"+m[1]:""; }; // 행안부 시설번호 앞자리 = 시스템 등록 연도
+/* 2026-12-05 대표 요청: 조회 중이면 화면 가운데 '조회 중' 팝업(경과 초) — 개척라이더 공공데이터 조회 전부 */
+const LD={n:0,t0:0,sub:"",tick:null,hide:null};
+const LD_SUB={ndms:"재난배상 공공데이터 받고 휴·폐업 확인 중 · 보통 10~40초",licsync:"구청 인허가 자료 받는 중",elev:"승강기·보험 정보 받는 중 · 보통 10~20초",pfc:"어린이놀이시설 목록 받는 중",factory:"공장 목록 받는 중",bldg:"건축물대장 연면적 확인 중",diag:"가게 진단 중",bizstatus:"국세청 휴·폐업 확인 중"};
+function ldDraw(){ let o=document.getElementById("boit-ld");
+  if(!o){ o=document.createElement("div"); o.id="boit-ld"; o.setAttribute("role","alert"); o.setAttribute("aria-live","assertive");
+    o.innerHTML=`<style>#boit-ld{position:fixed;inset:0;background:rgba(20,30,26,.35);display:flex;align-items:center;justify-content:center;z-index:9999}#boit-ld .bx{background:#fff;border-radius:10px;padding:22px 28px;min-width:300px;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.2);text-align:center}#boit-ld .sp{width:34px;height:34px;margin:0 auto 12px;border:4px solid #d6e9e0;border-top-color:#0f7a5f;border-radius:50%;animation:ldsp .8s linear infinite}@keyframes ldsp{to{transform:rotate(360deg)}}#boit-ld b{font-size:17px}#boit-ld .s{font-size:13px;color:#5d6862;margin-top:6px}</style><div class="bx"><div class="sp"></div><b id="boit-ld-t">조회 중</b><div class="s" id="boit-ld-s"></div></div>`;
+    document.body.appendChild(o); }
+  const t=document.getElementById("boit-ld-t"), su=document.getElementById("boit-ld-s");
+  if(t) t.textContent=`조회 중 · ${Math.round((Date.now()-LD.t0)/1000)}초`; if(su) su.textContent=LD.sub; }
+function ldOn(sub){ clearTimeout(LD.hide); if(!LD.n&&!document.getElementById("boit-ld")){ LD.t0=Date.now(); } LD.n++; if(sub) LD.sub=sub; ldDraw(); if(!LD.tick) LD.tick=setInterval(ldDraw,1000); }
+function ldOff(){ LD.n=Math.max(0,LD.n-1); if(LD.n) return; clearTimeout(LD.hide); LD.hide=setTimeout(()=>{ if(LD.n) return; clearInterval(LD.tick); LD.tick=null; const o=document.getElementById("boit-ld"); if(o) o.remove(); LD.sub=""; },250); }
 async function disApi(body){
+  ldOn(body&&body.action==="licsync"?(LD.sub.startsWith("구청")?LD.sub:LD_SUB.licsync):(LD_SUB[body&&body.action]||"공공데이터 받는 중"));
+  try{ return await disApi0(body); } finally { ldOff(); } }
+async function disApi0(body){
   try{ const tok=(typeof CLOUD!=="undefined"&&CLOUD.sb)?(await CLOUD.sb.auth.getSession()).data.session?.access_token:null;
     if(!tok) return {error:"login_required",message:"보잇에 로그인한 뒤 조회할 수 있습니다."};
     const r=await fetch(BOIT_CLOUD.url+"/functions/v1/pubdata",{method:"POST",headers:{"Content-Type":"application/json",apikey:BOIT_CLOUD.key,Authorization:"Bearer "+tok},body:JSON.stringify(body)});
@@ -664,9 +678,7 @@ let disTick=null;
 function disStat(){
   const S=$("#ds-stat"); if(!S) return;
   clearInterval(disTick); disTick=null;
-  if(DS.busy){ const draw=()=>{ const el=$("#ds-stat"); if(!el){ clearInterval(disTick); return; } el.innerHTML=`<div class="ds-stat run"><span class="ds-spin"></span><b>조회 중</b> · ${Math.round((Date.now()-DS.t0)/1000)}초 경과 · ${E(DS.msg||"공공데이터를 받고 휴·폐업을 확인하는 중 (보통 10~40초)")}</div>`; }; draw(); disTick=setInterval(draw,1000); return; }
-  if(DS.msg){ S.innerHTML=`<div class="ds-stat err">${E(DS.msg)}</div>`; return; }
-  S.innerHTML=DS.done?`<div class="ds-stat ok">✔ <b>조회 완료</b> · ${E(DS.done)}</div>`:"";
+  S.innerHTML=(!DS.busy&&DS.msg)?`<div class="ds-stat err">${E(DS.msg)}</div>`:""; // 조회 중은 가운데 팝업, 완료 표시는 없음(2026-12-05 대표)
 }
 function disOut(){
   const O=$("#ds-out"); if(!O) return; const r=DS.res;
@@ -725,9 +737,9 @@ async function disGo(page){
   if(r&&r.ok){ DS.res=r; DS.page=r.page; DS.msg=""; DS.sel=new Set(); fin(); } else { DS.msg=(r&&r.message)||"조회하지 못했습니다."; }
   // 2026-12-05: 이 지역 구청 인허가 자료를 처음 받는 중이면 끝까지 받은 뒤 한 번 더 조회 (첫 1회만, 이후 하루 동안 바로 확인)
   if(r&&r.ok&&r.licPending&&!DS.licLoop){ DS.licLoop=true; DS.busy=true; DS.done=""; let pct=r.licPct||0, done=false;
-    for(let i=0;i<60&&!done;i++){ DS.msg=`구청 인허가 자료 받는 중 ${pct}% — 이 지역 처음 한 번만 1~2분`; vDis();
-      const s=await disApi({action:"licsync",sido:DS.sido,gu:DS.gu}); if(!s||!s.ok){ DS.busy=false; DS.licLoop=false; DS.msg=(s&&s.message)||"인허가 자료를 받지 못했습니다."; vDis(); return; } pct=s.pct||pct; done=!!s.done; }
-    DS.busy=false; DS.licLoop=false; DS.msg=""; if(done) return disGo(page); }
+    ldOn(); for(let i=0;i<60&&!done;i++){ LD.sub=`구청 인허가 자료 받는 중 ${pct}% · 이 지역 처음 한 번만 1~2분`; ldDraw();
+      const s=await disApi({action:"licsync",sido:DS.sido,gu:DS.gu}); if(!s||!s.ok){ ldOff(); DS.busy=false; DS.licLoop=false; DS.msg=(s&&s.message)||"인허가 자료를 받지 못했습니다."; vDis(); return; } pct=s.pct||pct; done=!!s.done; }
+    DS.busy=false; DS.licLoop=false; DS.msg=""; if(done){ await disGo(page); ldOff(); return; } ldOff(); }
   vDis();
 }
 function disSave(i, many){
