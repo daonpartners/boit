@@ -558,7 +558,9 @@ async function factory(b: Record<string, any>, uid: string) {
   const [all, e5, e50, en, a3] = await Promise.all([base(), base().gte("emp", 5), base().gte("emp", 50), base().is("emp", null), base().gte("area_tot", 3000)]);
   let cxs: string[] = [];
   { let c = db.from("boit_factory").select("complex").in("sido", sl); if (gu) c = c.ilike("gu", `%${gu}%`); const { data: cd } = await c.limit(5000); cxs = [...new Set((cd || []).map((x: any) => x.complex).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko")); }
-  return json({ ok: true, mode: "factory", rows: data || [], total: count || 0, page, per: PER, left, complexes: cxs,
+  let frows: any[] = data || [];
+  if (KAKAO) { const need = frows.map((x, i) => (x.tel ? -1 : i)).filter((i) => i >= 0); for (let i = 0; i < need.length; i += 10) await Promise.all(need.slice(i, i + 10).map(async (k) => { frows[k].tel = await phoneOf(String(frows[k].name).replace(/\(주\)|㈜|주식회사|\(유\)/g, "").trim(), frows[k].addr); })); } // 2026-12-05: 전국 자료는 전화가 없어 카카오 지도 번호
+  return json({ ok: true, mode: "factory", rows: frows, total: count || 0, page, per: PER, left, complexes: cxs,
     sum: { all: all.count || 0, e5: e5.count || 0, e50: e50.count || 0, none: en.count || 0, a3: a3.count || 0 },
     base: (data && data[0]?.base_date) || "" , covered: !!(all.count) });
 }

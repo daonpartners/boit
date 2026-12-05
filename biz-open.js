@@ -1058,9 +1058,9 @@ function facView(){
 }
 function facOut(){
   const O=$("#fc-out"); if(!O) return; const r=FC.res, duty=FC.view==="duty";
-  if(!r){ O.innerHTML=`<div class="panel note">시·도와 시·군·구를 고르고 [조회]를 누르세요. 지금은 <b>충청남도 아산시</b> 산업·농공단지 공장(379곳)이 들어 있습니다.</div>`; return; }
+  if(!r){ O.innerHTML=`<div class="panel note">시·도와 시·군·구를 고르고 [조회]를 누르세요. <b>전국 등록공장 약 21.8만 곳</b>(산업단지 밖 개별 공장 포함, 한국산업단지공단 2025-12-31 기준)이 들어 있습니다. 종업원 수는 충남 아산 379곳만 있고, 나머지는 '인원 미기재'로 나오니 상담 때 확인하세요.</div>`; return; }
   const s=r.sum||{};
-  if(!r.covered){ O.innerHTML=`<div class="panel note">이 지역 공장 자료는 아직 넣지 않았습니다. 지금은 충청남도 아산시만 조회됩니다.</div>`; return; }
+  if(!r.covered){ O.innerHTML=`<div class="panel note">이 지역에서 찾은 등록공장이 없습니다. 시·군·구 이름을 확인하세요(예: 천안시, 수원시 장안구).</div>`; return; }
   const saved=new Set(D().shops.map(x=>x.dis).filter(Boolean));
   const nSel=r.rows.filter(x=>FC.sel.has(x.id)&&!saved.has(facKey(x))).length;
   const last=Math.max(1,Math.ceil((r.total||0)/r.per));
@@ -1079,7 +1079,7 @@ function facOut(){
     <div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap;align-items:center">
       <button class="btn primary" type="button" id="fc-savesel"${nSel?"":" disabled"}>선택 ${nSel}곳 내 개척 목록에 저장</button>
       <button class="btn" type="button" id="fc-xls">엑셀로 받기 (이 쪽 ${r.rows.length}곳)</button>
-      <span class="note">출처: 한국산업단지공단 공장등록 공공데이터 · 기준일 ${E(r.base||"-")} · 인원은 신고값</span>
+      <span class="note">출처: 한국산업단지공단 전국등록공장현황(2025-12-31) · 아산은 공장등록 상세(2026-09-01, 인원·전화 포함) · 전화 없는 곳은 카카오 지도 번호</span>
     </div>
     <div class="xl-wrap"><table class="xl"><thead><tr><th class="c"><input type="checkbox" id="fc-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>회사명</th><th>단지</th><th>인원</th><th>중대재해</th><th>특수건물(연면적)</th><th>전화</th><th>주소</th>${duty?"":"<th>생산품</th>"}</tr></thead><tbody>
     ${r.rows.map((x,i)=>{ const sv=saved.has(facKey(x)), [sj,sn]=sapaOf(x), [pj,pa]=spbOf(x);
