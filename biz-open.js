@@ -38,14 +38,16 @@ function root(){ return $("#bo-root"); }
 /* 2026-12-03 메뉴 정리: 개척 가게 목록 / 재난배상 / 놀이시설 / 승강기 / 스크립트(접촉 문구+개척 스크립트) / 사장님 서비스(진단 리포트·블로그·소식글·리뷰·QR) / 지원사업 */
 const SVC=[["diag","가게 진단 리포트"],["post","블로그 글 (AI)"],["write","소식글·리뷰 답글"],["qr","리뷰 요청 QR"],["self","사장님 도우미 링크"]];
 /* 2026-12-05 개척라이더(메뉴명 '개척라이더', 보잇 영업 메뉴): 사업장·사장님 의무보험 개척을 한 곳에 — 의무보험(재난배상·승강기·놀이시설·특수건물 화재) / 중대재해(공장 리스트·의무가입 대상) */
-const DUTY=[["dis","🔥 재난배상"],["elev","🛗 승강기"],["pfc","🧸 어린이놀이시설"],["spb","🏭 특수건물 화재"],["acc","🏨 숙박 화재보험"]];
+const DUTY=[["dis","🔥 재난배상"],["elev","🛗 승강기"],["pfc","🧸 어린이놀이시설"],["spb","🏭 특수건물 화재"]];
+/* 2026-12-05 대표: 의무가 아닌 화재보험 개척은 별도 탭(의무보험 / 중대재해 / 화재보험) */
+const FIRE=[["acc","🏨 숙박업소 만기"]];
 const SAPA=[["fac","공장 리스트"],["facd","의무가입 대상"]];
-const GRP={duty:DUTY,sapa:SAPA,svc:SVC};
-const LAST={duty:"dis",sapa:"fac",svc:"diag"};
+const GRP={duty:DUTY,sapa:SAPA,fire:FIRE,svc:SVC};
+const LAST={duty:"dis",sapa:"fac",fire:"acc",svc:"diag"};
 let SVC_LAST="diag";
 function render(){
   const R=root(); if(!R) return;
-  const T=[["shops","📋 내 개척 목록"],["duty","🛡 의무보험"],["sapa","⚠ 중대재해"],["script","💬 스크립트"],["svc","🏪 사장님 서비스"],["fund","🎁 지원사업"]];
+  const T=[["shops","📋 내 개척 목록"],["duty","🛡 의무보험"],["sapa","⚠ 중대재해"],["fire","🧯 화재보험"],["script","💬 스크립트"],["svc","🏪 사장님 서비스"],["fund","🎁 지원사업"]];
   const grpOf=k=>Object.keys(GRP).find(g=>GRP[g].some(([x])=>x===k))||"";
   const cur=grpOf(TAB); if(cur) LAST[cur]=TAB; SVC_LAST=LAST.svc;
   R.innerHTML=`<div class="tabs">${T.map(([k,t])=>{ const g=GRP[k]; return `<button class="btn" type="button" data-bot="${g?LAST[k]:k}" data-botm="${k}" aria-pressed="${g?cur===k:TAB===k}">${t}${g?" ▾":""}</button>`; }).join("")}</div>
@@ -1241,7 +1243,7 @@ function vAcc(){
       <button class="btn primary" type="button" id="ac-go"${AC.busy?" disabled":""}>${AC.busy?"조회 중…":"조회"}</button>
       <span class="note err" id="ac-msg">${E(AC.msg)}</span>
     </div>
-    <p class="note" style="margin:8px 0 0;font-size:12px">숙박시설(모텔·여관·민박·호텔 등)의 <b>화재보험 가입일·만기일·보험사</b> · 소방청에 신고된 값이라 빈 곳·옛 값이 있을 수 있으니 상담 때 확인 · 주소는 동·리까지만 공개 · 시·도를 처음 조회할 때만 목록을 받느라 잠시 걸림(하루 1번 새로) · 출처 소방청 특정소방대상물정보(공공데이터포털)</p>
+    <p class="note" style="margin:8px 0 0;font-size:12px"><b>임의보험</b>(특수건물 해당 숙박시설만 특약부 화재보험 의무 — 화재보험법 제5조·시행령 제2조, 숙박업은 재난배상책임보험 의무) · 숙박시설(모텔·여관·민박·호텔 등)의 <b>화재보험 가입일·만기일·보험사</b> · 소방청에 신고된 값이라 빈 곳·옛 값이 있을 수 있으니 상담 때 확인 · 주소는 동·리까지만 공개 · 시·도를 처음 조회할 때만 목록을 받느라 잠시 걸림(하루 1번 새로) · 출처 소방청 특정소방대상물정보(공공데이터포털)</p>
   </div>
   <div id="ac-out" style="margin-top:12px"></div>`;
   acOut();
