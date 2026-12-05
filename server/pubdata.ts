@@ -196,7 +196,7 @@ async function pfc(b: Record<string, any>, uid: string) {
     for (let i = 0; i < rows.length; i += 10) phones.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(shopName(x.nm), x.addr))));
     rows = rows.map((x: any, i: number) => ({ ...x, tel: phones[i] }));
   }
-  await overlap(rows, (x) => x.nm, (x) => x.addr, sido, "pfc");
+  await overlap(rows, (x) => x.nm, (x) => x.addr, sido, "pfc", ["05"]);
   return json({ ok: true, mode: "pfc", rows, total: count || 0, page, per: PER, left, tel: !!KAKAO, place: cd === "ALL" ? "놀이시설" : PLACE[cd] });
 }
 
@@ -864,7 +864,7 @@ async function accom(b: Record<string, any>, uid: string, syncOnly = false) {
   const [all, soon, past, none] = await Promise.all([base(), base().gte("ins_e", today).lte("ins_e", until), base().lt("ins_e", today).neq("ins_e", ""), base().eq("ins_e", "")]);
   let rows: any[] = data || [];
   if (KAKAO) { const tel: string[] = []; for (let i = 0; i < rows.length; i += 10) tel.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(x.nm.replace(/\(.*?\)/g, "").trim(), x.addr || `${x.ctpv} ${x.sgg}`)))); rows = rows.map((x: any, i: number) => ({ ...x, tel: tel[i] })); } // 주소가 비면 시·도+시·군·구로 (다른 지역 같은 이름 번호가 붙지 않게)
-  await overlap(rows, (x) => x.nm, (x) => x.addr || `${x.ctpv} ${x.sgg}`, sido, "accom");
+  await overlap(rows, (x) => x.nm, (x) => x.addr || `${x.ctpv} ${x.sgg}`, sido, "accom", ["06", "14", "21"]);
   return json({ ok: true, mode: "accom", rows, total: count || 0, page, per: PER, left, days, sum: { all: all.count || 0, soon: soon.count || 0, past: past.count || 0, none: none.count || 0 } });
 }
 
@@ -874,7 +874,7 @@ async function accom(b: Record<string, any>, uid: string, syncOnly = false) {
 // 맞추는 기준: 상호 글자(괄호·'3-' 같은 앞번호·주식회사 빼고)가 같고, 시·군·구가 같을 때만. 추정 안 함
 const ovKey = (s: unknown) => String(s || "").replace(/^\s*\d+\s*-\s*/, "").replace(/\([^)]*\)|\[[^\]]*\]|주식회사|㈜/g, "").toLowerCase().replace(/[^가-힣a-z0-9]/g, ""); // DB boit_nkey()와 같은 규칙
 const cityOf = (a: unknown) => { const w = String(a || "").split(/\s+/); for (let i = 1; i < w.length; i++) if (/(시|군|구)$/.test(w[i])) return w[i]; return ""; };
-async function overlap(rows: any[], nmOf: (x: any) => string, addrOf: (x: any) => string, sido: string, skip: string) {
+async function overlap(rows: any[], nmOf: (x: any) => string, addrOf: (x: any) => string, sido: string, skip: string, tps: string[] = [""]) {
   const items = rows.map((x, i) => ({ i, key: ovKey(nmOf(x)), city: cityOf(addrOf(x)) })).filter((o) => o.key.length >= 2 && o.city);
   if (!items.length) return;
   const keys = [...new Set(items.map((o) => o.key))];
@@ -903,8 +903,9 @@ async function overlap(rows: any[], nmOf: (x: any) => string, addrOf: (x: any) =
     const cities = [...new Set(items.map((o) => o.city))].slice(0, 3);
     for (const city of cities) {
       const best = new Map<string, any>();
-      for (let pg = 1; pg <= 5; pg++) {
+      for (const tp of tps) for (let pg = 1; pg <= 5; pg++) { // tps: 업종 코드(숙박 06·14·21 등)로 좁혀 받음 — 지역 전체는 5,000건을 넘어 빠지는 곳이 생김
         const q = new URLSearchParams({ page: String(pg), perPage: "1000", type: "json", serviceKey: KEY, "cond[bplc_addr::LIKE]": city });
+        if (tp) q.set("cond[tpbiz_se_cd::EQ]", tp);
         const r = await fetch(BASE + "/insrInfo?" + q.toString()).catch(() => null); if (!r) break;
         const j: any = await r.json().catch(() => null); if (!j || !Array.isArray(j.data)) break;
         for (const v of j.data) { const ad = norm(String(v.bplc_addr || "")); if (!sv.some((a) => ad.startsWith(norm(a))) && !ad.startsWith(norm(sido))) continue;
