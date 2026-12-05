@@ -273,6 +273,7 @@
   function addAnn(key, a, focus) {
     const P = pgOf(key); P.ann.push(a); S.undo.push({ key, kind: "ann", a });
     redrawPage(key);
+    if (a.t !== "hl") { const el = $(`.dc-pw[data-dcp="${key}"] [data-dck="${key}:${P.ann.length - 1}"]`); if (el) { $$(".dc-a.sel").forEach(o => o.classList.remove("sel")); el.classList.add("sel"); } }
     if (focus) { const els = $$(`.dc-pw[data-dcp="${key}"] .dc-ed`); const el = els[els.length - 1]; if (el) { el.focus(); LASTED = el; } }
   }
   function redrawPage(key) {
@@ -317,7 +318,7 @@
     if (S.tool === "move" && !t.closest(".dc-h,.dc-rs")) { $$(".dc-a.sel").forEach(o => o.classList.remove("sel")); const sa = t.closest(".dc-a"); if (sa) sa.classList.add("sel"); }
     const rs = t.closest("[data-dcrs]"); if (rs) { e.preventDefault(); const el = rs.closest(".dc-a"); const [px, py] = relPos(pg, e); ACT = { mode: "resize", pg, key, k: rs.dataset.dcrs, el, px, py, ow: parseFloat(el.style.width) || el.getBoundingClientRect().width / pg.getBoundingClientRect().width * 100, oh: parseFloat(el.style.height), two: !!rs.dataset.two }; return; }
     const mv = t.closest("[data-dcmv]") || (S.tool !== "erase" && t.closest(".dc-im,.dc-sh") ? { dataset: { dcmv: t.closest(".dc-im,.dc-sh").dataset.dck } } : null);
-    if (mv || (S.tool === "move" && t.closest(".dc-hl"))) { e.preventDefault(); const k = (mv ? mv.dataset.dcmv : t.closest(".dc-a").dataset.dck); const el = $(`[data-dck="${k}"]`); const [px, py] = relPos(pg, e); ACT = { mode: "move", pg, key, k, el, px, py, ox: parseFloat(el.style.left), oy: parseFloat(el.style.top), rgt: el.style.left === "auto" }; if (ACT.rgt) { const rr = el.getBoundingClientRect(), pr = pg.getBoundingClientRect(); ACT.ox = (rr.left - pr.left) / pr.width * 100; el.style.right = "auto"; el.style.left = pct(ACT.ox); } return; }
+    if (mv || (S.tool === "move" && t.closest(".dc-hl"))) { e.preventDefault(); const k = (mv ? mv.dataset.dcmv : t.closest(".dc-a").dataset.dck); const el = $(`[data-dck="${k}"]`); $$(".dc-a.sel").forEach(o => o !== el && o.classList.remove("sel")); if (el && !el.matches(".dc-hl")) el.classList.add("sel"); const [px, py] = relPos(pg, e); ACT = { mode: "move", pg, key, k, el, px, py, ox: parseFloat(el.style.left), oy: parseFloat(el.style.top), rgt: el.style.left === "auto" }; if (ACT.rgt) { const rr = el.getBoundingClientRect(), pr = pg.getBoundingClientRect(); ACT.ox = (rr.left - pr.left) / pr.width * 100; el.style.right = "auto"; el.style.left = pct(ACT.ox); } return; }
     { const bx = S.tool !== "erase" && t.closest(".dc-tx.memo,.dc-tx.bub"); if (bx && !t.closest(".dc-ed,.dc-h,.dc-x,.dc-rs")) { e.preventDefault(); $$(".dc-a.sel").forEach(o => o !== bx && o.classList.remove("sel")); bx.classList.add("sel"); const [px, py] = relPos(pg, e); ACT = { mode: "move", pg, key, k: bx.dataset.dck, el: bx, px, py, ox: parseFloat(bx.style.left), oy: parseFloat(bx.style.top), rgt: false }; return; } }
     if (t.closest(".dc-ed")) { LASTED = t.closest(".dc-ed"); const ta = t.closest(".dc-a"); if (ta) { $$(".dc-a.sel").forEach(o => o !== ta && o.classList.remove("sel")); ta.classList.add("sel"); } if (S.tool !== "erase") return; }
     const a = t.closest(".dc-a");
@@ -514,7 +515,7 @@
 .dc-tx.bub{padding:.5em .8em;border-radius:1.1em;border:.3cqw solid #d6336c;max-width:none;--bc:#d6336c}
 .dc-tx.bub::after{content:"";position:absolute;left:1.4em;bottom:-.95em;border-style:solid;border-width:1em .55em 0 .25em;border-color:var(--bc) transparent transparent transparent}
 .dc-tx.memo:hover>.dc-rs,.dc-tx.bub:hover>.dc-rs,.dc-tx.memo:focus-within>.dc-rs,.dc-tx.bub:focus-within>.dc-rs,.dc-sh:hover>.dc-rs{display:block}
-.dc-sh{pointer-events:none}.dc-ov.tool-move .dc-sh,.dc-ov.tool-erase .dc-sh{pointer-events:auto;cursor:move}.dc-sh .dc-h,.dc-sh .dc-x,.dc-sh .dc-rs{pointer-events:auto}
+.dc-sh{pointer-events:none}.dc-ov.tool-move .dc-sh,.dc-ov.tool-erase .dc-sh,.dc-ov.tool-shape .dc-sh.box,.dc-sh.box.sel{pointer-events:auto;cursor:move}.dc-sh .dc-h,.dc-sh .dc-x,.dc-sh .dc-rs,.dc-sh .dc-rot{pointer-events:auto}
 .dc-sh.box .dc-sb{position:absolute;inset:0;box-sizing:border-box}.dc-sh.ln{height:0;transform-origin:0 0}.dc-sh.ln:hover{outline:none}
 .dc-sh.ln .dc-lb2{position:absolute;left:0;right:0;top:0}.dc-sh.ln .dc-ah{position:absolute;right:0;top:0;width:0;height:0}
 .dc-ov.tool-move .dc-sh.ln::before,.dc-ov.tool-erase .dc-sh.ln::before{content:"";position:absolute;left:0;right:0;top:-1.2cqw;height:2.4cqw}
