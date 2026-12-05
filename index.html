@@ -66,6 +66,7 @@ button,input,select{font:inherit;color:inherit}
 @media (max-width:600px){.cinfo{grid-template-columns:92px minmax(0,1fr)}}
 .nav .grp{cursor:pointer;user-select:none;border-radius:0}
 .nav .grp:hover{color:var(--nav-fg)}
+.nav .grp.solo{width:100%;background:none;border-radius:0}.nav .grp.solo::after{display:none}.nav .grp.solo:hover{background:none;color:var(--g)}.nav .grp.solo[aria-current="page"]{background:none;color:var(--g);font-weight:800;box-shadow:none}.nav .grp.solo[aria-current="page"]::before{box-shadow:0 0 0 3px color-mix(in srgb,var(--g) 25%,transparent)}
 .nav .grp:focus-visible{outline:2px solid var(--nav-act);outline-offset:-2px}
 .nav .grp::after{content:"";margin-left:auto;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s;opacity:.75}
 .nav .grp[aria-expanded="false"]::after{transform:rotate(-45deg)}
@@ -1463,8 +1464,7 @@ section[data-view="claim"] .cl-g .cl-addr{grid-column:1/-1}
       <button data-go="history"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>청구내역</span></button>
       <button data-go="aftercare"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg><span>청구 후 관리</span></button>
       <button data-go="silson"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h8"/></svg><span>실손 계산기</span></button>
-      <div class="grp" data-g="6" role="button" tabindex="0" aria-expanded="true">개척라이더</div>
-      <button data-go="bizopen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l5-5"/><circle cx="12" cy="12" r="1"/></svg><span>개척라이더</span></button>
+      <button class="grp solo" data-g="6" data-go="bizopen" type="button">개척라이더</button>
       <div class="grp" data-g="ct" role="button" tabindex="0" aria-expanded="true">연락처 모음</div>
       <button data-go="insdesk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01"/></svg><span>보험사 전산·연락처</span></button>
       <button data-go="hosp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5h16v16"/><path d="M12 8v6M9 11h6M9 21v-3h6v3"/></svg><span>의료기관</span></button>
@@ -6269,7 +6269,7 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
   const kids=g=>{ const a=[]; let n=g.nextElementSibling; while(n&&!n.classList.contains("grp")){ if(n.dataset.go) a.push(n); n=n.nextElementSibling; } return a; };
   function apply(){ groups().forEach(g=>{ const k=kids(g), cur=k.some(b=>b.getAttribute("aria-current")==="page"), on=cur||g.dataset.g===open;
     g.setAttribute("aria-expanded",String(on)); k.forEach(b=>b.classList.toggle("cz",!on)); }); }
-  function toggle(g){ const on=g.getAttribute("aria-expanded")==="true"; if(on&&kids(g).some(b=>b.getAttribute("aria-current")==="page")) return;
+  function toggle(g){ if(g.classList.contains("solo")) return; const on=g.getAttribute("aria-expanded")==="true"; if(on&&kids(g).some(b=>b.getAttribute("aria-current")==="page")) return;
     open=on?null:g.dataset.g; try{ open?localStorage.setItem(KEY,open):localStorage.removeItem(KEY); }catch(e){} apply(); }
   nav.addEventListener("click",e=>{ const g=e.target.closest(".grp"); if(g&&nav.contains(g)) toggle(g); });
   nav.addEventListener("keydown",e=>{ const g=e.target.closest(".grp"); if(g&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); toggle(g); } });
@@ -6279,7 +6279,7 @@ Object.assign(window,{mkSendText,mkOut,MK,renderKit,setSV:v=>{SV=v;},getSV:()=>S
 (function(){ const G={"1":"var(--c2)","2":"var(--c3)","3":"var(--c4)","4":"var(--c5)","5":"var(--c1)","6":"#DB2777"};
   function build(){ const nav=document.getElementById("nav"), body=document.getElementById("msh-body"); if(!nav||!body) return; let html="", cur=null, items=[];
     const flush=()=>{ if(cur) html+=`<div class="msh-g" style="--g:${cur.c}"><b>${cur.t}</b><div class="msh-grid">${items.join("")}</div></div>`; items=[]; };
-    [...nav.children].forEach(el=>{ if(el.classList.contains("grp")){ flush(); cur={t:el.textContent,c:G[el.dataset.g]||"var(--c1)"}; } else if(el.dataset.go&&cur&&!el.hidden){ items.push(`<button data-go="${el.dataset.go}"${el.dataset.botgo?` data-botgo="${el.dataset.botgo}"`:""} ${el.getAttribute("aria-current")?'aria-current="page"':""}>${el.innerHTML}</button>`); } }); flush();
+    [...nav.children].forEach(el=>{ if(el.classList.contains("grp")){ flush(); cur={t:el.textContent,c:G[el.dataset.g]||"var(--c1)"}; if(el.classList.contains("solo")) items.push(`<button data-go="${el.dataset.go}" ${el.getAttribute("aria-current")?'aria-current="page"':""}><span>${el.textContent}</span></button>`); } else if(el.dataset.go&&cur&&!el.hidden){ items.push(`<button data-go="${el.dataset.go}"${el.dataset.botgo?` data-botgo="${el.dataset.botgo}"`:""} ${el.getAttribute("aria-current")?'aria-current="page"':""}>${el.innerHTML}</button>`); } }); flush();
     html+=`<div class="msh-me"><button class="btn" type="button" data-go="mypage">마이페이지</button><button class="btn" type="button" id="msh-out">${(document.getElementById("logout")||{}).textContent||"로그아웃"}</button></div>`;
     body.innerHTML=html; }
   document.addEventListener("click",e=>{ if(e.target.closest("#mall,#mmenu")){ build(); document.getElementById("msheet").hidden=false; return; }
