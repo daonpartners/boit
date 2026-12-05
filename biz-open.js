@@ -636,6 +636,8 @@ const OVO=new Set();
 const ovTag=(x,k)=>x.ov&&x.ov.length?`<button class="ov-b${x.ov.some(v=>v.must)?" must":""}" type="button" data-ov="${E(k)}" title="다른 개척 자료에도 있는 업체 — 눌러서 보험 내용 보기">겹침 ${x.ov.map(v=>v.src.replace(" 화재보험","").replace("어린이",""))[0]}${x.ov.length>1?" 외 "+(x.ov.length-1):""} ${OVO.has(k)?"▲":"▼"}</button>`:"";
 const ovRow=(x,k,n)=>x.ov&&x.ov.length&&OVO.has(k)?`<tr class="ov-r"><td></td><td colspan="${n-1}">${x.ov.map(v=>{ const d=v.e?leftD(v.e):""; return `<div><span class="ov-s">${E(v.src)}</span> ${E(v.nm||"")}${v.co?` · 보험사 <b>${E(v.co)}</b>`:""}${v.s||v.e?` · 보험기간 ${ymd8(v.s||"")||"-"} ~ <b>${ymd8(v.e||"")||"-"}</b>`:""}${d!==""?` <span class="pill ${d<0?"ex":d<=60?"warn":"ok"}">${d<0?"만료":"D-"+d}</span>`:""}${v.note?` · <span class="mute">${E(v.note)}</span>`:""}</div>`; }).join("")}</td></tr>`:"";
 const ovName=(nm,x,k)=>x.ov&&x.ov.length?`<b data-ov="${E(k)}" title="눌러서 겹치는 보험 보기">${E(nm)}</b>`:`<b>${E(nm)}</b>`;
+/* 2026-12-05 대표: 쪽 넘김은 표 아래 가운데 (모든 표 같은 모양) */
+const pager=(attr,page,last)=>`<div class="row" style="margin-top:10px;gap:10px;justify-content:center;align-items:center"><button class="btn" type="button" data-${attr}="-1"${page<=1?" disabled":""}>◀ 이전</button><b style="min-width:80px;text-align:center">${page} / ${last}쪽</b><button class="btn" type="button" data-${attr}="1"${page>=last?" disabled":""}>다음 ▶</button></div>`;
 // 모드별 칸: [제목, 화면 값(html), 엑셀 값]
 function disCols(m){
   const yr=(a,z)=>{ const y=termY(a,z); return y?y+"년":""; };
@@ -722,12 +724,11 @@ function disOut(){
     <span class="sp"></span>
     <button class="btn primary" type="button" id="ds-savesel"${nSel?"":" disabled"}>선택 ${nSel}곳 저장</button>
     <button class="btn" type="button" id="ds-xls">엑셀 받기</button>
-    <button class="btn" type="button" data-dpg="-1"${r.page<=1?" disabled":""}>◀</button><span>${r.page} / ${last}쪽</span><button class="btn" type="button" data-dpg="1"${r.page>=last?" disabled":""}>▶</button>
   </div>
   ${r.capped?`<div class="ds-note" style="padding:4px 10px;border:1px solid #b9c6bf;border-bottom:none;background:#fff7e0;margin:0">결과가 많아 앞쪽 ${Number(r.total).toLocaleString()}곳만 정렬했습니다. 시·군·구로 좁혀 보세요.</div>`:""}
   <div class="xl-wrap"><table class="xl"><thead><tr><th class="c"><input type="checkbox" id="ds-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>상호</th><th>업종</th><th>면적㎡</th><th>주소</th><th>연락처</th><th>번호 출처</th><th>영업상태</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}<th>저장</th></tr></thead><tbody>
   ${r.rows.map((x,i)=>{ const k=x.name+"|"+x.addr, sv=saved.has(k); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-dsel="${i}"${DS.sel.has(i)?" checked":""} aria-label="${E(x.name)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td>${ovName(x.name,x,k)}${ovTag(x,k)}</td><td>${E(x.biz)}</td><td style="text-align:right">${x.area?(x.area>=100?`<b>${x.area}</b>`:x.area):""}</td><td class="addr">${E(x.addr)}</td><td>${x.tel?`<a href="tel:${E(x.tel)}"${/^01/.test(x.tel)?' style="font-weight:700"':""}>${E(x.tel)}</a>`:`<a class="mute" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td class="mute">${E(x.telSrc||"")}</td><td>${x.bs?`<span class="pill ${bsC(x.bs)}">${E(x.bs)}</span>`:`<span class="mute">${(x.st&&x.st!=="null")?E(x.st):"확인 불가"}</span>`}</td>${cols.map(c=>`<td>${c[1](x)}</td>`).join("")}<td>${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-dsave="${i}">저장</button>`}</td></tr>${ovRow(x,k,10+cols.length)}`; }).join("")}
-  </tbody></table></div>`;
+  </tbody></table></div>${pager("dpg",r.page,last)}`;
   const all=$("#ds-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(r.rows[i].name+"|"+r.rows[i].addr)); all.checked=can.length>0&&can.every(i=>DS.sel.has(i)); }
 }
 function disXls(){
@@ -862,7 +863,7 @@ function pfOut(){
   <div class="xl-wrap"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="pf-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>시설명</th><th>주소</th><th>전화</th><th>설치일</th><th style="width:96px">보험사</th><th style="width:150px">보험 만기</th><th>보험 확인</th><th>저장</th></tr></thead><tbody>
   ${r.rows.map((x,i)=>{ const sv=saved.has(pfKey(x)); const sh=sv?D().shops.find(z=>z.dis===pfKey(x)):null; const iv=PF.ins[i]||{co:(sh&&sh.ins&&sh.ins.co)||"",end:(sh&&sh.ins&&sh.ins.end)||""}; const dd=fmt8(iv.end)?daysTo(fmt8(iv.end)):null; const ad=x.addr+(x.daddr&&x.daddr!==x.nm?" "+x.daddr:""); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-pfsel="${i}"${PF.sel.has(i)?" checked":""} aria-label="${E(x.nm)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td>${ovName(x.nm,x,pfKey(x))}${ovTag(x,pfKey(x))}<span class="sub">${E(x.place_nm)} · ${E(x.idrodr)}${x.fcar?" · "+E(x.fcar)+"㎡":""}</span></td><td>${E(ad)}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:`<a class="note" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td class="nw">${ymd8(x.instl_ymd)}</td><td><input class="pf-in" data-pfco="${i}" value="${E(iv.co)}" placeholder="보험사" maxlength="20"></td><td class="nw"><input class="pf-in" data-pfen="${i}" data-d8 inputmode="numeric" value="${E(iv.end)}" placeholder="8자리" maxlength="10" style="width:96px;min-width:0">${dd!=null?` <span class="pill ${dd<0?"ex":dd<=60?"warn":"ok"}">${dd<0?"지남":"D-"+dd}</span>`:""}</td><td class="nw"><a class="btn sm" href="${cpfUrl(x.sn)}" target="_blank" rel="noopener">보험 보기</a></td><td class="nw">${sv?`<button class="btn sm" type="button" data-pfsave="${i}">수정</button> <span class="sv">저장됨</span>`:`<button class="btn sm primary" type="button" data-pfsave="${i}">저장</button>`}</td></tr>${ovRow(x,pfKey(x),10)}`; }).join("")}
   </tbody></table></div>
-  <div class="row" style="margin-top:10px;gap:8px;justify-content:center"><button class="btn" type="button" data-pfpg="-1"${r.page<=1?" disabled":""}>이전</button><button class="btn" type="button" data-pfpg="1"${r.page>=last?" disabled":""}>다음</button></div></div>`;
+  ${pager("pfpg",r.page,last)}</div>`;
   const all=$("#pf-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(pfKey(r.rows[i]))); all.checked=can.length>0&&can.every(i=>PF.sel.has(i)); }
 }
 function pfRead(){ const v=id=>{const x=$(id);return x?x.value:"";}; PF.sido=v("#pf-s"); PF.gu=v("#pf-g").trim(); PF.kw=v("#pf-k").trim(); PF.place=v("#pf-p")||"A004"; PF.prvt=v("#pf-v"); PF.per=+v("#pf-pp")||100; }
@@ -971,7 +972,7 @@ function evOut(){
   <div class="xl-wrap" style="margin-top:8px"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="ev-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>유지관리업체</th><th>업체 전화</th><th>건물명</th><th>주소</th><th>건물 전화</th><th>보험사</th><th>보험 만기</th><th>검사 만료</th><th>저장</th></tr></thead><tbody>
   ${r.rows.map((x,i)=>{ const sv=saved.has(evKey(x)); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-evsel="${i}"${EV.sel.has(i)?" checked":""} aria-label="${E(x.bld)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td><b>${E(x.maint)}</b></td><td class="nw">${x.maintTel?`<a href="tel:${E(x.maintTel)}" style="font-weight:700">${E(x.maintTel)}</a>${x.maintHq?' <span class="note" title="이 지사의 구청 등록을 찾지 못해 같은 회사 본사 번호입니다">본사</span>':""}`:`<span class="note">${r.maintOk===false?"신청 필요":"-"}</span>`}</td><td><b>${E(x.bld)}</b><span class="sub">${E(x.hogi)}호기 · ${E(x.kind)}</span></td><td>${E(x.addr+(x.addr2?" "+x.addr2:""))}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:`<a class="note" href="${map(x)}" target="_blank" rel="noopener">지도</a>`}</td><td>${x.insCo?E(x.insCo)+(x.lapsed?` <span class="pill ex" title="오늘 기준 유효한 보험 신고가 없습니다">미갱신</span>`:""):`<span class="note">${x.insNone?"신고 없음":"-"}</span>`}</td><td class="nw">${pill(x.insEn)}</td><td class="nw">${ymd8(x.inspEnd)}</td><td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm" type="button" data-evsave="${i}">저장</button>`}</td></tr>`; }).join("")}
   </tbody></table></div>
-  <div class="row" style="margin-top:10px;gap:8px;justify-content:center"><button class="btn" type="button" data-evpg="-1"${r.page<=1?" disabled":""}>이전</button><button class="btn" type="button" data-evpg="1"${r.page>=last?" disabled":""}>다음</button></div></div>`;
+  ${pager("evpg",r.page,last)}</div>`;
   const all=$("#ev-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(evKey(r.rows[i]))); all.checked=can.length>0&&can.every(i=>EV.sel.has(i)); }
 }
 async function evGo(page){
@@ -1091,7 +1092,7 @@ function facOut(){
       <td>${x.tel?`<a href="tel:${E(x.tel.replace(/[^\d]/g,""))}">${E(x.tel)}</a>`:'<span class="note">-</span>'}</td>
       <td class="w">${E(x.addr.replace(/^충청남도\s/,""))} <a href="${map(x)}" target="_blank" rel="noopener" class="note">지도</a></td>${duty?"":`<td class="w">${E(x.product||"")}</td>`}</tr>`; }).join("")}
     </tbody></table></div>
-    <div class="row" style="margin-top:10px;gap:8px;justify-content:center"><button class="btn" type="button" data-fpg="-1"${r.page<=1?" disabled":""}>이전</button><button class="btn" type="button" data-fpg="1"${r.page>=last?" disabled":""}>다음</button></div>
+    ${pager("fpg",r.page,last)}
   </div>`;
   const all=$("#fc-all"); if(all){ const can=r.rows.filter(x=>!saved.has(facKey(x))); all.checked=can.length>0&&can.every(x=>FC.sel.has(x.id)); }
 }
@@ -1196,11 +1197,10 @@ function spOut(){
     <span style="flex:1"></span>
     <button class="btn sm primary" type="button" id="sp-save"${SB.sel.size?"":" disabled"}>선택 ${SB.sel.size}곳 저장</button>
     <button class="btn sm" type="button" id="sp-xls">엑셀</button>
-    <button class="btn sm" type="button" data-sppg="-1"${r.page<=1?" disabled":""}>이전</button><span class="note">${r.page}/${last}쪽</span><button class="btn sm" type="button" data-sppg="1"${r.page>=last?" disabled":""}>다음</button>
   </div>
   <div class="xl-wrap"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="sp-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>건물명</th><th>주소</th><th>해당 기준(후보)</th><th>연면적 합계</th><th>지상층</th><th>주용도</th><th>동 수</th><th>사용승인</th><th>저장</th></tr></thead><tbody>
   ${r.rows.map((x,i)=>{ const sv=saved.has(spbKey(x)); return `<tr><td class="c">${sv?"":`<input type="checkbox" data-spsel="${i}"${SB.sel.has(i)?" checked":""} aria-label="선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td>${ovName(x.nm||"(건물명 없음)",x,spbKey(x))}${ovTag(x,spbKey(x))}</td><td>${E(x.road||x.addr)}${x.road?`<span class="sub">${E(x.addr)}</span>`:""}</td><td>${x.why.map(w=>`<span class="sp-w">${E(w)}</span>`).join("")}</td><td class="r nw"><b>${num(Math.round(x.area))}㎡</b></td><td class="r">${x.fl||"-"}</td><td>${E(x.use||"")}${x.uses&&x.uses.length>1?`<span class="sub">${E(x.uses.filter(u=>u!==x.use).join(", "))}</span>`:""}</td><td class="r">${x.cnt}</td><td class="nw">${ymd8(x.apr||"")}</td><td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm primary" type="button" data-spsave="${i}">저장</button>`}</td></tr>${ovRow(x,spbKey(x),11)}`; }).join("")}
-  </tbody></table></div>
+  </tbody></table></div>${pager("sppg",r.page,last)}
   <p class="note" style="margin:6px 0 0;font-size:12px">연면적은 같은 지번(필지)의 건물을 모두 더한 값입니다. 기준은 용도별 바닥면적이라 실제 해당 여부는 건축물대장 층별 용도로 확인하세요. 학교·지자체 건물은 공제 가입 시 제외.</p></div>`;
   const all=$("#sp-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(spbKey(r.rows[i]))); all.checked=can.length>0&&can.every(i=>SB.sel.has(i)); }
 }
@@ -1278,11 +1278,10 @@ function acOut(){
     <span style="flex:1"></span>
     <button class="btn sm primary" type="button" id="ac-save"${AC.sel.size?"":" disabled"}>선택 ${AC.sel.size}곳 저장</button>
     <button class="btn sm" type="button" id="ac-xls">엑셀</button>
-    <button class="btn sm" type="button" data-acpg="-1"${r.page<=1?" disabled":""}>이전</button><span class="note">${r.page}/${last}쪽</span><button class="btn sm" type="button" data-acpg="1"${r.page>=last?" disabled":""}>다음</button>
   </div>
   <div class="xl-wrap"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="ac-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>상호</th><th>주소</th><th>연락처</th><th>보험사</th><th>가입일</th><th>만기일</th><th>남은 일</th><th>사용승인</th><th>관할 소방서</th><th>저장</th></tr></thead><tbody>
   ${r.rows.map((x,i)=>{ const sv=saved.has(acKey(x)); const d=x.ins_e?leftD(x.ins_e):""; return `<tr><td class="c">${sv?"":`<input type="checkbox" data-acsel="${i}"${AC.sel.has(i)?" checked":""} aria-label="선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td>${ovName(x.nm,x,acKey(x))}${ovTag(x,acKey(x))}${x.chk?`<span class="sub">${E(x.chk)}</span>`:""}</td><td>${E(x.addr)}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:""}</td><td>${E(x.ins_co||"")}</td><td class="nw">${ymd8(x.ins_s||"")}</td><td class="nw"><b>${ymd8(x.ins_e||"")}</b></td><td class="nw">${d===""?"":`<span class="pill ${d<0?"ex":d<=60?"warn":"ok"}">${d<0?"지남":"D-"+d}</span>`}</td><td class="nw">${ymd8(x.apr||"")}</td><td>${E(x.station||"")}</td><td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm primary" type="button" data-acsave="${i}">저장</button>`}</td></tr>${ovRow(x,acKey(x),12)}`; }).join("")}
-  </tbody></table></div></div>`;
+  </tbody></table></div>${pager("acpg",r.page,last)}</div>`;
   const all=$("#ac-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(acKey(r.rows[i]))); all.checked=can.length>0&&can.every(i=>AC.sel.has(i)); }
 }
 function acRead(){ const v=id=>{const x=$(id);return x?x.value:"";}; AC.sido=v("#ac-s"); AC.gu=v("#ac-g").trim(); AC.kw=v("#ac-k").trim(); AC.mode=v("#ac-m")||"soon"; AC.days=+v("#ac-d")||90; AC.per=+v("#ac-pp")||100; }
