@@ -303,6 +303,32 @@ async function diag(b: Record<string, any>, uid: string) {
   return json({ ok: true, found: true, left, place: { name: self.place_name, cat: self.category_name || "", phone: self.phone || "", url: self.place_url || "", addr: self.road_address_name || self.address_name || "" }, kw: kwOut, comp });
 }
 
+// ---------- 지역 → 법정동코드 앞자리 (2026-12-05) ----------
+// 대표 지시: 도·시만 넣어도 그 지역은 주소를 어떻게 적었든(경기도/경기, 번지 표기 등) 다 나와야 함 → 주소 글자 대신 법정동코드(stdg_cd)로 찾음
+// 시·군·구 이름 → 카카오 주소검색 b_code(10자리) 앞 5자리, 끝 0은 뗌(수원시 4111 → 장안구·권선구 등 구 전체 포함). 강원·전북은 옛 코드(42·45)도 함께
+const SIDO_ALIAS: Record<string, string[]> = { "서울특별시": ["서울"], "부산광역시": ["부산"], "대구광역시": ["대구"], "인천광역시": ["인천"], "광주광역시": ["광주"], "대전광역시": ["대전"], "울산광역시": ["울산"], "세종특별자치시": ["세종"], "경기도": ["경기"], "강원특별자치도": ["강원"], "충청북도": ["충청북도", "충북"], "충청남도": ["충청남도", "충남"], "전북특별자치도": ["전북", "전라북도"], "전라남도": ["전라남도", "전남"], "경상북도": ["경상북도", "경북"], "경상남도": ["경상남도", "경남"], "제주특별자치도": ["제주"] };
+const legacyCd = (p: string) => p.startsWith("51") ? "42" + p.slice(2) : p.startsWith("52") ? "45" + p.slice(2) : "";
+const rgnCache = new Map<string, string[]>();
+async function regionCodes(sido: string, gu: string): Promise<string[] | null> {
+  const key = sido + "|" + gu; if (rgnCache.has(key)) return rgnCache.get(key)!;
+  if (!KAKAO) return null;
+  try {
+    const r = await fetch("https://dapi.kakao.com/v2/local/search/address.json?" + new URLSearchParams({ query: `${sido} ${gu}`, size: "10" }), { headers: { Authorization: "KakaoAK " + KAKAO } });
+    const j: any = await r.json().catch(() => null);
+    const g = norm(gu).replace(/(시|군|구)$/, "");
+    const hits = (j?.documents || []).map((d: any) => d.address).filter((a: any) => a && /^\d{10}$/.test(a.b_code || "") && norm(String(a.region_2depth_name || "")).includes(g));
+    const codes = hits.map((a: any) => String(a.b_code).slice(0, 5));
+    if (!codes.length) return null;
+    // '천안시'처럼 구가 있는 시를 시 이름으로만 넣었는데 구 하나만 나온 경우 → 앞 4자리(시 전체)
+    const cityWithGu = /시$/.test(gu.trim()) && hits.some((a: any) => /\S+시\s+\S+구/.test(String(a.region_2depth_name || "")));
+    // 같은 시의 여러 구가 나오면 공통 앞자리(예: 41111·41113 → 4111), 하나면 끝 0 제거(41210 → 4121)
+    let p = codes[0]; for (const c of codes) { let k = 0; while (k < p.length && p[k] === c[k]) k++; p = p.slice(0, k); }
+    if (p.length === 5) p = cityWithGu ? p.slice(0, 4) : p.replace(/0$/, "");
+    if (p.length < 4 || !(SIDO_CD[sido] || []).some((c) => p.startsWith(c))) return null;
+    const out = [p, legacyCd(p)].filter(Boolean); rgnCache.set(key, out); return out;
+  } catch (_) { return null; }
+}
+
 // ---------- 개척라이더 · 중대재해 공장 리스트 (2026-12-05) ----------
 // 한국산업단지공단 공장등록 공공데이터를 boit_factory에 적재(현재 충청남도 아산시, 데이터기준일 2026-09-01). 서버만 읽음.
 // 종업원수: 원자료 "1,222"처럼 쉼표가 있는 값을 숫자로 바로잡아 넣음. 원자료 0·빈칸 = null(미기재, 인원 확인 필요)
@@ -427,7 +453,21 @@ Deno.serve(async (req) => {
 
   const sortAll = true; // 2026-12-02: 만기 임박 = 만기일 가까운 순, 미가입 = 음식점·숙박 먼저 (원본은 시설번호순이라 주유소가 앞에 몰림)
   const q = new URLSearchParams({ page: sortAll ? "1" : String(page), perPage: String(sortAll ? SORT_MAX : PER), type: "json" });
-  q.set("cond[bplc_addr::LIKE]", [sido, gu, road].filter(Boolean).join(" ")); // 주소 앞부분 일치 (예: 대전광역시 유성구 한밭대로)
+  // 2026-12-05 대표 지시: 도·시만 넣어도 그 지역 전체가 나와야 함 (주소 표기 '경기도/경기' 차이로 빠지지 않게)
+  //  · 시·군·구 있음 → 법정동코드(cond[stdg_cd::LIKE], 포함 검색) + 받은 뒤 코드 앞자리 또는 주소의 시·군·구 이름으로 다시 거름
+  //  · 시·도만 → 정식 이름·줄임말('충청남도'·'충남') 두 번 받아 합치고, 주소가 그 시·도로 시작하는 것만 남김
+  const pre = gu ? await regionCodes(sido, gu) : null;
+  const gName = norm(gu).replace(/(특별자치시|특별시|광역시|시|군|구)$/, "");
+  const sv = SIDO_ALIAS[sido] || [sido];
+  const conds: { stdg?: string; addr?: string }[] = pre ? pre.map((c) => ({ stdg: c, addr: road || "" }))
+    : gu ? [{ addr: [gu, road].filter(Boolean).join(" ") }]
+    : sv.map((v) => ({ addr: [v, road].filter(Boolean).join(" ") }));
+  const keepRow = (x: any) => {
+    const ad = norm(String(x.bplc_addr || ""));
+    if (pre) return x.stdg_cd ? pre.some((c) => String(x.stdg_cd).startsWith(c)) : ad.includes(gName);
+    if (!gu) return sv.some((v) => ad.startsWith(norm(v)));
+    return sv.some((v) => ad.startsWith(norm(v))) && ad.includes(gName); // 지역코드를 못 찾았을 때: 시·군·구 이름으로 받고 시·도로 거름
+  };
   if (TPBIZ.has(b.tpbiz)) q.set("cond[tpbiz_se_cd::EQ]", b.tpbiz);
   let path = "/insrInfo";
   if (mode === "expire") {
@@ -440,19 +480,35 @@ Deno.serve(async (req) => {
   q.set("serviceKey", KEY);
   try {
     const get = async () => { const r = await fetch(BASE + path + "?" + q.toString()); const t = await r.text(); let j: any = null; try { j = JSON.parse(t); } catch (_) { /* XML 오류 응답 */ } return { r, j }; };
-    let { r, j } = await get();
-    let sorted = sortAll;
-    if (sortAll && (!r.ok || !j || !Array.isArray(j.data))) { // 한 번에 많이 받기를 거부하면 정렬 없이 30개씩
-      q.set("page", String(page)); q.set("perPage", String(PER)); sorted = false; ({ r, j } = await get());
-    }
-    if (!r.ok || !j || !Array.isArray(j.data)) return json({ error: "upstream", message: "공공데이터포털 응답이 올바르지 않습니다. 잠시 후 다시 조회하세요.", status: r.status });
-    if (sorted) { // 1,000곳이 넘으면 다음 묶음도 받아 함께 정렬 (최대 5,000곳)
-      for (let pg = 2; pg <= 5 && j.data.length < (j.matchCount ?? 0); pg++) {
-        q.set("page", String(pg)); const n = await get();
-        if (!n.r.ok || !n.j || !Array.isArray(n.j.data) || !n.j.data.length) break;
-        j.data = j.data.concat(n.j.data);
+    // 지역코드마다(강원·전북은 새·옛 코드 2개) 받아 합침
+    const one = async (cd: { stdg?: string; addr?: string }) => {
+      if (cd.stdg) q.set("cond[stdg_cd::LIKE]", cd.stdg); else q.delete("cond[stdg_cd::LIKE]");
+      if (cd.addr) q.set("cond[bplc_addr::LIKE]", cd.addr); else q.delete("cond[bplc_addr::LIKE]");
+      q.set("page", sortAll ? "1" : String(page)); q.set("perPage", String(sortAll ? SORT_MAX : PER));
+      let { r, j } = await get(); let sorted = sortAll;
+      if (sortAll && (!r.ok || !j || !Array.isArray(j.data))) { // 한 번에 많이 받기를 거부하면 정렬 없이 30개씩
+        q.set("page", String(page)); q.set("perPage", String(PER)); sorted = false; ({ r, j } = await get());
       }
-    }
+      if (!r.ok || !j || !Array.isArray(j.data)) return { r, j: null as any, sorted };
+      if (sorted) { // 1,000곳이 넘으면 다음 묶음도 받아 함께 정렬 (최대 5,000곳)
+        for (let pg = 2; pg <= 5 && j.data.length < (j.matchCount ?? 0); pg++) {
+          q.set("page", String(pg)); const n = await get();
+          if (!n.r.ok || !n.j || !Array.isArray(n.j.data) || !n.j.data.length) break;
+          j.data = j.data.concat(n.j.data);
+        }
+      }
+      return { r, j, sorted };
+    };
+    const parts = [];
+    for (const cd of conds) parts.push(await one(cd));
+    const okp = parts.filter((x) => x.j);
+    if (!okp.length) return json({ error: "upstream", message: "공공데이터포털 응답이 올바르지 않습니다. 잠시 후 다시 조회하세요.", status: parts[0]?.r?.status });
+    const sorted = okp.every((x) => x.sorted);
+    const j: any = { data: okp.flatMap((x) => x.j.data), matchCount: okp.reduce((a, x) => a + (x.j.matchCount ?? 0), 0) };
+    // LIKE는 '포함' 검색이라 다른 지역이 섞일 수 있음 → 다시 거르고, 두 번 받은 경우 같은 시설은 하나로
+    { const n0 = j.data.length, seen = new Set<string>();
+      j.data = j.data.filter((x: any) => { if (!keepRow(x)) return false; const k = [x.bldg_nm, x.bplc_addr, x.insrnc_end_ymd, x.tpbiz_se_cd].join("|"); if (seen.has(k)) return false; seen.add(k); return true; });
+      j.matchCount = Math.max(j.data.length, j.matchCount - (n0 - j.data.length)); }
     let rows = j.data.map((x: any) => ({
       name: String(x.bldg_nm || "").trim(), addr: String(x.bplc_addr || "").trim(), brno: String(x.brno || "").replace(/\D/g, ""),
       biz: String(x.tpbiz_se_nm || "").trim(), st: x.biz_stts ? String(x.biz_stts) : "", tp: String(x.tpbiz_se_cd || ""), start: String(x.insrnc_bgng_ymd || "").trim(), end: String(x.insrnc_end_ymd || "").trim(),
@@ -479,7 +535,7 @@ Deno.serve(async (req) => {
       for (let i = 0; i < rows.length; i += 10) phones.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(x.name, x.addr)))); // 10개씩 나눠 요청
       rows = rows.map((x: any, i: number) => ({ ...x, tel: phones[i] }));
     }
-    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk });
+    return json({ ok: true, mode, rows, total, capped, page, per: PER, left, tel: !!KAKAO, bsOk, rgn: pre ? pre.join("·") : "" });
   } catch (_) {
     return json({ error: "upstream", message: "공공데이터포털에 연결하지 못했습니다. 잠시 후 다시 조회하세요." });
   }

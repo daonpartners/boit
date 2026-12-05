@@ -644,7 +644,7 @@ function disOut(){
     .xl td.n{color:#8a958f;text-align:right;width:1%}.xl td.c,.xl th.c{width:1%;text-align:center}
     .xl td.addr{white-space:normal;min-width:220px}.xl .sv{color:#0f7a5f;font-weight:700}
   </style>
-  <div class="panel"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${ex?"만기 임박":"미가입"} ${Number(r.total||0).toLocaleString()}곳</b><span class="note">${ex?"만기일 가까운 순":"음식점·숙박 먼저"} · ${r.page} / ${last}쪽 · 오늘 남은 조회 ${r.left}회</span></div>
+  <div class="panel"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${ex?"만기 임박":"미가입"} ${Number(r.total||0).toLocaleString()}곳</b><span class="note">${ex?"만기일 가까운 순":"음식점·숙박 먼저"}${r.rgn?" · 지역 전체(법정동코드 "+E(r.rgn)+")":""} · ${r.page} / ${last}쪽 · 오늘 남은 조회 ${r.left}회</span></div>
   ${r.capped?`<p class="note" style="margin:6px 0 0">결과가 많아 앞쪽 ${Number(r.total).toLocaleString()}곳만 정렬했습니다. 시·군·구나 도로명으로 좁혀 보세요.</p>`:""}
   <div class="row" style="margin:10px 0 8px;gap:8px;flex-wrap:wrap;align-items:center">
     <button class="btn primary" type="button" id="ds-savesel"${nSel?"":" disabled"}>선택 ${nSel}곳 개척 가게에 저장</button>
