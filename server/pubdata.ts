@@ -1,4 +1,5 @@
 // 보잇 · 공공데이터 조회 서버 기능 (Supabase Edge Function 'pubdata') — 2026-11-25
+// 2026-12-05 개척라이더: 중대재해 공장 리스트(action factory, boit_factory) · 특수건물 연면적(action bldg, 건축HUB 건축물대장)
 // 지금 기능: 가게 자동 진단(action diag, 카카오) · 승강기(action elev) · 어린이놀이시설 목록(action pfc, 2026-12-02) · 재난배상책임보험 대상 사업장 (행정안전부_재난배상책임보험 사업장 정보, 공공데이터포털 15125655, Base URL apis.data.go.kr/1741000/ndms)
 //   mode "expire" = /insrInfo        가입시설물보험정보에서 만기(insrnc_end_ymd)가 오늘~N일 안인 곳
 //   mode "lapse"  = /closeBizStatus  미가입 시설물 중 폐업·휴업자 뺀 곳 (음식점·숙박은 영업상태 빈칸이 대부분)
@@ -302,6 +303,79 @@ async function diag(b: Record<string, any>, uid: string) {
   return json({ ok: true, found: true, left, place: { name: self.place_name, cat: self.category_name || "", phone: self.phone || "", url: self.place_url || "", addr: self.road_address_name || self.address_name || "" }, kw: kwOut, comp });
 }
 
+// ---------- 개척라이더 · 중대재해 공장 리스트 (2026-12-05) ----------
+// 한국산업단지공단 공장등록 공공데이터를 boit_factory에 적재(현재 충청남도 아산시, 데이터기준일 2026-09-01). 서버만 읽음.
+// 종업원수: 원자료 "1,222"처럼 쉼표가 있는 값을 숫자로 바로잡아 넣음. 원자료 0·빈칸 = null(미기재, 인원 확인 필요)
+// 근거: 중대재해처벌법 제3조(상시근로자 5명 미만 사업 적용 제외). 공장등록 종업원수는 신고값이라 '추정'으로만 표시
+async function factory(b: Record<string, any>, uid: string) {
+  const sido = SIDO.includes(b.sido) ? b.sido : "";
+  if (!sido) return json({ error: "need_sido", message: "시·도를 고르세요." }, 400);
+  const gu = clean(b.gu, 20), kw = clean(b.kw, 30), cx = clean(b.complex, 40);
+  const page = Math.min(Math.max(parseInt(b.page) || 1, 1), 500);
+  const PER = PER_OK.includes(Number(b.per)) ? Number(b.per) : 100;
+  const left = await useOne(uid);
+  if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
+  const base = () => { let q = db.from("boit_factory").select("*", { count: "exact", head: true }).eq("sido", sido); if (gu) q = q.ilike("gu", `%${gu}%`); if (cx) q = q.eq("complex", cx); return q; };
+  let q = db.from("boit_factory").select("id,name,addr,industry,product,reg_date,tel,emp,complex,base_date,area_tot,area_note", { count: "exact" }).eq("sido", sido);
+  if (gu) q = q.ilike("gu", `%${gu}%`);
+  if (cx) q = q.eq("complex", cx);
+  if (kw) q = q.or(`name.ilike.%${kw}%,industry.ilike.%${kw}%,product.ilike.%${kw}%,addr.ilike.%${kw}%`);
+  if (b.emp === "5") q = q.gte("emp", 5); else if (b.emp === "50") q = q.gte("emp", 50); else if (b.emp === "u5") q = q.lt("emp", 5); else if (b.emp === "none") q = q.is("emp", null);
+  if (b.area === "3000") q = q.gte("area_tot", 3000); else if (b.area === "todo") q = q.is("area_tot", null);
+  const ord = b.sort === "name" ? "name" : "emp";
+  const { data, count, error } = await q.order(ord, { ascending: ord === "name", nullsFirst: false }).order("name").range((page - 1) * PER, page * PER - 1);
+  if (error) return json({ error: "db", message: "공장 목록을 읽지 못했습니다. 잠시 후 다시 조회하세요." });
+  const [all, e5, e50, en, a3] = await Promise.all([base(), base().gte("emp", 5), base().gte("emp", 50), base().is("emp", null), base().gte("area_tot", 3000)]);
+  let cxs: string[] = [];
+  { let c = db.from("boit_factory").select("complex").eq("sido", sido); if (gu) c = c.ilike("gu", `%${gu}%`); const { data: cd } = await c.limit(5000); cxs = [...new Set((cd || []).map((x: any) => x.complex).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko")); }
+  return json({ ok: true, mode: "factory", rows: data || [], total: count || 0, page, per: PER, left, complexes: cxs,
+    sum: { all: all.count || 0, e5: e5.count || 0, e50: e50.count || 0, none: en.count || 0, a3: a3.count || 0 },
+    base: (data && data[0]?.base_date) || "" , covered: !!(all.count) });
+}
+
+// ---------- 특수건물 화재보험 · 건축물대장 연면적 (2026-12-05) ----------
+// 지번 주소 → 카카오 주소검색(법정동코드·본번·부번) → 국토교통부_건축HUB_건축물대장정보 서비스(공공데이터포털 15134735) 표제부 getBrTitleInfo
+// 근거: 화재보험법 시행령 제2조 — 공장은 연면적 합계 3천㎡ 이상이면 특수건물(같은 부지 여러 동은 합산). 다른 필지에 있는 동은 이 조회에 안 들어옴
+const BLD = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo";
+const jibunOf = (s: string) => String(s || "").replace(/\(.*?\)/g, " ").replace(/외\s*\d+\s*필지.*/, "").replace(/(\d)\s*번지.*/, "$1").replace(/(\d+(-\d+)?)\s+\S.*$/, "$1").replace(/\s+/g, " ").trim();
+async function bldg(b: Record<string, any>, uid: string) {
+  if (!KAKAO) return json({ error: "not_configured", message: "카카오 키가 설정되지 않았습니다." });
+  const fid = parseInt(b.id) || 0;
+  let addr = clean(b.addr, 80);
+  if (fid) { const { data } = await db.from("boit_factory").select("addr").eq("id", fid).maybeSingle(); if (data?.addr) addr = data.addr; }
+  addr = jibunOf(addr);
+  if (addr.length < 4) return json({ error: "need_addr", message: "지번 주소를 넣어 주세요. 예) 충청남도 아산시 득산동 312-55" }, 400);
+  const left = await useOne(uid);
+  if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
+  let ad: any = null;
+  try {
+    const r = await fetch("https://dapi.kakao.com/v2/local/search/address.json?" + new URLSearchParams({ query: addr, size: "3" }), { headers: { Authorization: "KakaoAK " + KAKAO } });
+    const j: any = await r.json().catch(() => null);
+    ad = (j?.documents || []).map((d: any) => d.address).find((a: any) => a && /^\d{10}$/.test(a.b_code || "") && a.main_address_no) || null;
+  } catch (_) { /* 아래에서 안내 */ }
+  if (!ad) return json({ ok: true, found: false, addr, left, message: "주소에서 지번(번지)을 찾지 못했습니다. 지번 주소로 다시 넣어 보세요." });
+  const p = { sigunguCd: ad.b_code.slice(0, 5), bjdongCd: ad.b_code.slice(5), platGbCd: ad.mountain_yn === "Y" ? "1" : "0", bun: String(ad.main_address_no).padStart(4, "0"), ji: String(ad.sub_address_no || "0").padStart(4, "0") };
+  const url = BLD + "?serviceKey=" + encodeURIComponent(KEY) + "&" + new URLSearchParams({ ...p, _type: "json", numOfRows: "100", pageNo: "1" });
+  let items: any[] = [], err = "", status = 0;
+  try {
+    const r = await fetch(url); status = r.status; const t = await r.text();
+    try { const j = JSON.parse(t); const bd = j?.response?.body || {}; const it = bd?.items?.item ?? []; items = Array.isArray(it) ? it : it ? [it] : [];
+      const code = j?.response?.header?.resultCode; if (code && code !== "00") err = String(j?.response?.header?.resultMsg || code); }
+    catch (_) { err = (t.match(/<returnAuthMsg>(.*?)<\/returnAuthMsg>/) || t.match(/<resultMsg>(.*?)<\/resultMsg>/) || t.match(/<errMsg>(.*?)<\/errMsg>/) || [])[1] || t.slice(0, 80); if (/NORMAL/i.test(err)) err = ""; }
+  } catch (_) { return json({ error: "upstream", message: "건축물대장 서비스에 연결하지 못했습니다. 잠시 후 다시 조회하세요." }); }
+  if (err || status >= 400) {
+    const notReg = status === 401 || status === 403 || /NOT_REGISTERED|Forbidden|Unauthorized|등록되지|신청/i.test(err);
+    return json({ error: "upstream", message: notReg ? "건축물대장 공공데이터 사용 신청이 아직 안 되어 있습니다. 공공데이터포털에서 '국토교통부_건축HUB_건축물대장정보 서비스'를 활용신청해 주세요." : "건축물대장 조회에 실패했습니다: " + err, status });
+  }
+  const dongs = items.map((x: any) => ({ nm: String(x.bldNm || "").trim(), dong: String(x.dongNm || "").trim(), use: String(x.mainPurpsCdNm || "").trim(), etc: String(x.etcPurps || "").trim(),
+    area: Number(x.totArea) || 0, floors: String(x.grndFlrCnt || ""), apr: String(x.useAprDay || "").trim(), main: String(x.mainAtchGbCdNm || "").trim() }));
+  const total = Math.round(dongs.reduce((a, d) => a + d.area, 0) * 100) / 100;
+  const fac = Math.round(dongs.filter((d) => /공장/.test(d.use + d.etc)).reduce((a, d) => a + d.area, 0) * 100) / 100;
+  const note = `${p.sigunguCd}-${p.bjdongCd} ${Number(p.bun)}${Number(p.ji) ? "-" + Number(p.ji) : ""} · ${dongs.length}동 · 공장용도 ${fac}㎡`;
+  if (fid && dongs.length) await db.from("boit_factory").update({ area_tot: total, area_at: new Date().toISOString(), area_note: note }).eq("id", fid);
+  return json({ ok: true, found: dongs.length > 0, addr, left, total, fac, dongs, note });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return json({ ok: true });
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -337,6 +411,8 @@ Deno.serve(async (req) => {
   if (b.action === "pfc") return await pfc(b, user.id);
   if (b.action === "elev") return await elev(b, user.id);
   if (b.action === "diag") return await diag(b, user.id);
+  if (b.action === "factory") return await factory(b, user.id);
+  if (b.action === "bldg") return await bldg(b, user.id);
   if (b.action !== "ndms") return json({ error: "bad_action" }, 400);
   const sido = SIDO.includes(b.sido) ? b.sido : "";
   const gu = clean(b.gu, 20), road = clean(b.road, 30);

@@ -37,16 +37,22 @@ let TAB="shops", CUR=null, DI=null; /* DI: 진단 입력 중인 가게 id */
 function root(){ return $("#bo-root"); }
 /* 2026-12-03 메뉴 정리: 개척 가게 목록 / 재난배상 / 놀이시설 / 승강기 / 스크립트(접촉 문구+개척 스크립트) / 사장님 서비스(진단 리포트·블로그·소식글·리뷰·QR) / 지원사업 */
 const SVC=[["diag","가게 진단 리포트"],["post","블로그 글 (AI)"],["write","소식글·리뷰 답글"],["qr","리뷰 요청 QR"],["self","사장님 도우미 링크"]];
+/* 2026-12-05 개척라이더(메뉴명 '개척라이더', 보잇 영업 메뉴): 사업장·사장님 의무보험 개척을 한 곳에 — 의무보험(재난배상·승강기·놀이시설·특수건물 화재) / 중대재해(공장 리스트·의무가입 대상) */
+const DUTY=[["dis","🔥 재난배상"],["elev","🛗 승강기"],["pfc","🧸 어린이놀이시설"],["spb","🏭 특수건물 화재"]];
+const SAPA=[["fac","공장 리스트"],["facd","의무가입 대상"]];
+const GRP={duty:DUTY,sapa:SAPA,svc:SVC};
+const LAST={duty:"dis",sapa:"fac",svc:"diag"};
 let SVC_LAST="diag";
 function render(){
   const R=root(); if(!R) return;
-  const T=[["shops","📋 개척 가게 목록"],["dis","🔥 재난배상"],["pfc","🧸 놀이시설"],["elev","🛗 승강기"],["script","💬 스크립트"],["svc","🏪 사장님 서비스"],["fund","🎁 지원사업"]];
-  const inSvc=SVC.some(([k])=>k===TAB); if(inSvc) SVC_LAST=TAB;
-  R.innerHTML=`<div class="tabs">${T.map(([k,t])=>`<button class="btn" type="button" data-bot="${k==="svc"?SVC_LAST:k}" data-botm="${k}" aria-pressed="${k==="svc"?inSvc:TAB===k}">${t}${k==="svc"?" ▾":""}</button>`).join("")}</div>
-  ${inSvc?`<div class="tabs sub">${SVC.map(([k,t])=>`<button class="btn" type="button" data-bot="${k}" aria-pressed="${TAB===k}">${t}</button>`).join("")}</div>`:""}
-  <div class="bo-rule">마케팅 도움은 <b>보험 가입과 무관하게</b> 드립니다. 가입을 조건으로 무료 도움·혜택을 약속하면 특별이익 제공(보험업법 제98조)이 될 수 있습니다. · 가짜 리뷰는 만들지 않습니다.</div>
-  <div id="bo-body" style="margin-top:14px"></div>`;
-  ({shops:vShops,self:vSelf,dis:vDis,pfc:vPfc,elev:vElev,post:vPost,diag:vDiag,write:vWrite,qr:vQr,talk:vScript,fund:vFund,script:vScript}[TAB]||vShops)();
+  const T=[["shops","📋 내 개척 목록"],["duty","🛡 의무보험"],["sapa","⚠ 중대재해"],["script","💬 스크립트"],["svc","🏪 사장님 서비스"],["fund","🎁 지원사업"]];
+  const grpOf=k=>Object.keys(GRP).find(g=>GRP[g].some(([x])=>x===k))||"";
+  const cur=grpOf(TAB); if(cur) LAST[cur]=TAB; SVC_LAST=LAST.svc;
+  R.innerHTML=`<div class="tabs">${T.map(([k,t])=>{ const g=GRP[k]; return `<button class="btn" type="button" data-bot="${g?LAST[k]:k}" data-botm="${k}" aria-pressed="${g?cur===k:TAB===k}">${t}${g?" ▾":""}</button>`; }).join("")}</div>
+  ${cur?`<div class="tabs sub">${GRP[cur].map(([k,t])=>`<button class="btn" type="button" data-bot="${k}" aria-pressed="${TAB===k}">${t}</button>`).join("")}</div>`:""}
+  ${cur==="svc"||TAB==="shops"?`<div class="bo-rule">마케팅 도움은 <b>보험 가입과 무관하게</b> 드립니다. 가입을 조건으로 무료 도움·혜택을 약속하면 특별이익 제공(보험업법 제98조)이 될 수 있습니다. · 가짜 리뷰는 만들지 않습니다.</div>`:""}
+  <div id="bo-body" style="margin-top:12px"></div>`;
+  ({shops:vShops,self:vSelf,dis:vDis,pfc:vPfc,elev:vElev,spb:vSpb,fac:vFac,facd:vFacd,post:vPost,diag:vDiag,write:vWrite,qr:vQr,talk:vScript,fund:vFund,script:vScript}[TAB]||vShops)();
 }
 
 /* ---------- 1. 개척 가게 ---------- */
@@ -923,6 +929,7 @@ function evSaveSel(){
 }
 document.addEventListener("input",e=>{ const x=e.target; if(x&&x.dataset&&x.dataset.pfen!=null){ const i=+x.dataset.pfen; PF.ins[i]=PF.ins[i]||{co:"",end:""}; PF.ins[i].end=x.value; } });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target&&/^(ev-a|ev-b|ev-g|pf-g|pf-k)$/.test(e.target.id)){ e.preventDefault(); e.target.id.startsWith("ev")?evGo(1):pfGo(1); } });
+document.addEventListener("keydown",e=>{ if(e.key!=="Enter"||!e.target) return; if(/^(fc-g|fc-k)$/.test(e.target.id)){ e.preventDefault(); facGo(1); } else if(e.target.id==="sb-a"){ e.preventDefault(); spbGo(); } });
 document.addEventListener("input",e=>{ const x=e.target; if(x&&x.dataset&&(x.dataset.pfco!=null||x.dataset.pfen!=null)){ const i=+(x.dataset.pfco??x.dataset.pfen); const row=x.closest("tr"); PF.ins[i]={co:(row.querySelector("[data-pfco]")||{}).value||"",end:(row.querySelector("[data-pfen]")||{}).value||""}; } });
 document.addEventListener("input",e=>{ const x=e.target; if(!x||!x.matches||!x.matches("#bo-root [data-d8]")) return; const d=x.value.replace(/\D/g,"").slice(0,8); x.value=d.length>6?d.slice(0,4)+"-"+d.slice(4,6)+"-"+d.slice(6):d.length>4?d.slice(0,4)+"-"+d.slice(4):d; });
 
@@ -936,6 +943,140 @@ function vFund(){
   <p class="note" style="margin-top:10px">지원 조건·기간은 해마다 바뀝니다. 사장님께는 공고 원문 링크를 함께 보내 드리세요. 신청 대행이 아니라 안내만 합니다.</p>`;
 }
 
+
+/* ---------- 개척라이더 · 중대재해 (2026-12-05) ----------
+   서버 'pubdata' action factory → boit_factory (한국산업단지공단 공장등록 공공데이터, 지금은 충청남도 아산시 · 기준일 2026-09-01)
+   종업원수는 공장등록 신고값 → 중대재해 대상은 '추정'으로만 표시. 0·빈칸 = 인원 미기재(확인 필요)
+   근거: 중대재해처벌법 제3조(상시근로자 5명 미만 적용 제외) · 화재보험법 시행령 제2조(공장 연면적 합계 3천㎡ 이상 = 특수건물) */
+const FC={sido:"충청남도",gu:"아산시",cx:"",emp:"",area:"",kw:"",per:100,res:null,busy:false,msg:"",sel:new Set(),view:"fac"};
+const facKey=x=>"fac:"+x.id;
+const num=n=>Number(n||0).toLocaleString();
+const sapaOf=x=>x.emp==null?["확인 필요","인원 미기재"]:x.emp>=5?["대상(추정)",x.emp>=50?"50인 이상":"5~49인"]:["-","5인 미만"];
+const spbOf=x=>x.area_tot==null?["미조회",""]:x.area_tot>=3000?["해당 가능",num(Math.round(x.area_tot))+"㎡"]:["기준 미만",num(Math.round(x.area_tot))+"㎡"];
+function vFac(){ FC.view="fac"; facView(); }
+function vFacd(){ FC.view="duty"; if(!FC.res&&!FC.emp) FC.emp="5"; facView(); }
+function facView(){
+  const B=$("#bo-body"), duty=FC.view==="duty";
+  const sel=(id,opts,cur,w,lab)=>`<select id="${id}" style="width:${w}" aria-label="${lab}">${opts.map(([v,t])=>`<option value="${v}"${String(cur)===String(v)?" selected":""}>${t}</option>`).join("")}</select>`;
+  const cxs=(FC.res&&FC.res.complexes)||[];
+  B.innerHTML=`${duty?`<div class="panel fc-law"><b>의무가입 대상 판정 기준</b><span><b>중대재해처벌법</b> 상시근로자 5명 이상 사업장 적용 (법 제3조, 5~49인은 2024.1.27.부터)</span><span><b>특수건물 화재보험</b> 공장 연면적 합계 3천㎡ 이상 (화재보험법 시행령 제2조) — [연면적 조회]로 건축물대장 확인</span><span class="note">인원은 공장등록 신고값이라 실제 상시근로자 수와 다를 수 있습니다. 상담 때 확인하세요. 보험은 벌금·형사책임을 대신하지 않습니다.</span></div>`:""}
+  <div class="panel" style="padding:10px 12px"><div class="bo-bar">
+    ${sel("fc-s",[["","시·도"]].concat(SIDO.map(x=>[x,x])),FC.sido,"128px","시·도")}
+    <input id="fc-g" value="${E(FC.gu)}" placeholder="시·군·구" maxlength="20" style="width:100px" aria-label="시·군·구">
+    ${sel("fc-c",[["","산업·농공단지 전체"]].concat(cxs.map(x=>[x,x])),FC.cx,"190px","단지")}
+    ${sel("fc-e",[["","인원 전체"],["5","5인 이상 (중대재해)"],["50","50인 이상"],["u5","5인 미만"],["none","인원 미기재"]],FC.emp,"150px","인원")}
+    ${sel("fc-a",[["","연면적 전체"],["3000","3천㎡ 이상"],["todo","연면적 미조회"]],FC.area,"130px","연면적")}
+    <input id="fc-k" value="${E(FC.kw)}" placeholder="회사명·업종·생산품" maxlength="30" style="width:150px" aria-label="검색">
+    <button class="btn primary" type="button" id="fc-go"${FC.busy?" disabled":""}>${FC.busy?"조회 중…":"조회"}</button>
+    <span class="note" id="fc-msg">${E(FC.msg)}</span>
+  </div></div>
+  <div id="fc-out" style="margin-top:10px"></div>`;
+  facOut();
+}
+function facOut(){
+  const O=$("#fc-out"); if(!O) return; const r=FC.res, duty=FC.view==="duty";
+  if(!r){ O.innerHTML=`<div class="panel note">시·도와 시·군·구를 고르고 [조회]를 누르세요. 지금은 <b>충청남도 아산시</b> 산업·농공단지 공장(379곳)이 들어 있습니다.</div>`; return; }
+  const s=r.sum||{};
+  if(!r.covered){ O.innerHTML=`<div class="panel note">이 지역 공장 자료는 아직 넣지 않았습니다. 지금은 충청남도 아산시만 조회됩니다.</div>`; return; }
+  const saved=new Set(D().shops.map(x=>x.dis).filter(Boolean));
+  const nSel=r.rows.filter(x=>FC.sel.has(x.id)&&!saved.has(facKey(x))).length;
+  const last=Math.max(1,Math.ceil((r.total||0)/r.per));
+  const map=x=>`https://map.kakao.com/?q=${encodeURIComponent(x.addr)}`;
+  O.innerHTML=`<style>
+    .xl-wrap{overflow:auto;max-height:70vh;border:1px solid #cfd8d3;border-radius:6px;background:#fff}
+    .xl{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}
+    .xl th,.xl td{border:1px solid #dfe5e1;padding:5px 7px;text-align:left;vertical-align:middle}
+    .xl thead th{position:sticky;top:0;background:#eef3f0;font-weight:700;z-index:1}
+    .xl tbody tr:nth-child(even) td{background:#fafcfb}.xl tbody tr:hover td{background:#eef7f2}
+    .xl td.n{color:#8a958f;text-align:right;width:1%}.xl td.c,.xl th.c{width:1%;text-align:center}.xl td.r{text-align:right}
+    .xl td.w{white-space:normal;min-width:150px;max-width:260px}.xl .sub{display:block;color:#8a958f;font-size:11.5px;white-space:normal}.xl .sv{color:#0f7a5f;font-weight:700}
+  </style>
+  <div class="panel">
+    <div class="fc-sum"><span>전체 <b>${num(s.all)}</b>곳</span><span>5인 이상 <b>${num(s.e5)}</b></span><span>50인 이상 <b>${num(s.e50)}</b></span><span>인원 미기재 <b>${num(s.none)}</b></span><span>연면적 3천㎡ 이상(조회된 곳) <b>${num(s.a3)}</b></span><span class="note" style="margin-left:auto">조건에 맞는 곳 ${num(r.total)}곳 · ${r.page}/${last}쪽 · 오늘 남은 조회 ${r.left}회</span></div>
+    <div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap;align-items:center">
+      <button class="btn primary" type="button" id="fc-savesel"${nSel?"":" disabled"}>선택 ${nSel}곳 내 개척 목록에 저장</button>
+      <button class="btn" type="button" id="fc-xls">엑셀로 받기 (이 쪽 ${r.rows.length}곳)</button>
+      <span class="note">출처: 한국산업단지공단 공장등록 공공데이터 · 기준일 ${E(r.base||"-")} · 인원은 신고값</span>
+    </div>
+    <div class="xl-wrap"><table class="xl"><thead><tr><th class="c"><input type="checkbox" id="fc-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>회사명</th><th>단지</th><th>인원</th><th>중대재해</th><th>특수건물(연면적)</th><th>전화</th><th>주소</th>${duty?"":"<th>생산품</th>"}</tr></thead><tbody>
+    ${r.rows.map((x,i)=>{ const sv=saved.has(facKey(x)), [sj,sn]=sapaOf(x), [pj,pa]=spbOf(x);
+      return `<tr><td class="c">${sv?'<span class="sv" title="저장됨">✓</span>':`<input type="checkbox" data-fsel="${x.id}"${FC.sel.has(x.id)?" checked":""} aria-label="${E(x.name)} 선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td>
+      <td class="w"><b>${E(x.name)}</b><span class="sub">${E(x.industry||"")}</span></td><td>${E((x.complex||"").replace(/일반산업단지$/,"산단").replace(/농공단지$/,"농공"))}</td>
+      <td class="r">${x.emp==null?'<span class="note">미기재</span>':num(x.emp)+"명"}</td>
+      <td>${sj==="대상(추정)"?`<b>${sj}</b>`:sj==="확인 필요"?`<span class="fc-chk">${sj}</span>`:'<span class="note">-</span>'}<span class="sub">${sn}</span></td>
+      <td>${x.area_tot==null?`<button class="btn sm" type="button" data-farea="${x.id}">연면적 조회</button>`:`${pj==="해당 가능"?`<b>${pj}</b>`:`<span class="note">${pj}</span>`}<span class="sub">${pa}</span>`}</td>
+      <td>${x.tel?`<a href="tel:${E(x.tel.replace(/[^\d]/g,""))}">${E(x.tel)}</a>`:'<span class="note">-</span>'}</td>
+      <td class="w">${E(x.addr.replace(/^충청남도\s/,""))} <a href="${map(x)}" target="_blank" rel="noopener" class="note">지도</a></td>${duty?"":`<td class="w">${E(x.product||"")}</td>`}</tr>`; }).join("")}
+    </tbody></table></div>
+    <div class="row" style="margin-top:10px;gap:8px;justify-content:center"><button class="btn" type="button" data-fpg="-1"${r.page<=1?" disabled":""}>이전</button><button class="btn" type="button" data-fpg="1"${r.page>=last?" disabled":""}>다음</button></div>
+  </div>`;
+  const all=$("#fc-all"); if(all){ const can=r.rows.filter(x=>!saved.has(facKey(x))); all.checked=can.length>0&&can.every(x=>FC.sel.has(x.id)); }
+}
+function facRead(){ const v=id=>{const x=$(id);return x?x.value:"";}; FC.sido=v("#fc-s"); FC.gu=v("#fc-g").trim(); FC.cx=v("#fc-c"); FC.emp=v("#fc-e"); FC.area=v("#fc-a"); FC.kw=v("#fc-k").trim(); }
+async function facGo(page){
+  if(FC.busy) return; if($("#fc-s")) facRead(); if(!FC.sido){ FC.msg="시·도를 고르세요."; facView(); return; }
+  FC.busy=true; FC.msg=""; facView();
+  const r=await disApi({action:"factory",sido:FC.sido,gu:FC.gu,complex:FC.cx,emp:FC.emp,area:FC.area,kw:FC.kw,per:FC.per,page:page||1});
+  FC.busy=false;
+  if(r&&r.ok){ if(FC.cx&&r.complexes&&!r.complexes.includes(FC.cx)) FC.cx=""; FC.res=r; FC.sel=new Set(); } else FC.msg=(r&&r.message)||"조회하지 못했습니다.";
+  facView();
+}
+async function facArea(id,btn){
+  btn.disabled=true; btn.textContent="조회 중…";
+  const r=await disApi({action:"bldg",id});
+  if(r&&r.ok&&r.found){ const x=FC.res&&FC.res.rows.find(y=>y.id===id); if(x){ x.area_tot=r.total; x.area_note=r.note; } facOut(); bnote(`건축물대장 ${r.dongs.length}동 · 연면적 합계 ${num(r.total)}㎡ (공장 용도 ${num(r.fac)}㎡)`); }
+  else { btn.disabled=false; btn.textContent="연면적 조회"; alert((r&&r.message)||"이 주소로 건축물대장을 찾지 못했습니다. 특수건물 화재 탭에서 지번 주소로 직접 조회해 보세요."); }
+}
+function bnote(t){ const m=$("#fc-msg")||$("#sb-msg"); if(m) m.textContent=t; }
+function facSaveSel(){
+  const r=FC.res; if(!r) return; let n=0;
+  r.rows.filter(x=>FC.sel.has(x.id)).forEach(x=>{ const k=facKey(x); if(D().shops.some(s=>s.dis===k)) return; const [sj,sn]=sapaOf(x), [pj,pa]=spbOf(x);
+    D().shops.unshift({id:"s"+Date.now().toString(36)+x.id,name:x.name,biz:"제조·공장",area:x.addr,owner:"",phone:x.tel||"",place:"",stage:"후보",created:td(),diag:[],dis:k,
+      log:[{date:td(),text:`중대재해 ${sj}(${sn}${x.emp!=null?" · 신고 인원 "+x.emp+"명":""}) · 특수건물 ${pj}${pa?" "+pa:""} · ${x.complex||""} · ${x.industry||""}`}]}); n++; });
+  FC.sel=new Set(); try{ if(typeof cloudSave==="function") cloudSave(true); }catch(e){}
+  facOut(); bnote(n+"곳을 내 개척 목록에 저장했습니다.");
+}
+function facXls(){
+  const r=FC.res; if(!r||!r.rows.length) return;
+  const q=v=>{ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  const head=["회사명","단지","업종","생산품","인원(신고)","중대재해","연면적합계(㎡)","특수건물","전화번호","주소","최초등록일","자료기준일"];
+  const lines=[head.join(",")].concat(r.rows.map(x=>[x.name,x.complex,x.industry,x.product,x.emp==null?"미기재":x.emp,sapaOf(x)[0],x.area_tot==null?"":Math.round(x.area_tot),spbOf(x)[0],x.tel,x.addr,x.reg_date,x.base_date].map(q).join(",")));
+  const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`중대재해_공장_${(FC.gu||FC.sido||"").replace(/\s/g,"")}_${td()}_${r.page}쪽.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+
+/* ---------- 개척라이더 · 특수건물 화재보험 (2026-12-05) ----------
+   기준은 화재보험법 시행령 제2조에서 확인한 항목만 표시. 연면적은 국토교통부 건축HUB 건축물대장(표제부) — 서버 action bldg */
+const SPB_RULES=[["공장","연면적 합계 3천㎡ 이상 (한 부지 여러 동 합산)"],["병원급 의료기관","연면적 합계 3천㎡ 이상"],["관광숙박업","연면적 합계 3천㎡ 이상"],["숙박업","해당 부분 바닥면적 합계 3천㎡ 이상"],["대규모점포","해당 부분 바닥면적 합계 3천㎡ 이상"],["공연장 · 방송사업","연면적 합계 3천㎡ 이상"],["학원","해당 부분 바닥면적 합계 2천㎡ 이상"],["목욕장업 · 영화상영관","해당 부분 바닥면적 합계 2천㎡ 이상"],["도시철도 역사·역 시설","해당 부분 바닥면적 합계 3천㎡ 이상"],["실내사격장","면적 기준 없음"]];
+const SB={addr:"",busy:false,res:null,msg:""};
+function vSpb(){
+  const B=$("#bo-body"), r=SB.res;
+  const verdict=r&&r.found?(r.fac>=3000?["공장 용도 연면적 3천㎡ 이상 — 특수건물 해당 가능","ok"]:r.total>=3000?["전체 연면적은 3천㎡ 이상 — 용도별로 기준 확인 필요","warn"]:["이 필지 연면적은 3천㎡ 미만 — 다른 필지 동이 있는지 확인","ex"]):null;
+  B.innerHTML=`<div class="sb-grid">
+  <div class="panel">
+    <h3 style="margin:0 0 6px;font-size:15px">특수건물 기준 (화재보험법 시행령 제2조)</h3>
+    <table class="sb-t"><tbody>${SPB_RULES.map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join("")}</tbody></table>
+    <p class="note" style="margin:8px 0 0;font-size:12px">특수건물 소유자는 신체손해배상특약부 화재보험에 가입해야 합니다(화재보험법 제5조). 위 표에 없는 항목(공동주택·고층건물 등)은 시행령 원문을 확인하세요. <b>만기일은 공개 자료가 없어</b> 상담으로 확인합니다.</p>
+    <button class="btn" type="button" data-bot="fac" id="sb-tofac" style="margin-top:8px">공장 리스트에서 연면적 조회하기 ›</button>
+  </div>
+  <div class="panel">
+    <h3 style="margin:0 0 6px;font-size:15px">주소로 연면적 조회 (건축물대장)</h3>
+    <div class="bo-bar"><input id="sb-a" value="${E(SB.addr)}" placeholder="지번 주소 예) 충청남도 아산시 득산동 312-55" maxlength="80" style="flex:1;min-width:220px" aria-label="지번 주소"><button class="btn primary" type="button" id="sb-go"${SB.busy?" disabled":""}>${SB.busy?"조회 중…":"조회"}</button></div>
+    <p class="note" id="sb-msg" style="margin:6px 0 0">${E(SB.msg)}</p>
+    ${r&&r.found?`<div class="sb-v ${verdict[1]}"><b>${verdict[0]}</b><span>연면적 합계 <b>${num(r.total)}㎡</b> · 공장 용도 ${num(r.fac)}㎡ · ${r.dongs.length}동</span></div>
+    <div class="xl-wrap" style="margin-top:8px;max-height:46vh"><table class="xl"><thead><tr><th>건물명·동</th><th>주용도</th><th>연면적</th><th>지상층</th><th>사용승인일</th></tr></thead><tbody>
+    ${r.dongs.map(d=>`<tr><td>${E([d.nm,d.dong].filter(Boolean).join(" ")||"-")}<span class="sub">${E(d.main)}</span></td><td>${E(d.use||"-")}${d.etc?`<span class="sub">${E(d.etc)}</span>`:""}</td><td class="r">${num(d.area)}㎡</td><td class="r">${E(d.floors||"-")}</td><td>${E((d.apr||"").replace(/^(\d{4})(\d{2})(\d{2})$/,"$1-$2-$3")||"-")}</td></tr>`).join("")}
+    </tbody></table></div><p class="note" style="margin:6px 0 0;font-size:12px">이 지번(${E(r.addr)})의 표제부만 합산했습니다. 공장이 여러 필지에 걸쳐 있으면 다른 필지도 조회해 더하세요.</p>`
+    :r&&!r.found?`<div class="panel note" style="margin-top:8px">${E(r.message||"이 주소로 건축물대장 표제부를 찾지 못했습니다.")}</div>`:""}
+  </div></div>`;
+}
+async function spbGo(){
+  const a=$("#sb-a"); SB.addr=a?a.value.trim():""; if(SB.addr.length<6){ SB.msg="지번 주소를 넣어 주세요."; vSpb(); return; }
+  SB.busy=true; SB.msg=""; vSpb();
+  const r=await disApi({action:"bldg",addr:SB.addr});
+  SB.busy=false; if(r&&r.ok){ SB.res=r; } else { SB.res=null; SB.msg=(r&&r.message)||"조회하지 못했습니다."; }
+  vSpb();
+}
 
 /* ---------- 사장님 도우미 링크 (2026-11-27) ----------
    사장님이 직접 여는 셀프 점검 화면 boit.ai.kr/shop/?a=내 상담신청 코드
@@ -989,6 +1130,12 @@ document.addEventListener("click",e=>{
   if(t.closest("#ds-savesel")) return disSaveSel();
   if(t.closest("#ds-xls")) return disXls();
   const dbs=t.closest("[data-dsbs]"); if(dbs) return disBno(+dbs.dataset.dsbs, dbs);
+  if(t.closest("#fc-go")) return facGo(1);
+  const fpg=t.closest("[data-fpg]"); if(fpg&&FC.res) return facGo(FC.res.page+(+fpg.dataset.fpg));
+  const far=t.closest("[data-farea]"); if(far) return facArea(+far.dataset.farea, far);
+  if(t.closest("#fc-savesel")) return facSaveSel();
+  if(t.closest("#fc-xls")) return facXls();
+  if(t.closest("#sb-go")) return spbGo();
   if(t.closest("#pf-go")) return pfGo(1);
   if(t.closest("#ev-go")) return evGo(1);
   const eg=t.closest("[data-evpg]"); if(eg&&EV.res) return evGo(EV.res.page+(+eg.dataset.evpg));
@@ -1006,6 +1153,8 @@ document.addEventListener("click",e=>{
   const pk=t.closest("[data-pfsel]"); if(pk){ pk.checked?PF.sel.add(+pk.dataset.pfsel):PF.sel.delete(+pk.dataset.pfsel); pfOut(); return; }
   if(t.id==="pf-all"){ const sv=new Set(D().shops.map(x=>x.dis)); (PF.res?PF.res.rows:[]).forEach((x,i)=>{ if(sv.has(pfKey(x))) return; t.checked?PF.sel.add(i):PF.sel.delete(i); }); pfOut(); return; }
   const ins=t.closest("[data-boins]"); if(ins){ const s=shopBy(ins.dataset.boins); if(!s) return; const co=($("#bo-insco").value||"").trim().slice(0,20), en=fmt8($("#bo-insend").value); s.ins={co,end:en,at:td()}; (s.log=s.log||[]).unshift({date:td(),text:`놀이시설 보험 ${co||"보험사 미입력"} · 만기 ${en||"-"}`}); try{ if(typeof cloudSave==="function") cloudSave(true); }catch(e){} vShop(s); return; }
+  const fk=t.closest("[data-fsel]"); if(fk){ fk.checked?FC.sel.add(+fk.dataset.fsel):FC.sel.delete(+fk.dataset.fsel); facOut(); return; }
+  if(t.id==="fc-all"){ const sv=new Set(D().shops.map(x=>x.dis)); (FC.res?FC.res.rows:[]).forEach(x=>{ if(sv.has(facKey(x))) return; t.checked?FC.sel.add(x.id):FC.sel.delete(x.id); }); facOut(); return; }
   const ck=t.closest("[data-dsel]"); if(ck){ DS.sel=DS.sel||new Set(); ck.checked?DS.sel.add(+ck.dataset.dsel):DS.sel.delete(+ck.dataset.dsel); disOut(); return; }
   if(t.id==="ds-all"){ DS.sel=DS.sel||new Set(); const sv=new Set(D().shops.map(x=>x.dis)); (DS.res?DS.res.rows:[]).forEach((x,i)=>{ if(sv.has(x.name+"|"+x.addr)) return; t.checked?DS.sel.add(i):DS.sel.delete(i); }); disOut(); return; }
   const bs1=t.closest("[data-bobs]"); if(bs1){ const s=shopBy(bs1.dataset.bobs); if(!s) return; s.brno=($("#bo-brno").value||"").replace(/\D/g,"").slice(0,10);
@@ -1081,6 +1230,13 @@ const css=document.createElement("style"); css.textContent=`
 #bo-root .tabs{display:flex;flex-wrap:wrap;gap:5px}
 #bo-root .tabs:not(.sub) .btn[aria-pressed="true"]{background:var(--accent,#0f7a5f);color:#fff;border-color:var(--accent,#0f7a5f);box-shadow:0 2px 6px rgba(15,122,95,.25)}#bo-root .tabs .btn{font-weight:700}
 #bo-root .tabs.sub{margin-top:6px;padding:6px 8px;background:var(--surface-2,#f3f6f4);border-radius:12px}#bo-root .tabs.sub .btn{min-height:30px;font-size:12.5px}
+#bo-root .fc-law{display:flex;flex-direction:column;gap:3px;padding:10px 14px;margin-bottom:10px;border-left:4px solid #E8590C;font-size:13px}#bo-root .fc-law>b{font-size:14px;color:#C2410C}
+#bo-root .fc-sum{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;font-size:13px}#bo-root .fc-sum b{font-size:15px}
+#bo-root .fc-chk{color:#B45309;font-weight:700}
+#bo-root .sb-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px;align-items:start}@media(max-width:860px){#bo-root .sb-grid{grid-template-columns:1fr}}
+#bo-root .sb-grid .xl-wrap{overflow:auto;border:1px solid #cfd8d3;border-radius:6px;background:#fff}#bo-root .sb-grid .xl{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}#bo-root .sb-grid .xl th,#bo-root .sb-grid .xl td{border:1px solid #dfe5e1;padding:5px 7px;text-align:left}#bo-root .sb-grid .xl thead th{background:#eef3f0;font-weight:700}#bo-root .sb-grid .xl td.r{text-align:right}#bo-root .sb-grid .xl .sub{display:block;color:#8a958f;font-size:11.5px}
+#bo-root .sb-t{width:100%!important;min-width:0!important;table-layout:fixed;border-collapse:collapse;font-size:12.5px;white-space:normal}#bo-root .sb-t th,#bo-root .sb-t td{white-space:normal;word-break:keep-all;border:1px solid #dfe5e1;padding:5px 8px;text-align:left}#bo-root .sb-t th{background:#eef3f0;width:38%;font-weight:700}
+#bo-root .sb-v{display:flex;flex-direction:column;gap:2px;margin-top:10px;padding:10px 12px;border-radius:8px;border:1.5px solid #dfe5e1;font-size:13px}#bo-root .sb-v.ok{border-color:#12B886;background:#F0FBF6}#bo-root .sb-v.warn{border-color:#F59F00;background:#FFF9DB}#bo-root .sb-v.ex{background:#F8F9FA}
 #bo-root .tabs .btn{flex:0 0 auto;min-height:34px;padding:0 11px;font-size:13px;border-radius:999px;white-space:nowrap}
 #bo-root .bo-rule{margin-top:8px;padding:6px 12px;font-size:12.5px}
 .xl.fit{white-space:normal;table-layout:auto;font-size:12.5px}.xl.fit th{white-space:nowrap}.xl.fit td{padding:5px 6px}.xl.fit .sub{display:block;color:#7b8781;font-size:11.5px;margin-top:2px}.xl.fit td.nw{white-space:nowrap}.xl.fit .pf-in{width:100%;min-width:64px;box-sizing:border-box}
