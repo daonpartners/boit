@@ -771,6 +771,100 @@ async function spb(b: Record<string, any>, uid: string) {
   return json({ ok: true, mode: "spb", rows, total, page, per: PER, left, cnt, region: rg.map((x) => x.nm).join(", ") });
 }
 
+
+// ---------- 숙박시설 화재보험 만기 (2026-12-05 대표 요청) ----------
+// 소방청_특정소방대상물정보서비스(공공데이터포털 15155780) /1661000/SpecificFireObjectInfoService/getAccomList — 시·도(ctpvNm)별 숙박시설
+// 칸: objNm(대상물명) bassAdres(주소, 리·동까지) sggNm fireInsrncSbscrbYmd(화재보험 가입일) fireInsrncEndYmd(만기일) fireInsrncCoNm(보험사) useAprvYmd onslfChckTrgtNm
+// 2026-12-05 확인: 충청남도 3,257곳. 보험 칸이 빈 곳도 많음(소방청에 신고된 값만). 시·도별로 하루 1번 받아 boit_accom에 둠
+const ACC = "https://apis.data.go.kr/1661000/SpecificFireObjectInfoService/getAccomList";
+const ACC_CTPV: Record<string, string[]> = { "전남광주통합특별시": ["전남광주통합특별시", "광주광역시", "전라남도"], "광주광역시": ["광주광역시", "전남광주통합특별시"], "전라남도": ["전라남도", "전남광주통합특별시"], "강원특별자치도": ["강원특별자치도", "강원도"], "전북특별자치도": ["전북특별자치도", "전라북도"] };
+const accBusy = new Set<string>();
+async function accGet(ctpv: string, pg: number) {
+  const url = ACC + "?serviceKey=" + encodeURIComponent(KEY) + "&" + new URLSearchParams({ pageNo: String(pg), numOfRows: "1000", resultType: "json", ctpvNm: ctpv });
+  let msg = "";
+  for (let k = 0; k < 5; k++) {
+    if (k) await new Promise((ok) => setTimeout(ok, 1000 * k));
+    const r = await fetch(url).catch(() => null); if (!r) continue;
+    const t = await r.text();
+    try { const j = JSON.parse(t); const it = j?.body?.items; if (j?.header?.resultCode === "00" || it) { const items = Array.isArray(it) ? it : it?.item ? (Array.isArray(it.item) ? it.item : [it.item]) : []; return { total: Number(j.totalCount ?? j?.body?.totalCount) || 0, items }; }
+      msg = String(j?.header?.resultMsg || j?.OpenAPI_ServiceResponse?.cmmMsgHeader?.errMsg || ""); } catch (_) { msg = (t.match(/<errMsg>(.*?)<\/errMsg>/) || t.match(/<returnAuthMsg>(.*?)<\/returnAuthMsg>/) || [])[1] || t.slice(0, 60); }
+    if (/NOT_REGISTERED|ACCESS_DENIED|등록되지/.test(msg) || r.status === 401 || r.status === 403) throw new Error("acc_not_registered");
+  }
+  throw new Error("acc_fail");
+}
+const ymd8 = (v: unknown) => { const d = String(v ?? "").replace(/\D/g, ""); return /^\d{8}$/.test(d) && d !== "19000101" ? d : ""; };
+const accRow = (ctpv: string, x: any, at: string) => ({
+  id: (String(x.bildSn || "") + "|" + String(x.objNm || "")).slice(0, 200), ctpv, sgg: String(x.sggNm || "").trim(), dong: String(x.dongNm || "").trim(), nm: String(x.objNm || x.bldgNm || "").trim(),
+  addr: String(x.bassAdres || "").trim(), use_nm: String(x.mainPrposNm || "").trim(), apr: ymd8(x.useAprvYmd), reg: ymd8(x.regYmd), ins_s: ymd8(x.fireInsrncSbscrbYmd), ins_e: ymd8(x.fireInsrncEndYmd),
+  ins_co: String(x.fireInsrncCoNm || "").trim(), chk: String(x.onslfChckTrgtNm || "").trim(), station: String(x.cmpfrsttNm || "").trim(), center: String(x.cmpn119scNm || "").trim(), big_risk: String(x.lgzFireFrgltyTrgtYn || "").trim(), synced_at: at });
+async function accStep(ctpv: string): Promise<{ done: boolean; pct: number }> {
+  const { data: st } = await db.from("boit_accom_sync").select("*").eq("ctpv", ctpv).maybeSingle();
+  if (st?.done && st.synced_at && Date.now() - new Date(st.synced_at).getTime() < 24 * 3600e3) return { done: true, pct: 100 };
+  if (accBusy.has(ctpv)) return { done: false, pct: st?.pages ? Math.round(((st.next_pg || 1) - 1) / st.pages * 100) : 0 };
+  accBusy.add(ctpv);
+  try {
+    const save = async (items: any[], at: string) => { const seen = new Set<string>(); const rows = items.map((x) => accRow(ctpv, x, at)).filter((x) => x.nm && !seen.has(x.id) && seen.add(x.id)); for (let i = 0; i < rows.length; i += 1000) await db.from("boit_accom").upsert(rows.slice(i, i + 1000)); };
+    let run: any = st && !st.done && st.run_at && Date.now() - new Date(st.run_at).getTime() < 6 * 3600e3 ? st : null;
+    if (!run) {
+      const at = new Date().toISOString(); const f = await accGet(ctpv, 1); await save(f.items, at);
+      run = { ctpv, run_at: at, next_pg: 2, pages: Math.max(1, Math.min(Math.ceil(f.total / 1000), 100)), done: false, synced_at: st?.synced_at || null, total: st?.total || 0 };
+    }
+    const to = Math.min(run.pages, run.next_pg + 5);
+    for (let pg = run.next_pg; pg <= to; pg += 3) {
+      const got = await Promise.all([0, 1, 2].map((k) => pg + k).filter((n) => n <= to).map((n) => accGet(ctpv, n)));
+      await save(got.flatMap((g) => g.items), run.run_at);
+    }
+    run.next_pg = to + 1;
+    if (run.next_pg > run.pages) {
+      await db.from("boit_accom").delete().eq("ctpv", ctpv).lt("synced_at", run.run_at);
+      const { count } = await db.from("boit_accom").select("id", { count: "exact", head: true }).eq("ctpv", ctpv);
+      await db.from("boit_accom_sync").upsert({ ...run, done: true, synced_at: run.run_at, total: count || 0 });
+      return { done: true, pct: 100 };
+    }
+    await db.from("boit_accom_sync").upsert(run);
+    return { done: false, pct: Math.round((run.next_pg - 1) / run.pages * 100) };
+  } finally { accBusy.delete(ctpv); }
+}
+async function accRun(ctpvs: string[], ms: number) {
+  const end = Date.now() + ms; let err = "";
+  for (const c of ctpvs) { try { let r; do { r = await accStep(c); } while (!r.done && Date.now() < end); if (!r.done) break; } catch (e) { err = String((e as Error).message || e); break; } if (Date.now() > end) break; }
+  const { data } = await db.from("boit_accom_sync").select("ctpv,done,synced_at,next_pg,pages").in("ctpv", ctpvs);
+  const m = new Map((data || []).map((x: any) => [x.ctpv, x]));
+  const has = (c: string) => !!(m.get(c) as any)?.synced_at;
+  const pct = Math.round(ctpvs.reduce((a, c) => { const x: any = m.get(c); return a + (x?.synced_at ? 100 : x?.pages ? ((x.next_pg || 1) - 1) / x.pages * 100 : 0); }, 0) / ctpvs.length);
+  return { pending: !ctpvs.every(has), pct, err };
+}
+async function accom(b: Record<string, any>, uid: string, syncOnly = false) {
+  const sido = SIDO.includes(b.sido) ? b.sido : "";
+  if (!sido) return json({ error: "need_sido", message: "시·도를 고르세요." }, 400);
+  const ctpvs = ACC_CTPV[sido] || [sido];
+  const sy = await accRun(ctpvs, syncOnly ? 90e3 : 20e3);
+  if (sy.err === "acc_not_registered") return json({ error: "upstream", message: "소방청 숙박시설 공공데이터 사용 승인이 아직 반영되지 않았습니다. 잠시 후 다시 조회하세요." });
+  if (syncOnly) return json({ ok: true, done: !sy.pending, pct: sy.pct });
+  if (sy.pending) { if (sy.err) return json({ error: "upstream", message: "소방청 숙박시설 목록을 받지 못했습니다. 잠시 후 다시 조회하세요." }); return json({ ok: true, pending: true, pct: sy.pct, mode: "accom" }); }
+  const gu = clean(b.gu, 20), kw = clean(b.kw, 30);
+  const page = Math.min(Math.max(parseInt(b.page) || 1, 1), 500), PER = PER_OK.includes(Number(b.per)) ? Number(b.per) : 100;
+  const mode = ["soon", "past", "none", "all"].includes(b.mode) ? b.mode : "soon";
+  const days = [30, 60, 90, 180, 365].includes(Number(b.days)) ? Number(b.days) : 90;
+  const left = await useOne(uid);
+  if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
+  const today = ymd(new Date()), until = ymd(new Date(Date.now() + days * 864e5));
+  const base = () => { let q: any = db.from("boit_accom").select("id", { count: "exact", head: true }).in("ctpv", ctpvs); if (gu) q = q.or(`sgg.ilike.%${gu}%,addr.ilike.%${gu}%`); return q; };
+  let q: any = db.from("boit_accom").select("id,sgg,dong,nm,addr,use_nm,apr,ins_s,ins_e,ins_co,chk,station,center", { count: "exact" }).in("ctpv", ctpvs);
+  if (gu) q = q.or(`sgg.ilike.%${gu}%,addr.ilike.%${gu}%`);
+  if (kw) q = q.or(`nm.ilike.%${kw}%,addr.ilike.%${kw}%`);
+  if (mode === "soon") q = q.gte("ins_e", today).lte("ins_e", until).order("ins_e", { ascending: true });
+  else if (mode === "past") q = q.lt("ins_e", today).neq("ins_e", "").order("ins_e", { ascending: false });
+  else if (mode === "none") q = q.eq("ins_e", "").order("nm");
+  else q = q.order("ins_e", { ascending: false });
+  const { data, count, error } = await q.order("nm").range((page - 1) * PER, page * PER - 1);
+  if (error) return json({ error: "db", message: "목록을 읽지 못했습니다. 잠시 후 다시 조회하세요." });
+  const [all, soon, past, none] = await Promise.all([base(), base().gte("ins_e", today).lte("ins_e", until), base().lt("ins_e", today).neq("ins_e", ""), base().eq("ins_e", "")]);
+  let rows: any[] = data || [];
+  if (KAKAO) { const tel: string[] = []; for (let i = 0; i < rows.length; i += 10) tel.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(x.nm.replace(/\(.*?\)/g, "").trim(), x.addr)))); rows = rows.map((x: any, i: number) => ({ ...x, tel: tel[i] })); }
+  return json({ ok: true, mode: "accom", rows, total: count || 0, page, per: PER, left, days, sum: { all: all.count || 0, soon: soon.count || 0, past: past.count || 0, none: none.count || 0 } });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return json({ ok: true });
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -834,6 +928,8 @@ Deno.serve(async (req) => {
   if (b.action === "factory") return await factory(b, user.id);
   if (b.action === "bldg") return await bldg(b, user.id);
   if (b.action === "spb") return await spb(b, user.id);
+  if (b.action === "accom") return await accom(b, user.id);
+  if (b.action === "accomsync") return await accom(b, user.id, true);
   if (b.action !== "ndms") return json({ error: "bad_action" }, 400);
   const sido = SIDO.includes(b.sido) ? b.sido : "";
   const gu = clean(b.gu, 20), road = clean(b.road, 30);

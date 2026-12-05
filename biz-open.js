@@ -38,7 +38,7 @@ function root(){ return $("#bo-root"); }
 /* 2026-12-03 메뉴 정리: 개척 가게 목록 / 재난배상 / 놀이시설 / 승강기 / 스크립트(접촉 문구+개척 스크립트) / 사장님 서비스(진단 리포트·블로그·소식글·리뷰·QR) / 지원사업 */
 const SVC=[["diag","가게 진단 리포트"],["post","블로그 글 (AI)"],["write","소식글·리뷰 답글"],["qr","리뷰 요청 QR"],["self","사장님 도우미 링크"]];
 /* 2026-12-05 개척라이더(메뉴명 '개척라이더', 보잇 영업 메뉴): 사업장·사장님 의무보험 개척을 한 곳에 — 의무보험(재난배상·승강기·놀이시설·특수건물 화재) / 중대재해(공장 리스트·의무가입 대상) */
-const DUTY=[["dis","🔥 재난배상"],["elev","🛗 승강기"],["pfc","🧸 어린이놀이시설"],["spb","🏭 특수건물 화재"]];
+const DUTY=[["dis","🔥 재난배상"],["elev","🛗 승강기"],["pfc","🧸 어린이놀이시설"],["spb","🏭 특수건물 화재"],["acc","🏨 숙박 화재보험"]];
 const SAPA=[["fac","공장 리스트"],["facd","의무가입 대상"]];
 const GRP={duty:DUTY,sapa:SAPA,svc:SVC};
 const LAST={duty:"dis",sapa:"fac",svc:"diag"};
@@ -52,7 +52,7 @@ function render(){
   ${cur?`<div class="tabs sub">${GRP[cur].map(([k,t])=>`<button class="btn" type="button" data-bot="${k}" aria-pressed="${TAB===k}">${t}</button>`).join("")}</div>`:""}
   ${cur==="svc"||TAB==="shops"?`<div class="bo-rule">마케팅 도움은 <b>보험 가입과 무관하게</b> 드립니다. 가입을 조건으로 무료 도움·혜택을 약속하면 특별이익 제공(보험업법 제98조)이 될 수 있습니다. · 가짜 리뷰는 만들지 않습니다.</div>`:""}
   <div id="bo-body" style="margin-top:12px"></div>`;
-  ({shops:vShops,self:vSelf,dis:vDis,pfc:vPfc,elev:vElev,spb:vSpb,fac:vFac,facd:vFacd,post:vPost,diag:vDiag,write:vWrite,qr:vQr,talk:vScript,fund:vFund,script:vScript}[TAB]||vShops)();
+  ({shops:vShops,self:vSelf,dis:vDis,pfc:vPfc,elev:vElev,spb:vSpb,acc:vAcc,fac:vFac,facd:vFacd,post:vPost,diag:vDiag,write:vWrite,qr:vQr,talk:vScript,fund:vFund,script:vScript}[TAB]||vShops)();
 }
 
 /* ---------- 1. 개척 가게 ---------- */
@@ -607,7 +607,7 @@ const leftD=z=>{ const d=Math.ceil((dUTC(z)-Date.now())/864e5); return isNaN(d)?
 const snY=sn=>{ const m=/^C(\d{2})/.exec(sn||""); return m?"20"+m[1]:""; }; // 행안부 시설번호 앞자리 = 시스템 등록 연도
 /* 2026-12-05 대표 요청: 조회 중이면 화면 가운데 '조회 중' 팝업(경과 초) — 개척라이더 공공데이터 조회 전부 */
 const LD={n:0,t0:0,sub:"",tick:null,hide:null};
-const LD_SUB={ndms:"재난배상 공공데이터 받고 휴·폐업 확인 중 · 보통 10~40초",licsync:"구청 인허가 자료 받는 중",elev:"승강기·보험 정보 받는 중 · 보통 10~20초",pfc:"어린이놀이시설 목록 받는 중",pfcsync:"전국 어린이놀이시설 목록 받는 중",spb:"특수건물 후보 목록 만드는 중",spbsync:"건축물대장 받는 중",factory:"공장 목록 받는 중",bldg:"건축물대장 연면적 확인 중",diag:"가게 진단 중",bizstatus:"국세청 휴·폐업 확인 중"};
+const LD_SUB={ndms:"재난배상 공공데이터 받고 휴·폐업 확인 중 · 보통 10~40초",licsync:"구청 인허가 자료 받는 중",elev:"승강기·보험 정보 받는 중 · 보통 10~20초",pfc:"어린이놀이시설 목록 받는 중",pfcsync:"전국 어린이놀이시설 목록 받는 중",spb:"특수건물 후보 목록 만드는 중",spbsync:"건축물대장 받는 중",accom:"숙박시설 화재보험 목록 확인 중",accomsync:"숙박시설 목록 받는 중",factory:"공장 목록 받는 중",bldg:"건축물대장 연면적 확인 중",diag:"가게 진단 중",bizstatus:"국세청 휴·폐업 확인 중"};
 function ldDraw(){ let o=document.getElementById("boit-ld");
   if(!o){ o=document.createElement("div"); o.id="boit-ld"; o.setAttribute("role","alert"); o.setAttribute("aria-live","assertive");
     o.innerHTML=`<style>#boit-ld{position:fixed;inset:0;background:rgba(20,30,26,.35);display:flex;align-items:center;justify-content:center;z-index:9999}#boit-ld .bx{background:#fff;border-radius:10px;padding:22px 28px;min-width:300px;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.2);text-align:center}#boit-ld .sp{width:34px;height:34px;margin:0 auto 12px;border:4px solid #d6e9e0;border-top-color:#0f7a5f;border-radius:50%;animation:ldsp .8s linear infinite}@keyframes ldsp{to{transform:rotate(360deg)}}#boit-ld b{font-size:17px}#boit-ld .s{font-size:13px;color:#5d6862;margin-top:6px}</style><div class="bx"><div class="sp"></div><b id="boit-ld-t">조회 중</b><div class="s" id="boit-ld-s"></div></div>`;
@@ -617,7 +617,7 @@ function ldDraw(){ let o=document.getElementById("boit-ld");
 function ldOn(sub){ clearTimeout(LD.hide); if(!LD.n&&!document.getElementById("boit-ld")){ LD.t0=Date.now(); } LD.n++; if(sub) LD.sub=sub; ldDraw(); if(!LD.tick) LD.tick=setInterval(ldDraw,1000); }
 function ldOff(){ LD.n=Math.max(0,LD.n-1); if(LD.n) return; clearTimeout(LD.hide); LD.hide=setTimeout(()=>{ if(LD.n) return; clearInterval(LD.tick); LD.tick=null; const o=document.getElementById("boit-ld"); if(o) o.remove(); LD.sub=""; },250); }
 async function disApi(body){
-  ldOn(body&&/^(licsync|pfcsync|spbsync)$/.test(body.action)&&LD.sub?LD.sub:body&&body.action==="licsync"?LD_SUB.licsync:(LD_SUB[body&&body.action]||"공공데이터 받는 중"));
+  ldOn(body&&/^(licsync|pfcsync|spbsync|accomsync)$/.test(body.action)&&LD.sub?LD.sub:body&&body.action==="licsync"?LD_SUB.licsync:(LD_SUB[body&&body.action]||"공공데이터 받는 중"));
   try{ return await disApi0(body); } finally { ldOff(); } }
 async function disApi0(body){
   try{ const tok=(typeof CLOUD!=="undefined"&&CLOUD.sb)?(await CLOUD.sb.auth.getSession()).data.session?.access_token:null;
@@ -1001,7 +1001,7 @@ function evSaveSel(){
 }
 document.addEventListener("input",e=>{ const x=e.target; if(x&&x.dataset&&x.dataset.pfen!=null){ const i=+x.dataset.pfen; PF.ins[i]=PF.ins[i]||{co:"",end:""}; PF.ins[i].end=x.value; } });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target&&/^(ev-a|ev-b|ev-g|pf-g|pf-k)$/.test(e.target.id)){ e.preventDefault(); e.target.id.startsWith("ev")?evGo(1):pfGo(1); } });
-document.addEventListener("keydown",e=>{ if(e.key!=="Enter"||!e.target) return; if(/^(fc-g|fc-k)$/.test(e.target.id)){ e.preventDefault(); facGo(1); } else if(e.target.id==="sb-a"){ e.preventDefault(); spbGo(); } else if(/^(sp-g|sp-k)$/.test(e.target.id)){ e.preventDefault(); spGo(1); } });
+document.addEventListener("keydown",e=>{ if(e.key!=="Enter"||!e.target) return; if(/^(fc-g|fc-k)$/.test(e.target.id)){ e.preventDefault(); facGo(1); } else if(e.target.id==="sb-a"){ e.preventDefault(); spbGo(); } else if(/^(sp-g|sp-k)$/.test(e.target.id)){ e.preventDefault(); spGo(1); } else if(/^(ac-g|ac-k)$/.test(e.target.id)){ e.preventDefault(); acGo(1); } });
 document.addEventListener("input",e=>{ const x=e.target; if(x&&x.dataset&&(x.dataset.pfco!=null||x.dataset.pfen!=null)){ const i=+(x.dataset.pfco??x.dataset.pfen); const row=x.closest("tr"); PF.ins[i]={co:(row.querySelector("[data-pfco]")||{}).value||"",end:(row.querySelector("[data-pfen]")||{}).value||""}; } });
 document.addEventListener("input",e=>{ const x=e.target; if(!x||!x.matches||!x.matches("#bo-root [data-d8]")) return; const d=x.value.replace(/\D/g,"").slice(0,8); x.value=d.length>6?d.slice(0,4)+"-"+d.slice(4,6)+"-"+d.slice(6):d.length>4?d.slice(0,4)+"-"+d.slice(4):d; });
 
@@ -1221,6 +1221,77 @@ async function spbGo(){
   vSpb();
 }
 
+
+/* ---------- 개척라이더 · 숙박시설 화재보험 만기 (2026-12-05 대표 요청) ----------
+   서버 action accom/accomsync — 소방청_특정소방대상물정보서비스(공공데이터포털 15155780) 숙박시설: 화재보험 가입일·만기일·보험사(소방청 신고값) */
+const AC={sido:"",gu:"",kw:"",mode:"soon",days:90,per:100,res:null,busy:false,msg:"",sel:new Set()};
+const acKey=x=>"acc|"+x.id;
+function vAcc(){
+  const B=$("#bo-body");
+  const sel=(id,opts,cur,w)=>`<select id="${id}" style="width:${w}">${opts.map(([v,t])=>`<option value="${v}"${String(cur)===String(v)?" selected":""}>${t}</option>`).join("")}</select>`;
+  B.innerHTML=`<style>.ds-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ds-bar select,.ds-bar input{height:36px;padding:0 8px;border:1px solid var(--line,#d7dfda);border-radius:8px;background:var(--surface,#fff);font-size:14px}.ds-bar .btn{height:36px;padding:0 12px}</style>
+  <div class="panel" style="padding:12px 14px">
+    <div class="ds-bar">
+      ${sel("ac-s",[["","시·도"]].concat(SIDO.map(x=>[x,x])),AC.sido,"150px")}
+      <input id="ac-g" value="${E(AC.gu)}" placeholder="시·군·구(선택)" maxlength="20" style="width:120px" aria-label="시·군·구">
+      ${sel("ac-m",[["soon","만기 임박"],["past","만기 지남"],["none","보험 기록 없음"],["all","전체"]],AC.mode,"130px")}
+      ${sel("ac-d",[[30,"30일 안"],[60,"60일 안"],[90,"90일 안"],[180,"180일 안"],[365,"1년 안"]],AC.days,"100px")}
+      <input id="ac-k" value="${E(AC.kw)}" placeholder="상호(선택)" maxlength="30" style="width:110px" aria-label="상호">
+      ${sel("ac-pp",[[30,"30곳씩"],[100,"100곳씩"]],AC.per,"90px")}
+      <button class="btn primary" type="button" id="ac-go"${AC.busy?" disabled":""}>${AC.busy?"조회 중…":"조회"}</button>
+      <span class="note err" id="ac-msg">${E(AC.msg)}</span>
+    </div>
+    <p class="note" style="margin:8px 0 0;font-size:12px">숙박시설(모텔·여관·민박·호텔 등)의 <b>화재보험 가입일·만기일·보험사</b> · 소방청에 신고된 값이라 빈 곳·옛 값이 있을 수 있으니 상담 때 확인 · 주소는 동·리까지만 공개 · 시·도를 처음 조회할 때만 목록을 받느라 잠시 걸림(하루 1번 새로) · 출처 소방청 특정소방대상물정보(공공데이터포털)</p>
+  </div>
+  <div id="ac-out" style="margin-top:12px"></div>`;
+  acOut();
+}
+function acOut(){
+  const O=$("#ac-out"); if(!O) return; const r=AC.res; if(!r){ O.innerHTML=""; return; }
+  const saved=new Set(D().shops.map(z=>z.dis)); const last=Math.max(1,Math.ceil(r.total/r.per)); const sm=r.sum||{};
+  const tab=(m,t,n)=>`<button class="btn sm${AC.mode===m?" primary":""}" type="button" data-acmode="${m}">${t} ${num(n||0)}</button>`;
+  O.innerHTML=`<div class="panel" style="padding:10px 12px">
+  <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+    ${tab("soon",`만기 ${r.days}일 안`,sm.soon)}${tab("past","만기 지남",sm.past)}${tab("none","기록 없음",sm.none)}${tab("all","전체",sm.all)}
+    <span style="flex:1"></span>
+    <button class="btn sm primary" type="button" id="ac-save"${AC.sel.size?"":" disabled"}>선택 ${AC.sel.size}곳 저장</button>
+    <button class="btn sm" type="button" id="ac-xls">엑셀</button>
+    <button class="btn sm" type="button" data-acpg="-1"${r.page<=1?" disabled":""}>이전</button><span class="note">${r.page}/${last}쪽</span><button class="btn sm" type="button" data-acpg="1"${r.page>=last?" disabled":""}>다음</button>
+  </div>
+  <div class="xl-wrap"><table class="xl fit"><thead><tr><th class="c"><input type="checkbox" id="ac-all" aria-label="이 쪽 전체 선택"></th><th>#</th><th>상호</th><th>주소</th><th>연락처</th><th>보험사</th><th>가입일</th><th>만기일</th><th>남은 일</th><th>사용승인</th><th>관할 소방서</th><th>저장</th></tr></thead><tbody>
+  ${r.rows.map((x,i)=>{ const sv=saved.has(acKey(x)); const d=x.ins_e?leftD(x.ins_e):""; return `<tr><td class="c">${sv?"":`<input type="checkbox" data-acsel="${i}"${AC.sel.has(i)?" checked":""} aria-label="선택">`}</td><td class="n">${(r.page-1)*r.per+i+1}</td><td><b>${E(x.nm)}</b>${x.chk?`<span class="sub">${E(x.chk)}</span>`:""}</td><td>${E(x.addr)}</td><td class="nw">${x.tel?`<a href="tel:${E(x.tel)}">${E(x.tel)}</a>`:""}</td><td>${E(x.ins_co||"")}</td><td class="nw">${ymd8(x.ins_s||"")}</td><td class="nw"><b>${ymd8(x.ins_e||"")}</b></td><td class="nw">${d===""?"":`<span class="pill ${d<0?"ex":d<=60?"warn":"ok"}">${d<0?"지남":"D-"+d}</span>`}</td><td class="nw">${ymd8(x.apr||"")}</td><td>${E(x.station||"")}</td><td class="nw">${sv?`<span class="sv">저장됨</span>`:`<button class="btn sm primary" type="button" data-acsave="${i}">저장</button>`}</td></tr>`; }).join("")}
+  </tbody></table></div></div>`;
+  const all=$("#ac-all"); if(all){ const can=r.rows.map((x,i)=>i).filter(i=>!saved.has(acKey(r.rows[i]))); all.checked=can.length>0&&can.every(i=>AC.sel.has(i)); }
+}
+function acRead(){ const v=id=>{const x=$(id);return x?x.value:"";}; AC.sido=v("#ac-s"); AC.gu=v("#ac-g").trim(); AC.kw=v("#ac-k").trim(); AC.mode=v("#ac-m")||"soon"; AC.days=+v("#ac-d")||90; AC.per=+v("#ac-pp")||100; }
+async function acGo(page,keep){
+  if(AC.busy) return; if(!keep) acRead(); if(!AC.sido){ AC.msg="시·도를 고르세요."; vAcc(); return; }
+  AC.busy=true; AC.msg=""; vAcc();
+  const q=()=>disApi({action:"accom",sido:AC.sido,gu:AC.gu,kw:AC.kw,mode:AC.mode,days:AC.days,per:AC.per,page:page||1});
+  let r=await q();
+  if(r&&r.ok&&r.pending){ let pct=r.pct||0; ldOn(); try{ for(let i=0;i<30&&r&&r.ok&&r.pending;i++){ LD.sub=`${AC.sido} 숙박시설 목록 받는 중 ${pct}% · 하루 한 번만`; ldDraw();
+      const s=await disApi({action:"accomsync",sido:AC.sido}); if(!s||!s.ok){ r=s; break; } pct=s.pct||pct; if(s.done) r=await q(); } } finally { ldOff(); } }
+  AC.busy=false;
+  if(r&&r.ok&&!r.pending){ AC.res=r; AC.sel=new Set(); } else AC.msg=(r&&r.message)||"조회하지 못했습니다.";
+  if(TAB==="acc") vAcc();
+}
+function acSave(idx){
+  const r=AC.res; if(!r) return 0; let n=0;
+  idx.forEach(i=>{ const x=r.rows[i]; if(!x) return; const k=acKey(x); if(D().shops.some(s=>s.dis===k)) return;
+    D().shops.unshift({id:"s"+Date.now().toString(36)+i,name:x.nm,biz:"숙박",area:x.addr,owner:"",phone:x.tel||"",place:"",stage:"후보",created:td(),diag:[],dis:k,ins:{co:x.ins_co||"",start:ymd8(x.ins_s||""),end:ymd8(x.ins_e||""),at:td()},
+      log:[{date:td(),text:`숙박시설 화재보험(소방청 신고값) · ${x.ins_co||"보험사 없음"} · ${x.ins_e?"만기 "+ymd8(x.ins_e):"보험 기록 없음"} · ${x.addr}`}]}); n++; });
+  AC.sel=new Set(); try{ if(typeof cloudSave==="function") cloudSave(true); }catch(e){}
+  acOut(); return n;
+}
+function acXls(){
+  const r=AC.res; if(!r||!r.rows.length) return;
+  const q=v=>{ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  const head=["상호","주소","시군구","연락처","보험사","가입일","만기일","사용승인일","관할소방서","점검대상"];
+  const lines=[head.join(",")].concat(r.rows.map(x=>[x.nm,x.addr,x.sgg,x.tel||"",x.ins_co,ymd8(x.ins_s||""),ymd8(x.ins_e||""),ymd8(x.apr||""),x.station,x.chk].map(q).join(",")));
+  const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`숙박화재보험_${(AC.gu||AC.sido).replace(/\s/g,"")}_${td()}_${r.page}쪽.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+
 /* ---------- 사장님 도우미 링크 (2026-11-27) ----------
    사장님이 직접 여는 셀프 점검 화면 boit.ai.kr/shop/?a=내 상담신청 코드
    결과 화면의 [무료 점검 상담 신청] → 내 /apply/ 링크로 연결 → 신청 DB에 쌓임 */
@@ -1280,6 +1351,12 @@ document.addEventListener("click",e=>{
   if(t.closest("#fc-savesel")) return facSaveSel();
   if(t.closest("#fc-xls")) return facXls();
   if(t.closest("#sb-go")) return spbGo();
+  if(t.closest("#ac-go")) return acGo(1);
+  if(t.closest("#ac-xls")) return acXls();
+  if(t.closest("#ac-save")){ const n=acSave([...AC.sel]); const m=$("#ac-msg"); if(m) m.textContent=n+"곳을 내 개척 목록에 저장했습니다."; return; }
+  { const c=t.closest("[data-acmode]"); if(c&&AC.res){ AC.mode=c.dataset.acmode; const ms=$("#ac-m"); if(ms) ms.value=AC.mode; return acGo(1,true); } }
+  { const g=t.closest("[data-acpg]"); if(g&&AC.res) return acGo(AC.res.page+(+g.dataset.acpg),true); }
+  { const v=t.closest("[data-acsave]"); if(v){ acSave([+v.dataset.acsave]); return; } }
   if(t.closest("#sp-go")) return spGo(1);
   if(t.closest("#sp-rule")){ spRead(); SB.one=!SB.one; return vSpb(); }
   if(t.closest("#sp-xls")) return spXls();
@@ -1303,6 +1380,8 @@ document.addEventListener("click",e=>{
   if(t.closest("#pf-xls")) return pfXls();
   const pk=t.closest("[data-pfsel]"); if(pk){ pk.checked?PF.sel.add(+pk.dataset.pfsel):PF.sel.delete(+pk.dataset.pfsel); pfOut(); return; }
   { const k=t.closest("[data-spsel]"); if(k){ k.checked?SB.sel.add(+k.dataset.spsel):SB.sel.delete(+k.dataset.spsel); spOut(); return; } }
+  { const k=t.closest("[data-acsel]"); if(k){ k.checked?AC.sel.add(+k.dataset.acsel):AC.sel.delete(+k.dataset.acsel); acOut(); return; } }
+  if(t.id==="ac-all"){ const sv=new Set(D().shops.map(x=>x.dis)); (AC.res?AC.res.rows:[]).forEach((x,i)=>{ if(sv.has(acKey(x))) return; t.checked?AC.sel.add(i):AC.sel.delete(i); }); acOut(); return; }
   if(t.id==="sp-all"){ const sv=new Set(D().shops.map(x=>x.dis)); (SB.list?SB.list.rows:[]).forEach((x,i)=>{ if(sv.has(spbKey(x))) return; t.checked?SB.sel.add(i):SB.sel.delete(i); }); spOut(); return; }
   if(t.id==="pf-all"){ const sv=new Set(D().shops.map(x=>x.dis)); (PF.res?PF.res.rows:[]).forEach((x,i)=>{ if(sv.has(pfKey(x))) return; t.checked?PF.sel.add(i):PF.sel.delete(i); }); pfOut(); return; }
   const ins=t.closest("[data-boins]"); if(ins){ const s=shopBy(ins.dataset.boins); if(!s) return; const co=($("#bo-insco").value||"").trim().slice(0,20), en=fmt8($("#bo-insend").value); s.ins={co,end:en,at:td()}; (s.log=s.log||[]).unshift({date:td(),text:`놀이시설 보험 ${co||"보험사 미입력"} · 만기 ${en||"-"}`}); try{ if(typeof cloudSave==="function") cloudSave(true); }catch(e){} vShop(s); return; }
