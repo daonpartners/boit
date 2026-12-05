@@ -850,7 +850,7 @@ async function accom(b: Record<string, any>, uid: string, syncOnly = false) {
   if (left < 0) return json({ error: "day_limit", message: `오늘 조회 ${DAY_LIMIT}회를 모두 썼습니다. 내일 다시 조회하세요.` });
   const today = ymd(new Date()), until = ymd(new Date(Date.now() + days * 864e5));
   const base = () => { let q: any = db.from("boit_accom").select("id", { count: "exact", head: true }).in("ctpv", ctpvs); if (gu) q = q.or(`sgg.ilike.%${gu}%,addr.ilike.%${gu}%`); return q; };
-  let q: any = db.from("boit_accom").select("id,sgg,dong,nm,addr,use_nm,apr,ins_s,ins_e,ins_co,chk,station,center", { count: "exact" }).in("ctpv", ctpvs);
+  let q: any = db.from("boit_accom").select("id,ctpv,sgg,dong,nm,addr,use_nm,apr,ins_s,ins_e,ins_co,chk,station,center", { count: "exact" }).in("ctpv", ctpvs);
   if (gu) q = q.or(`sgg.ilike.%${gu}%,addr.ilike.%${gu}%`);
   if (kw) q = q.or(`nm.ilike.%${kw}%,addr.ilike.%${kw}%`);
   if (mode === "soon") q = q.gte("ins_e", today).lte("ins_e", until).order("ins_e", { ascending: true });
@@ -861,7 +861,7 @@ async function accom(b: Record<string, any>, uid: string, syncOnly = false) {
   if (error) return json({ error: "db", message: "목록을 읽지 못했습니다. 잠시 후 다시 조회하세요." });
   const [all, soon, past, none] = await Promise.all([base(), base().gte("ins_e", today).lte("ins_e", until), base().lt("ins_e", today).neq("ins_e", ""), base().eq("ins_e", "")]);
   let rows: any[] = data || [];
-  if (KAKAO) { const tel: string[] = []; for (let i = 0; i < rows.length; i += 10) tel.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(x.nm.replace(/\(.*?\)/g, "").trim(), x.addr)))); rows = rows.map((x: any, i: number) => ({ ...x, tel: tel[i] })); }
+  if (KAKAO) { const tel: string[] = []; for (let i = 0; i < rows.length; i += 10) tel.push(...await Promise.all(rows.slice(i, i + 10).map((x: any) => phoneOf(x.nm.replace(/\(.*?\)/g, "").trim(), x.addr || `${x.ctpv} ${x.sgg}`)))); rows = rows.map((x: any, i: number) => ({ ...x, tel: tel[i] })); } // 주소가 비면 시·도+시·군·구로 (다른 지역 같은 이름 번호가 붙지 않게)
   return json({ ok: true, mode: "accom", rows, total: count || 0, page, per: PER, left, days, sum: { all: all.count || 0, soon: soon.count || 0, past: past.count || 0, none: none.count || 0 } });
 }
 
