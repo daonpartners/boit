@@ -8,12 +8,13 @@ let lastAct=0, lastLabel="", lastShown=0, lastText="", hideT=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function kindOf(t){
-  if(/(중…|중\.\.\.|중\s*$|여는 중|확인하는 중|만드는 중|보내는 중|올리는 중)/.test(t)) return "wait";
+  if(/(중…|중\.\.\.|중\s*$|여는 중|확인하는 중|만드는 중|보내는 중|올리는 중|걸립니다…|…\s*$)/.test(t)) return "wait";
   if(/(못했|못 했|못합니다|실패|없습니다|확인하세요|넣으세요|넣어 주세요|고르세요|필요합니다|오류|만료|않습니다|안 됩니다|수 없습니다|먼저)/.test(t)) return "warn";
   if(/(했습니다|되었습니다|됐습니다|완료|저장됨|열었습니다)/.test(t)) return "ok";
   return "info";
 }
 function notify(text,kind){ text=String(text||"").trim(); if(!text) return;
+  if(!kind&&document.getElementById("boit-ld")&&kindOf(text)!=="warn") return; /* 2026-12-05: 조회 중 로딩 창이 떠 있으면 진행 안내 팝업을 겹쳐 띄우지 않음 */
   const cp=$("#cs-pop"); if(cp&&!cp.hidden) return;              /* 문자 보내기 팝업이 떠 있으면 그쪽이 우선 */
   const now=Date.now(); if(text===lastText&&now-lastShown<1500) return; lastText=text; lastShown=now;
   kind=kind||kindOf(text);
@@ -38,7 +39,7 @@ new MutationObserver(ms=>{ if(Date.now()-lastAct>5000&&!waitEl) return;
   const seen=new Set();
   ms.forEach(m=>{ /* 줄바꿈 정리(·, / 뒤에 보이지 않는 공백 넣기)처럼 글자는 그대로인 변경은 무시 (2026-11-23) */
     if(m.type==="characterData"&&String(m.oldValue||"").replace(/\u200B/g,"")===String(m.target.data||"").replace(/\u200B/g,"")) return;
-    let el=m.target.nodeType===3?m.target.parentElement:m.target; for(let i=0;i<3&&el&&!isMsg(el);i++) el=el.parentElement; if(isMsg(el)&&!seen.has(el)){ seen.add(el); const t=(el.textContent||"").trim(); if(t&&(t.length>200||el.querySelector("section,table,img,canvas,iframe,.sj-page"))) return; /* 미리보기·결과 화면(…-out)은 알림 아님 (2026-11-23) */ if(t){ notify(t); waitEl=kindOf(t)==="wait"?el:null; } else if(el===waitEl){ const w=$("#bn-pop"); if(w&&w.className==="bn-wait") w.hidden=true; waitEl=null; } } });
+    let el=m.target.nodeType===3?m.target.parentElement:m.target; for(let i=0;i<3&&el&&!isMsg(el);i++) el=el.parentElement; if(isMsg(el)&&!seen.has(el)){ seen.add(el); const t=(el.textContent||"").trim(); if(t&&(t.length>200||el.querySelector("section,table,img,canvas,iframe,.sj-page"))) return; /* 미리보기·결과 화면(…-out)은 알림 아님 (2026-11-23) */ if(t&&/(^|[-_])out$/i.test(el.id)&&kindOf(t)==="info") return; /* 2026-12-05: 결과칸(…-out)의 사용 안내 글은 팝업 안 함 */ if(t){ notify(t); waitEl=kindOf(t)==="wait"?el:null; } else if(el===waitEl){ const w=$("#bn-pop"); if(w&&w.className==="bn-wait") w.hidden=true; waitEl=null; } } });
 }).observe(document.body,{subtree:true,childList:true,characterData:true,characterDataOldValue:true});
 
 /* 저장 버튼을 눌렀는데 안내가 없을 때: 서버 저장 결과로 알림 */
