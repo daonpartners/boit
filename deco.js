@@ -62,10 +62,10 @@
     const OPT = {
       move: "",
       hl: row("형광펜 색", sw(HLC, "data-dch", S.hl)),
-      text: color("글자 색") + size() + fmt() + font() + rot() + sym(),
-      memo: row("메모지 색", sw(MEMOC, "data-dcm", S.memo, 1)) + size() + font() + rot() + sym(),
-      bubble: color("테두리 색") + size() + font() + rot() + sym(),
-      sticker: row("스티커", `<div class="dc-stk">${STK.map(c => `<button type="button" class="${S.stk === c ? "on" : ""}" data-dcstk="${c}">${c}</button>`).join("")}</div>`) + row("크기", STKS.map(([v, n]) => `<button type="button" class="dc-t sm${S.stks === v ? " on" : ""}" data-dcstks="${v}">${n}</button>`).join("")) + rot() + `<div class="dc-opt"><span class="dc-lb"></span><div class="dc-ob" style="font-size:12.5px;color:#5A6B66">붙인 스티커: 끌어서 옮기기 · 파란 점 = 크기 · ↻ = 돌리기</div></div>`,
+      text: color("글자 색") + size() + fmt() + font() + sym(),
+      memo: row("메모지 색", sw(MEMOC, "data-dcm", S.memo, 1)) + size() + font() + sym(),
+      bubble: color("테두리 색") + size() + font() + sym(),
+      sticker: row("스티커", `<div class="dc-stk">${STK.map(c => `<button type="button" class="${S.stk === c ? "on" : ""}" data-dcstk="${c}">${c}</button>`).join("")}</div>`) + `<div class="dc-opt"><span class="dc-lb"></span><div class="dc-ob" style="font-size:12.5px;color:#5A6B66">끌어서 옮기기 · 파란 점 = 크기 · ↻ = 돌리기</div></div>`,
       shape: row("도형", SHAPES.map(([k, n]) => `<button type="button" class="dc-t sm${S.shape === k ? " on" : ""}" data-dcsh="${k}">${n}</button>`).join("")) + color("선 색") + lw(),
       group: color("괄호·글자 색") + lw() + size("설명 글자 크기") + font(),
       pen: color("펜 색") + lw(),
@@ -78,7 +78,7 @@
     <div class="dc-foot"${S.key !== "bosang" ? " hidden" : ""}><details class="dc-more"><summary>담보 설명 넣기</summary><small class="note">담보를 누르면 그 줄 아래에 글상자가 생깁니다 (설계서에 세부 금액이 있으면 그 금액, 없으면 직접 입력)</small><div class="dc-cov">${covList()}</div></details>
     <div class="dc-row"><button type="button" class="dc-t sm" id="dc-ai">AI 꾸미기 해보기</button><button type="button" class="dc-t sm" id="dc-clear">꾸민 것 모두 지우기</button></div></div>`;
   }
-  const tip = () => (TOUCH && S.tool !== "move" ? "✋ 선택·이동을 누르면 손가락으로 화면을 내릴 수 있습니다. 지금은 그리기 상태라 화면이 안 내려갑니다. " : "") + ({ move: "글상자·형광펜의 ⠿ 손잡이를 끌어 옮기고, × 로 지웁니다. 그림·도형은 그대로 끌어 옮기고, 파란 모서리로 크기를 바꿉니다.", hl: "강조할 곳을 끌어서 칠하세요. 글줄 위에 대충 그어도 줄 높이에 맞춰집니다.", text: "글을 넣을 곳을 누르세요.", sticker: "스티커를 고르고 설계서 위를 누르면 붙습니다. 붙인 스티커는 끌어서 옮기고, 파란 점으로 크기, ↻로 방향을 바꿉니다.", memo: "메모지를 붙일 곳을 누르고 글을 쓰세요. 파란 모서리로 폭을 바꿉니다.", bubble: "말풍선을 넣을 곳을 누르고 글을 쓰세요. 테두리 색은 '글자·펜 색'을 따릅니다.", shape: S.shape === "rowbox" ? "감쌀 줄들을 위에서 아래로 끌면 그 줄들에 딱 맞는 네모가 생깁니다." : "도형을 고르고 끌어서 그리세요. 색은 '글자·펜 색', 두께는 '선 굵기'.", pen: "손가락·마우스로 그리세요.", group: "묶을 줄들 오른쪽 빈 곳에서 위→아래로 끄세요. 그 줄 높이에 맞춘 괄호와 설명 칸이 생깁니다.", erase: "지울 형광펜·글자를 누르세요. 펜은 그은 곳을 문지르면 지워집니다." })[S.tool];
+  const tip = () => (TOUCH && S.tool !== "move" ? "✋ 선택·이동을 누르면 손가락으로 화면을 내릴 수 있습니다. 지금은 그리기 상태라 화면이 안 내려갑니다. " : "") + ({ move: "그림·도형·스티커·메모지는 끌어서 옮기고, 파란 점으로 크기, ↻로 방향을 바꿉니다. 글상자는 ⠿로 옮기고 × 로 지웁니다.", hl: "강조할 곳을 끌어서 칠하세요. 글줄 위에 대충 그어도 줄 높이에 맞춰집니다.", text: "글을 넣을 곳을 누르세요.", sticker: "스티커를 고르고 설계서 위를 누르면 붙습니다. 붙인 스티커는 끌어서 옮기고, 파란 점으로 크기, ↻로 방향을 바꿉니다.", memo: "메모지를 붙일 곳을 누르고 글을 쓰세요. 테두리를 끌어 옮기고, 파란 점으로 폭, ↻로 방향을 바꿉니다.", bubble: "말풍선을 넣을 곳을 누르고 글을 쓰세요. 테두리를 끌어 옮기고, 파란 점으로 폭, ↻로 방향을 바꿉니다.", shape: S.shape === "rowbox" ? "감쌀 줄들을 위에서 아래로 끌면 그 줄들에 딱 맞는 네모가 생깁니다." : "도형을 고르고 끌어서 그리세요. 색은 '글자·펜 색', 두께는 '선 굵기'.", pen: "손가락·마우스로 그리세요.", group: "묶을 줄들 오른쪽 빈 곳에서 위→아래로 끄세요. 그 줄 높이에 맞춘 괄호와 설명 칸이 생깁니다.", erase: "지울 형광펜·글자를 누르세요. 펜은 그은 곳을 문지르면 지워집니다." })[S.tool];
   function covList() {
     return S.docs.map((d, di) => `<div><b>${esc(d.M.p.insured || "고객")} · ${esc(d.M.p.company)}</b><div class="dc-chips">${d.M.p.items.filter(i => !i.group).map((it, ii) => `<button type="button" data-dccov="${di}:${ii}">${esc(it.name)}${it.amt != null ? ` <small>${esc(B().fmt(it.amt))}</small>` : ""}</button>`).join("")}</div></div>`).join("");
   }
@@ -111,11 +111,11 @@
   const pct = v => (Math.round(v * 100) / 100) + "%";
   function annHtml(a, k) {
     const tools = `<span class="dc-h" data-dcmv="${k}" title="옮기기">⠿</span><span class="dc-x" data-dcx="${k}" title="지우기">×</span>`;
-    if (a.t === "im") return `<div class="dc-a dc-im" data-dck="${k}" style="${a.rot ? `transform:rotate(${a.rot}deg);` : ""}left:${pct(a.x)};top:${pct(a.y)};width:${pct(a.w)}"><img src="${a.src}" alt="" draggable="false">${tools}<span class="dc-rs" data-dcrs="${k}" title="크기 조절"></span></div>`;
+    if (a.t === "im") return `<div class="dc-a dc-im" data-dck="${k}" style="${a.rot ? `transform:rotate(${a.rot}deg);` : ""}left:${pct(a.x)};top:${pct(a.y)};width:${pct(a.w)}"><img src="${a.src}" alt="" draggable="false">${tools}<span class="dc-rs" data-dcrs="${k}" title="크기 조절"></span><span class="dc-rot" data-dcsrot="${k}" title="끌어서 돌리기">↻</span></div>`;
     if (a.t === "sh") return shapeHtml(a, k, tools);
     if (a.t === "hl") return `<div class="dc-a dc-hl" data-dck="${k}" style="left:${pct(a.x)};top:${pct(a.y)};width:${pct(a.w)};height:${pct(a.h)};background:${a.c}">${tools}</div>`;
     const box = a.memo || a.bub;
-    return `<div class="dc-a dc-tx${a.ai ? " ai" : ""}${a.cov ? " cov" : ""}${a.memo ? " memo" : ""}${a.bub ? " bub" : ""}${a.stk ? " stk" : ""}" data-dck="${k}" style="${a.rot ? `transform:rotate(${a.rot}deg);` : ""}left:${pct(a.x)};top:${pct(a.y)};${a.r != null ? `right:${pct(a.r)};left:auto;` : ""}${a.w ? `width:${pct(a.w)};` : ""}color:${a.c};font-size:${a.s}cqw;${a.bg ? `background:${a.bg};` : ""}${a.f ? `font-family:${a.f};` : ""}${a.bc ? `border-color:${a.bc};--bc:${a.bc};` : ""}${a.bd ? `border:.28cqw solid ${a.bd};padding:.25em .5em;background:${a.bg || "#fff"};` : ""}"><div class="dc-ed" contenteditable="${a.stk ? "false" : "true"}" spellcheck="false">${a.html}</div>${tools}${box ? `<span class="dc-rs" data-dcrs="${k}" title="크기 조절"></span>` : ""}${a.stk ? `<span class="dc-rs dc-srs" data-dcsrs="${k}" title="끌어서 크기 조절"></span><span class="dc-rot" data-dcsrot="${k}" title="끌어서 돌리기">↻</span>` : ""}</div>`;
+    return `<div class="dc-a dc-tx${a.ai ? " ai" : ""}${a.cov ? " cov" : ""}${a.memo ? " memo" : ""}${a.bub ? " bub" : ""}${a.stk ? " stk" : ""}" data-dck="${k}" style="${a.rot ? `transform:rotate(${a.rot}deg);` : ""}left:${pct(a.x)};top:${pct(a.y)};${a.r != null ? `right:${pct(a.r)};left:auto;` : ""}${a.w ? `width:${pct(a.w)};` : ""}color:${a.c};font-size:${a.s}cqw;${a.bg ? `background:${a.bg};` : ""}${a.f ? `font-family:${a.f};` : ""}${a.bc ? `border-color:${a.bc};--bc:${a.bc};` : ""}${a.bd ? `border:.28cqw solid ${a.bd};padding:.25em .5em;background:${a.bg || "#fff"};` : ""}"><div class="dc-ed" contenteditable="${a.stk ? "false" : "true"}" spellcheck="false">${a.html}</div>${tools}${box ? `<span class="dc-rs" data-dcrs="${k}" title="크기 조절"></span>` : ""}${a.stk ? `<span class="dc-rs dc-srs" data-dcsrs="${k}" title="끌어서 크기 조절"></span>` : ""}<span class="dc-rot" data-dcsrot="${k}" title="끌어서 돌리기">↻</span></div>`;
   }
   /* 도형: 네모·동그라미는 상자, 선·화살표는 시작점(x,y)→끝점(x2,y2). 굵기 a.lw = 장 폭의 % (cqw) */
   function shapeHtml(a, k, tools) {
@@ -124,7 +124,7 @@
       const head = a.k === "arrow" ? `<i class="dc-ah" style="border-left:${(a.lw * 4.2).toFixed(2)}cqw solid ${a.c};border-top:${(a.lw * 2.4).toFixed(2)}cqw solid transparent;border-bottom:${(a.lw * 2.4).toFixed(2)}cqw solid transparent;margin-top:-${(a.lw * 2.4).toFixed(2)}cqw"></i>` : "";
       return `<div class="dc-a dc-sh ln" data-dck="${k}" style="left:${pct(a.x)};top:${pct(a.y)};width:${pct(len)};transform:rotate(${ang.toFixed(2)}deg)"><i class="dc-lb2" style="height:${a.lw}cqw;margin-top:-${(a.lw / 2).toFixed(3)}cqw;background:${a.c};${a.k === "arrow" ? `right:${(a.lw * 3.6).toFixed(2)}cqw` : ""}"></i>${head}${tools}</div>`;
     }
-    return `<div class="dc-a dc-sh box" data-dck="${k}" style="left:${pct(a.x)};top:${pct(a.y)};width:${pct(a.w)};height:${pct(a.h)}"><i class="dc-sb" style="border:${a.lw}cqw solid ${a.c};${a.k === "ell" ? "border-radius:50%;" : a.k === "rrect" ? "border-radius:2cqw;" : a.k === "brk" ? `border-left:none;border-radius:0 1.4cqw 1.4cqw 0;` : "border-radius:.4cqw;"}"></i>${tools}<span class="dc-rs" data-dcrs="${k}" data-two="1" title="크기 조절"></span></div>`;
+    return `<div class="dc-a dc-sh box" data-dck="${k}" style="left:${pct(a.x)};top:${pct(a.y)};width:${pct(a.w)};height:${pct(a.h)};${a.rot ? `transform:rotate(${a.rot}deg);` : ""}"><i class="dc-sb" style="border:${a.lw}cqw solid ${a.c};${a.k === "ell" ? "border-radius:50%;" : a.k === "rrect" ? "border-radius:2cqw;" : a.k === "brk" ? `border-left:none;border-radius:0 1.4cqw 1.4cqw 0;` : "border-radius:.4cqw;"}"></i>${tools}<span class="dc-rs" data-dcrs="${k}" data-two="1" title="크기 조절"></span>${tools ? `<span class="dc-rot" data-dcsrot="${k}" title="끌어서 돌리기">↻</span>` : ""}</div>`;
   }
   function shapeAr(k) { const [di, pi] = String(k).split(":").map(Number); const P = S.docs[di] && S.docs[di].pages[pi]; return P ? P.ar : 1.414; }
   function pageHtml(d, di, p, pi) {
@@ -307,17 +307,19 @@
     const key = t.closest(".dc-pw").dataset.dcp;
     const x = t.closest("[data-dcx]"); if (x) { e.preventDefault(); delAnn(x.dataset.dcx); return; }
     /* 스티커: 몸통 끌기 = 옮기기, 오른쪽 아래 점 = 크기, 위쪽 ↻ = 돌리기 (2026-12-05) */
+    const rh = t.closest("[data-dcsrot]"); if (rh) { e.preventDefault(); const el = rh.closest(".dc-a"); $$(".dc-a.sel").forEach(o => o !== el && o.classList.remove("sel")); el.classList.add("sel"); const r = el.getBoundingClientRect(); ACT = { mode: "srot", pg, key, k: el.dataset.dck, el, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; return; }
     const stkEl = S.tool !== "erase" && t.closest(".dc-tx.stk");
     if (stkEl) { e.preventDefault(); $$(".dc-a.sel").forEach(o => o !== stkEl && o.classList.remove("sel")); stkEl.classList.add("sel"); const k = stkEl.dataset.dck, r = stkEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       if (t.closest("[data-dcsrot]")) { ACT = { mode: "srot", pg, key, k, el: stkEl, cx, cy }; return; }
       if (t.closest("[data-dcsrs]")) { ACT = { mode: "ssize", pg, key, k, el: stkEl, cx, cy, d0: Math.max(8, Math.hypot(e.clientX - cx, e.clientY - cy)), s0: parseFloat(stkEl.style.fontSize) || S.stks }; return; }
       const [px, py] = relPos(pg, e); ACT = { mode: "move", pg, key, k, el: stkEl, px, py, ox: parseFloat(stkEl.style.left), oy: parseFloat(stkEl.style.top), rgt: false }; return; }
-    if (!t.closest(".dc-a")) $$(".dc-a.sel.stk").forEach(o => o.classList.remove("sel"));
+    if (!t.closest(".dc-a")) $$(".dc-a.sel").forEach(o => o.classList.remove("sel"));
     if (S.tool === "move" && !t.closest(".dc-h,.dc-rs")) { $$(".dc-a.sel").forEach(o => o.classList.remove("sel")); const sa = t.closest(".dc-a"); if (sa) sa.classList.add("sel"); }
     const rs = t.closest("[data-dcrs]"); if (rs) { e.preventDefault(); const el = rs.closest(".dc-a"); const [px, py] = relPos(pg, e); ACT = { mode: "resize", pg, key, k: rs.dataset.dcrs, el, px, py, ow: parseFloat(el.style.width) || el.getBoundingClientRect().width / pg.getBoundingClientRect().width * 100, oh: parseFloat(el.style.height), two: !!rs.dataset.two }; return; }
     const mv = t.closest("[data-dcmv]") || (S.tool !== "erase" && t.closest(".dc-im,.dc-sh") ? { dataset: { dcmv: t.closest(".dc-im,.dc-sh").dataset.dck } } : null);
     if (mv || (S.tool === "move" && t.closest(".dc-hl"))) { e.preventDefault(); const k = (mv ? mv.dataset.dcmv : t.closest(".dc-a").dataset.dck); const el = $(`[data-dck="${k}"]`); const [px, py] = relPos(pg, e); ACT = { mode: "move", pg, key, k, el, px, py, ox: parseFloat(el.style.left), oy: parseFloat(el.style.top), rgt: el.style.left === "auto" }; if (ACT.rgt) { const rr = el.getBoundingClientRect(), pr = pg.getBoundingClientRect(); ACT.ox = (rr.left - pr.left) / pr.width * 100; el.style.right = "auto"; el.style.left = pct(ACT.ox); } return; }
-    if (t.closest(".dc-ed")) { LASTED = t.closest(".dc-ed"); if (S.tool !== "erase") return; }
+    { const bx = S.tool !== "erase" && t.closest(".dc-tx.memo,.dc-tx.bub"); if (bx && !t.closest(".dc-ed,.dc-h,.dc-x,.dc-rs")) { e.preventDefault(); $$(".dc-a.sel").forEach(o => o !== bx && o.classList.remove("sel")); bx.classList.add("sel"); const [px, py] = relPos(pg, e); ACT = { mode: "move", pg, key, k: bx.dataset.dck, el: bx, px, py, ox: parseFloat(bx.style.left), oy: parseFloat(bx.style.top), rgt: false }; return; } }
+    if (t.closest(".dc-ed")) { LASTED = t.closest(".dc-ed"); const ta = t.closest(".dc-a"); if (ta) { $$(".dc-a.sel").forEach(o => o !== ta && o.classList.remove("sel")); ta.classList.add("sel"); } if (S.tool !== "erase") return; }
     const a = t.closest(".dc-a");
     if (S.tool === "erase") { if (a) { e.preventDefault(); delAnn(a.dataset.dck); return; } e.preventDefault(); ACT = { mode: "erase", pg, key, cv: pg.querySelector(".dc-pen") }; eraseAt(e); return; }
     if (a) return;
@@ -505,7 +507,7 @@
 .dc-rot{display:none;position:absolute;left:50%;top:-30px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#1c7ed6;color:#fff;border:2px solid #fff;font-size:13px;line-height:18px;text-align:center;cursor:grab;touch-action:none;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .dc-rot::after{content:"";position:absolute;left:50%;top:100%;width:1.5px;height:9px;background:#1c7ed6;margin-left:-.75px}
 .dc-srs{border-radius:50%}
-.dc-tx.stk:hover>.dc-rot,.dc-tx.stk.sel>.dc-rot,.dc-tx.stk:hover>.dc-srs,.dc-tx.stk.sel>.dc-srs{display:block}
+.dc-a:hover>.dc-rot,.dc-a.sel>.dc-rot,.dc-a:focus-within>.dc-rot,.dc-tx.stk:hover>.dc-srs,.dc-tx.stk.sel>.dc-srs,.dc-im.sel>.dc-rs,.dc-tx.memo.sel>.dc-rs,.dc-tx.bub.sel>.dc-rs{display:block}.dc-sh .dc-rot{pointer-events:auto}.dc-tx.memo,.dc-tx.bub{cursor:move}.dc-tx.memo .dc-ed,.dc-tx.bub .dc-ed{cursor:text}
 .dc-out .dc-rot,.dc-out .dc-srs{display:none!important}
 .dc-stk{display:flex;flex-wrap:wrap;gap:4px}.dc-stk button{width:38px;height:38px;border:2px solid transparent;border-radius:10px;background:#F4F7F6;font-size:22px;cursor:pointer;line-height:1}.dc-stk button.on{border-color:#d6336c;background:#FFF0F6}
 .dc-tx.memo{padding:.5em .7em;border-radius:.3em;box-shadow:0 .25cqw .9cqw rgba(0,0,0,.18);max-width:none;min-height:2.2em}
